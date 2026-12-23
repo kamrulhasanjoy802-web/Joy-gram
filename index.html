@@ -261,6 +261,7 @@ nav svg.icn{width:23px;height:23px}
     </div>
   </div>
 
+  <div id="announce-banner" class="card" style="display:none"></div>
   <div class="stats">
     <div class="stat"><b class="num" id="st-earned">3,480</b><span>মোট আয়</span></div>
     <div class="stat"><b class="num" id="st-spent">2,230</b><span>প্রমোশনে খরচ</span></div>
@@ -632,9 +633,9 @@ function claimDaily(){
   }
   if (S.dailyClaimed) return;
   S.dailyClaimed = true;
-  addPoints(20, 'দৈনিক বোনাস (৪র্থ দিন)', 'i-gift', '#f5a623');
+  addPoints(SETTINGS.daily, 'দৈনিক বোনাস', 'i-gift', '#f5a623');
   renderStreak(); haptic('success');
-  toast('+20 Joy Coin যোগ হয়েছে');
+  toast('+' + SETTINGS.daily + ' Joy Coin যোগ হয়েছে');
 }
 
 /* ── tasks ── */
@@ -1005,7 +1006,7 @@ function spin(){
     });
     return;
   }
-  var prizes = [5,8,10,12,15,20];
+  var prizes = [5,8,10,12,15,SETTINGS.spinMax];
   var prize = prizes[Math.floor(Math.pow(Math.random(),1.6) * prizes.length)];
   setTimeout(function(){ addBalance(prize); haptic("success");
     toast("🎉 স্পিনে জিতলে 🪙 " + prize + " Joy Coin!"); }, 700);
@@ -1125,6 +1126,7 @@ function renderAdminLive(st){
     + '<label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
     + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
     + '<button class="btn btn-blue" style="margin-top:12px" onclick="broadcast()">বট দিয়ে পাঠান</button>'
+    + settingsForm()
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
 }
 function adminDecide(id, approve){
@@ -1159,12 +1161,40 @@ function adminBan(id, banned){
   apiCall("/api/admin/ban", {user_id:id, banned:!!banned})
     .then(function(d){ toast(d.ok ? (banned ? "ব্যান করা হয়েছে" : "আনব্যান করা হয়েছে") : (d.error || "হয়নি")); adminSearch(); });
 }
+/* ── অ্যাডমিন সেটিংস: ইউজার প্যানেলের সব নিয়ন্ত্রণ ── */
+var SETTINGS = {daily:20, spinMax:20, refBonus:50, subReward:10, viewReward:2, reactReward:3, botReward:30, fee:1, announce:""};
+try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem("joygram_settings") || "{}")); } catch(e){}
+function applySettings(){
+  var map = {sub:SETTINGS.subReward, group:SETTINGS.subReward, view:SETTINGS.viewReward, react:SETTINGS.reactReward, bot:SETTINGS.botReward};
+  PROMO_TYPES.forEach(function(t){ if (map[t.id]) { t.reward = map[t.id]; t.price = t.reward + t.margin; } });
+  var b = document.getElementById("announce-banner");
+  if (b) { b.style.display = SETTINGS.announce ? "" : "none"; b.textContent = SETTINGS.announce ? "📢 " + SETTINGS.announce : ""; }
+}
+function saveSettings(){
+  ["daily","spinMax","refBonus","subReward","viewReward","reactReward","botReward","fee"].forEach(function(k){
+    var el = document.getElementById("set-" + k); if (el) SETTINGS[k] = Math.max(0, parseInt(el.value) || 0);
+  });
+  var a = document.getElementById("set-announce"); if (a) SETTINGS.announce = a.value.trim();
+  try { localStorage.setItem("joygram_settings", JSON.stringify(SETTINGS)); } catch(e){}
+  applySettings(); toast("সেটিংস সেভ হয়েছে ✅");
+}
+function settingsForm(){
+  function row(k, label){ return '<label class="f">' + label + '</label><input class="inp num" id="set-' + k + '" type="number" value="' + SETTINGS[k] + '">'; }
+  return '<h3 style="margin-top:18px">⚙️ অ্যাপের সেটিংস</h3>'
+    + row("daily","দৈনিক বোনাস (Joy Coin)") + row("spinMax","স্পিনে সর্বোচ্চ কয়েন")
+    + row("refBonus","রেফারেল বোনাস (নতুন ইউজার পাবে)") + row("fee","দৈনিক ফি (সবার থেকে কাটবে)")
+    + row("subReward","সাবস্ক্রাইবার টাস্কে ইউজার পাবে") + row("viewReward","পোস্ট ভিউতে ইউজার পাবে")
+    + row("reactReward","রিঅ্যাকশনে ইউজার পাবে") + row("botReward","বট স্টার্টে ইউজার পাবে")
+    + '<label class="f">হোমে ঘোষণা (খালি রাখলে দেখাবে না)</label><input class="inp" id="set-announce" value="' + esc(SETTINGS.announce) + '" placeholder="ঘোষণা লিখুন…">'
+    + '<button class="btn btn-blue" style="margin-top:12px" onclick="saveSettings()">সেটিংস সেভ করুন</button>';
+}
+
 function renderAdminDemo(){
-  openSheet('<h3>অ্যাডমিন প্যানেল</h3><p>ডেমো মোড — লাইভে বটে /admin লিখলে সার্ভার যাচাই করে এই প্যানেল খুলবে, শুধু তোমার জন্য।</p>'
+  openSheet('<h3>অ্যাডমিন প্যানেল</h3><p>স্বাগতম মালিক 👑 এখান থেকে অ্যাপের সব সেটিংস বদলাতে পারবে।</p>'
     + '<div class="stats" style="margin:14px 0">'
-    + '<div class="stat"><b class="num">48,210</b><span>ব্যবহারকারী</span></div>'
+    + '<div class="stat"><b class="num">—</b><span>ব্যবহারকারী (সার্ভার লাইভ হলে)</span></div>'
     + '<div class="stat"><b class="num" id="adm-pending">' + pending.length + '</b><span>অপেক্ষমাণ অর্ডার</span></div>'
-    + '<div class="stat"><b class="num">1,284</b><span>আজকের টাস্ক</span></div></div>'
+    + '<div class="stat"><b class="num">—</b><span>আজকের টাস্ক</span></div></div>'
     + '<div id="adm-list">'
     + (pending.length ? pending.map(function(o,i){
         return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>' + esc(o.target) + '</b><p>' + o.label + '</p></div>'
@@ -1470,12 +1500,13 @@ function openLangPicker(){
   }
   renderStreak(); renderTasks(); renderPromoTypes(); calcPromo();
   renderPromos(); renderVerified(); renderPacks(); renderTx();
+  applySettings();
   renderRefs(); renderLeaders(); renderBalance();
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (_sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
-    S.refBonusClaimed = true; S.balance += 50; S.earned += 50; saveState(); renderBalance();
-    setTimeout(function(){ toast("🎁 রেফারেল বোনাস +50 Joy Coin!"); }, 600);
+    S.refBonusClaimed = true; S.balance += SETTINGS.refBonus; S.earned += SETTINGS.refBonus; saveState(); renderBalance();
+    setTimeout(function(){ toast("🎁 রেফারেল বোনাস +" + SETTINGS.refBonus + " Joy Coin!"); }, 600);
   }
 })();
 </script>
