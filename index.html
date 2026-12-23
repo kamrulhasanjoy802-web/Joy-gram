@@ -264,7 +264,7 @@ nav svg.icn{width:23px;height:23px}
   <div class="stats">
     <div class="stat"><b class="num" id="st-earned">3,480</b><span>মোট আয়</span></div>
     <div class="stat"><b class="num" id="st-spent">2,230</b><span>প্রমোশনে খরচ</span></div>
-    <div class="stat"><b class="num" id="st-refs">12</b><span>রেফারেল</span></div>
+    <div class="stat"><b class="num" id="st-refs">0</b><span>রেফারেল</span></div>
   </div>
 
   <h2>দ্রুত কাজ</h2>
@@ -399,7 +399,7 @@ nav svg.icn{width:23px;height:23px}
 <!-- ═══ FRIENDS ═══ -->
 <section class="view" id="v-friends">
   <h1>বন্ধুদের ডাকুন, আয় করুন</h1>
-  <p class="sub">আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন — যোগ দেওয়ার প্রথম ৯ দিন পর্যন্ত।</p>
+  <p class="sub">আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন।</p>
 
   <div class="card">
     <b>আপনার রেফারেল লিংক</b>
@@ -409,15 +409,15 @@ nav svg.icn{width:23px;height:23px}
     </div>
     <button class="btn btn-blue" style="margin-top:12px" onclick="shareRef()"><svg class="icn"><use href="#i-send"/></svg>Telegram-এ শেয়ার করুন</button>
     <div class="tiers">
-      <div class="tier"><b class="num">10%</b><span>বন্ধুর আয়ের ১০% (প্রথম ৯ দিন)</span></div>
+      <div class="tier"><b class="num">10%</b><span>বন্ধুর আয়ের ১০%</span></div>
       <div class="tier"><b class="num">+50 Joy Coin</b><span>বন্ধুর প্রথম টাস্কে বোনাস</span></div>
     </div>
   </div>
 
   <div class="stats">
-    <div class="stat"><b class="num" id="ref-count">12</b><span>মোট বন্ধু</span></div>
-    <div class="stat"><b class="num" id="ref-earned">860</b><span>রেফারেল আয়</span></div>
-    <div class="stat"><b class="num">3</b><span>আজ যোগ দিয়েছে</span></div>
+    <div class="stat"><b class="num" id="ref-count">0</b><span>মোট বন্ধু</span></div>
+    <div class="stat"><b class="num" id="ref-earned">0</b><span>রেফারেল আয়</span></div>
+    <div class="stat"><b class="num" id="ref-today">0</b><span>আজ যোগ দিয়েছে</span></div>
   </div>
 
   <h2>🎯 ইনভাইট মাইলস্টোন</h2>
@@ -539,12 +539,7 @@ var txs = [
   {icon:'i-gift', color:'#f5a623', title:'দৈনিক বোনাস (৩য় দিন)',         amt:20,  when:'গতকাল'},
   {icon:'i-star', color:'#f5a623', title:'টপ-আপ — ৫০০ Joy Coin',           amt:500, when:'২ দিন আগে'}
 ];
-var refs = [
-  {name:'রাকিব হাসান', user:'@rakib_h', earned:342, when:'৩ সপ্তাহ আগে', color:'#229ed9'},
-  {name:'তানিয়া আক্তার', user:'@tania_a', earned:218, when:'২ সপ্তাহ আগে', color:'#e5484d'},
-  {name:'সাকিব রহমান', user:'@sakib_r', earned:156, when:'১ সপ্তাহ আগে', color:'#22b573'},
-  {name:'নুসরাত জাহান', user:'@nusrat_j', earned:144, when:'৪ দিন আগে', color:'#7c5cff'}
-];
+var refs = [];
 var leaders = [
   {name:'আরিফুল ইসলাম', pts:9840, color:'#f5a623'},
   {name:'মেহেদী হাসান', pts:8215, color:'#229ed9'},
@@ -587,8 +582,8 @@ function renderBalance(){ saveState();
   $('approx').textContent = fmt(Math.floor(S.balance/12));
   $('st-earned').textContent = fmt(S.earned);
   $('st-spent').textContent = fmt(S.spent);
-  $('st-refs').textContent = refs.length + 8;
-  $('ref-count').textContent = refs.length + 8;
+  $('st-refs').textContent = refs.length;
+  $('ref-count').textContent = refs.length;
   $('ref-earned').textContent = fmt(S.refEarned);
   $('pf-tasks').textContent = S.tasksDone;
   var active = promos.filter(function(p){return p.status==='active';}).length;
@@ -715,7 +710,7 @@ function verifyTask(id){
       syncFromServer(); renderTasks(); haptic('success');
       openSheet('<div style="text-align:center;padding:8px 0"><h3>🎉 +' + d.reward + ' Joy Coin!</h3><p>ব্যালান্সে যোগ হয়েছে।</p></div>'
         + sheetBtns('ঠিক আছে', 'closeSheet()'));
-    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    }).catch(function(){ renderAdminDemo(); });
     return;
   }
   setTimeout(function(){
@@ -920,7 +915,7 @@ function confirmPack(i){
           setTimeout(syncFromServer, 1500); }
         else if (status === "cancelled") toast("পেমেন্ট বাতিল হয়েছে");
       });
-    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    }).catch(function(){ renderAdminDemo(); });
     return;
   }
   addPoints(p.pts, 'টপ-আপ — ' + fmt(p.pts) + ' Joy Coin', 'i-star', '#f5a623');
@@ -1105,7 +1100,7 @@ function openAdmin(){
     apiCall("/api/admin").then(function(d){
       if (!d.ok) { IS_ADMIN = false; toast("⛔ তুমি অ্যাডমিন নও"); return; }
       IS_ADMIN = true; renderAdminLive(d.stats);
-    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    }).catch(function(){ renderAdminDemo(); });
     return;
   }
   renderAdminDemo();                  // ব্রাউজারে খুললে ডেমো
@@ -1347,8 +1342,8 @@ Object.assign(DICT.en,{
 "Joy Coin কিনুন, খরচ ও আয়ের হিসাব দেখুন।":"Buy Joy Coin, see your spending and earnings.","বর্তমান ব্যালান্স":"Current balance",
 "লেভেল":"Level","পরের লেভেলে আরও":"to next level","পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।":"Payment is via Telegram Stars inside the bot — no card needed.",
 "আজ অনেকেই টাস্ক করেছে":"Many people did tasks today","প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!":"One free spin daily — win 5 to 20 Joy Coin!",
-"আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন — যোগ দেওয়ার প্রথম ৯ দিন পর্যন্ত।":"You get 10% of your invited friend's earnings — for the first 9 days.",
-"বন্ধুর আয়ের ১০% (প্রথম ৯ দিন)":"10% of friend's earnings (first 9 days)","বন্ধুর প্রথম টাস্কে বোনাস":"Bonus when friend joins",
+"আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন।":"You get 10% of your invited friend's earnings — for the first 9 days.",
+"বন্ধুর আয়ের ১০%":"10% of friend's earnings (first 9 days)","বন্ধুর প্রথম টাস্কে বোনাস":"Bonus when friend joins",
 "দিনের স্ট্রিক":"day streak","টি চলমান":"running","সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।":"Top 10 on the weekly leaderboard win Joy Coin every Monday.",
 "ভাষা / Language":"Language","সেটিংস":"Settings","নোটিফিকেশন":"Notifications","হ্যাপটিক ফিডব্যাক":"Haptic feedback",
 "সাহায্য":"Help","Joy Coin কীভাবে আয় করব?":"How do I earn Joy Coin?","প্রমোশন কীভাবে কাজ করে?":"How does promotion work?",
@@ -1476,6 +1471,12 @@ function openLangPicker(){
   renderStreak(); renderTasks(); renderPromoTypes(); calcPromo();
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   renderRefs(); renderLeaders(); renderBalance();
+  /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
+  var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+  if (_sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
+    S.refBonusClaimed = true; S.balance += 50; S.earned += 50; saveState(); renderBalance();
+    setTimeout(function(){ toast("🎁 রেফারেল বোনাস +50 Joy Coin!"); }, 600);
+  }
 })();
 </script>
 </body>
