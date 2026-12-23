@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: joygram
+    runtime: python
+    buildCommand: ""
+    startCommand: python3 server.py
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
