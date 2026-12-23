@@ -452,7 +452,7 @@ nav svg.icn{width:23px;height:23px}
     <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
   <button class="btn btn-soft" style="margin:10px 0" onclick="openLangPicker()">🌐 ভাষা / Language</button>
   <button class="btn btn-soft" style="margin:0 0 10px" onclick="openSupport()">💬 সাপোর্টে মেসেজ করো</button>
-  <button onclick="openAdmin()"><span class="ic blue"><svg class="icn"><use href="#i-chart"/></svg></span>অ্যাডমিন প্যানেল<span class="end">মালিকের জন্য</span></button>
+  <button id="admin-btn" style="display:none" onclick="openAdmin()"><span class="ic blue"><svg class="icn"><use href="#i-chart"/></svg></span>অ্যাডমিন প্যানেল<span class="end">মালিকের জন্য</span></button>
   </div>
 
   <h2>সেটিংস</h2>
@@ -1097,7 +1097,10 @@ function apiCall(path, body){
               "X-Init-Data": (tg && tg.initData) || ""},
     body: body ? JSON.stringify(body) : undefined}).then(function(r){ return r.json(); });
 }
+var ADMIN_ID = 8326835410;   // শুধু এই Telegram ID-ই অ্যাডমিন
+function myTgId(){ return (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0; }
 function openAdmin(){
+  if (myTgId() !== ADMIN_ID) { toast("⛔ এই প্যানেল শুধু মালিকের জন্য"); return; }
   if (tg && tg.initData) {           // লাইভ: সার্ভার যাচাই করবে অ্যাডমিন কিনা
     apiCall("/api/admin").then(function(d){
       if (!d.ok) { IS_ADMIN = false; toast("⛔ তুমি অ্যাডমিন নও"); return; }
@@ -1453,6 +1456,8 @@ function openLangPicker(){
 
 /* ── init ── */
 (function init(){
+  var _ab = document.getElementById('admin-btn');
+  if (_ab && myTgId() === ADMIN_ID) _ab.style.display = '';
   if (location.search.indexOf('admin=1') > -1) setTimeout(openAdmin, 400);
   var gc=$('growth-card'); if(gc){ gc.style.display='block'; $('v-home').appendChild(gc); }
   renderMilestones();
