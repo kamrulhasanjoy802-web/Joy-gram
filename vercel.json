@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/webhook/(.*)", "destination": "/api/index.py" }
+  ],
+  "crons": [
+    { "path": "/api/cron", "schedule": "0 18 * * *" }
+  ]
+}
