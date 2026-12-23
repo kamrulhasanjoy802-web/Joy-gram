@@ -245,7 +245,7 @@ nav svg.icn{width:23px;height:23px}
 <header>
   <div class="logo"><span class="mark"><svg class="icn"><use href="#i-send"/></svg></span>
     <span>JoyGram<small>টাস্ক করো · Joy Coin জেতো · প্রমোশন করো</small></span></div>
-  <button class="head-bal" onclick="go('wallet')" aria-label="ওয়ালেট খুলুন"><span class="coin">J</span><span class="num bal-num">1,250</span></button>
+  <button class="head-bal" onclick="go('wallet')" aria-label="ওয়ালেট খুলুন"><span class="coin">J</span><span class="num bal-num">0</span></button>
   <div class="avatar" id="head-avatar">জ</div>
 </header>
 
@@ -253,7 +253,7 @@ nav svg.icn{width:23px;height:23px}
 <section class="view on" id="v-home">
   <div class="hero">
     <div class="lbl">আমার ব্যালান্স</div>
-    <div class="bal"><span class="coin">J</span><span class="num bal-num">1,250</span></div>
+    <div class="bal"><span class="coin">J</span><span class="num bal-num">0</span></div>
     <div class="approx">≈ <span class="num" id="approx">104</span> জন সাবস্ক্রাইবার প্রমোশনের সমান</div>
     <div class="row">
       <button class="btn btn-white" onclick="go('tasks')"><svg class="icn"><use href="#i-boost"/></svg>আয় করুন</button>
@@ -368,7 +368,7 @@ nav svg.icn{width:23px;height:23px}
   <p class="sub">Joy Coin কিনুন, খরচ ও আয়ের হিসাব দেখুন।</p>
   <div class="hero">
     <div class="lbl">বর্তমান ব্যালান্স</div>
-    <div class="bal"><span class="coin">J</span><span class="num bal-num">1,250</span></div>
+    <div class="bal"><span class="coin">J</span><span class="num bal-num">0</span></div>
     <div class="approx">লেভেল <span class="num" id="lvl-num">5</span> · পরের লেভেলে আরও <span class="num" id="xp-left">320</span> XP</div>
     <div class="bar" style="background:rgba(255,255,255,.25);margin-top:12px"><i id="xp-bar" style="width:62%;background:#fff"></i></div>
   </div>
@@ -446,7 +446,7 @@ nav svg.icn{width:23px;height:23px}
 
   <h2>অ্যাকাউন্ট</h2>
   <div class="menu">
-    <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">1,250 Joy Coin</span></button>
+    <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">0 Joy Coin</span></button>
     <button onclick="go('promote')"><span class="ic violet"><svg class="icn"><use href="#i-mega"/></svg></span>আমার প্রমোশন<span class="end" id="pf-promo-end">2টি চলমান</span></button>
     <div class="card"><b>🏅 আমার অর্জন</b><div id="achievements" style="margin-top:10px"></div>
     <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
@@ -501,10 +501,14 @@ function haptic(kind){
 
 /* ── state (in-memory session) ── */
 var S = {
-  balance:1250, earned:3480, spent:2230, xp:1180, level:5, tasksDone:47,
-  dailyClaimed:false, streakDay:4, refEarned:860,
-  verified:['@joygamesbd']
+  balance:0, earned:0, spent:0, xp:0, level:1, tasksDone:0,
+  dailyClaimed:false, streakDay:0, refEarned:0,
+  verified:[]
 };
+/* প্রতিটি ইউজারের ব্যালান্স আলাদা সেভ থাকে (সার্ভার লাইভ হলে সার্ভারই আসল) */
+var STATE_KEY = "joygram_state_" + ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "guest");
+try { var _saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); if (_saved) S = Object.assign(S, _saved); } catch(e){}
+function saveState(){ try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch(e){} }
 var PROMO_TYPES = [
   {id:'sub',  name:'সাবস্ক্রাইবার', unit:'জন',   price:12, reward:10, margin:2, min:5,  icon:'i-users', color:'#229ed9'},
   {id:'view', name:'পোস্ট ভিউ',   unit:'ভিউ',   price:3,  reward:2, margin:1, min:5, icon:'i-eye',   color:'#22b573'},
@@ -576,7 +580,7 @@ function toast(msg){
 }
 
 /* ── balance / stats render ── */
-function renderBalance(){
+function renderBalance(){ saveState();
   document.querySelectorAll('.bal-num').forEach(function(el){
     el.textContent = el.closest('.menu') ? fmt(S.balance)+' Joy Coin' : fmt(S.balance);
   });
