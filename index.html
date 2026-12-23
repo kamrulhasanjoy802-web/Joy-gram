@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>JoyGram — Telegram Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f7; --bg2:#dde7f2; --card:#ffffff; --card2:#f4f7fb;
+  --ink:#12202e; --muted:#6b7d8f; --line:#e2eaf2;
+  --blue:#229ed9; --blue2:#1b7fb8; --blue-soft:#e3f2fb;
+  --gold:#f5a623; --gold-soft:#fdf0d7; --green:#22b573; --green-soft:#e0f6ec;
+  --red:#e5484d; --red-soft:#fde8e9; --violet:#7c5cff; --violet-soft:#ece7ff;
+  --shadow:0 6px 24px rgba(18,50,80,.10); --nav:rgba(255,255,255,.92);
+  --hero1:#1b8fd0; --hero2:#14648f;
+}
+html[data-theme="dark"]{
+  --bg:#0c141d; --bg2:#0a1017; --card:#16222f; --card2:#1b2a3a;
+  --ink:#eef5fb; --muted:#8fa5b8; --line:#24374a;
+  --blue:#2aabee; --blue2:#229ed9; --blue-soft:#14324a;
+  --gold-soft:#3a2c10; --green-soft:#10301f; --red-soft:#3a1719; --violet-soft:#251d4a;
+  --shadow:0 6px 24px rgba(0,0,0,.35); --nav:rgba(18,30,42,.94);
+  --hero1:#1273ab; --hero2:#0b4a73;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Hind Siliguri",system-ui,sans-serif; color:var(--ink);
+  background:
+    radial-gradient(700px 420px at 15% -5%, rgba(34,158,217,.28), transparent 60%),
+    radial-gradient(700px 420px at 90% 0%, rgba(124,92,255,.20), transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  min-height:100vh;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:36px}
+.num{font-family:"Manrope","Hind Siliguri",sans-serif;font-variant-numeric:tabular-nums}
+.app{max-width:520px;margin:0 auto;min-height:100vh;position:relative;padding:0 16px calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(min-width:760px){.app{max-width:560px}}
+/* header */
+header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:14px 2px 10px;
+  background:linear-gradient(180deg,var(--bg) 78%,transparent)}
+.logo{display:flex;align-items:center;gap:9px;font-family:"Manrope",sans-serif;font-weight:800;font-size:19px;letter-spacing:.2px}
+.logo .mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(145deg,#37b6f2,#1478ad);box-shadow:0 6px 16px rgba(34,158,217,.4)}
+.logo small{display:block;font-family:"Hind Siliguri";font-weight:500;font-size:11px;color:var(--muted);letter-spacing:0}
+.head-bal{margin-left:auto;display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
+  padding:6px 12px 6px 7px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);min-height:38px}
+.coin{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:12px;font-weight:800;
+  background:radial-gradient(circle at 32% 28%,#ffd97a,#f5a623 62%,#d98309);box-shadow:inset 0 -2px 4px rgba(0,0,0,.18);flex:none;font-family:"Manrope"}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;
+  background:linear-gradient(145deg,#7c5cff,#4a2fd6)}
+/* views */
+.view{display:none;animation:fade .25s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.view{animation:none}*{transition:none!important}}
+h1{font-size:22px;margin:8px 0 2px;line-height:1.25}
+.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+h2{font-size:17px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .more{margin-left:auto;font-size:13px;color:var(--blue);font-weight:600;min-height:32px;padding:4px 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+/* hero balance */
+.hero{border-radius:22px;padding:20px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(140deg,var(--hero1),var(--hero2));box-shadow:0 14px 34px rgba(20,110,165,.35)}
+.hero::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.28),transparent 68%)}
+.hero .lbl{font-size:13px;opacity:.85}
+.hero .bal{font-size:40px;font-weight:800;line-height:1.1;display:flex;align-items:center;gap:10px}
+.hero .bal .coin{width:34px;height:34px;font-size:16px}
+.hero .approx{font-size:13px;opacity:.85}
+.hero .row{display:flex;gap:10px;margin-top:16px;position:relative;z-index:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:13px;padding:10px 16px;
+  font-weight:700;font-size:15px;transition:transform .12s,filter .12s;min-height:44px;text-decoration:none}
+.btn:active{transform:scale(.97)}
+.btn-white{background:#fff;color:#14648f;flex:1}
+.btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);flex:1}
+.btn-blue{background:linear-gradient(145deg,#37b6f2,#1b85c2);color:#fff;width:100%;box-shadow:0 8px 20px rgba(34,158,217,.35)}
+.btn-soft{background:var(--blue-soft);color:var(--blue2)}
+html[data-theme="dark"] .btn-soft{color:#7ccbf5}
+.btn[disabled]{opacity:.45;pointer-events:none}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;box-shadow:var(--shadow)}
+.stat b{font-size:18px;display:block}
+.stat span{font-size:12px;color:var(--muted)}
+/* daily */
+.daily{display:flex;align-items:center;gap:12px}
+.daily .ic{width:46px;height:46px;border-radius:14px;background:var(--gold-soft);color:var(--gold);display:grid;place-items:center;flex:none}
+.daily b{display:block}
+.daily p{margin:0;color:var(--muted);font-size:13px}
+.streak{display:flex;gap:6px;margin-top:12px}
+.streak i{flex:1;height:34px;border-radius:9px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;
+  font-style:normal;font-size:11px;color:var(--muted);font-weight:600}
+.streak i.done{background:var(--green-soft);color:var(--green);border-color:transparent}
+.streak i.today{background:var(--gold-soft);color:#b97a06;border-color:var(--gold)}
+/* quick actions */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.quick button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 4px 10px;
+  display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:600;box-shadow:var(--shadow)}
+.quick .ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center}
+.ic.blue{background:var(--blue-soft);color:var(--blue)} .ic.gold{background:var(--gold-soft);color:var(--gold)}
+.ic.green{background:var(--green-soft);color:var(--green)} .ic.violet{background:var(--violet-soft);color:var(--violet)}
+.ic.red{background:var(--red-soft);color:var(--red)}
+/* list rows */
+.rows{display:flex;flex-direction:column;gap:10px}
+.row-card{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:13px 14px;box-shadow:var(--shadow)}
+.row-card .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;font-weight:800;color:#fff}
+.row-card .grow{flex:1;min-width:0}
+.row-card b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-card p{margin:1px 0 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reward{display:flex;align-items:center;gap:5px;font-weight:800;color:#b97a06}
+html[data-theme="dark"] .reward{color:#ffcf6b}
+.pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+.pill.green{background:var(--green-soft);color:var(--green)} .pill.gold{background:var(--gold-soft);color:#b97a06}
+.pill.blue{background:var(--blue-soft);color:var(--blue2)} .pill.red{background:var(--red-soft);color:var(--red)}
+html[data-theme="dark"] .pill.blue{color:#7ccbf5} html[data-theme="dark"] .pill.gold{color:#ffcf6b}
+.bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#37b6f2,#22b573);transition:width .6s ease}
+/* chips filter */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.chip{padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:13.5px;min-height:38px}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+/* forms */
+label.f{display:block;font-size:13.5px;font-weight:600;margin:14px 0 6px}
+.inp{width:100%;background:var(--card2);border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;font-size:15px;outline:none;min-height:48px}
+.inp:focus{border-color:var(--blue)}
+input[type=range]{width:100%;accent-color:var(--blue);height:36px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.type{background:var(--card2);border:1.5px solid var(--line);border-radius:15px;padding:12px 6px;text-align:center;font-weight:600;font-size:13px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px;justify-content:center}
+.type small{color:var(--muted);font-weight:500}
+.type.on{border-color:var(--blue);background:var(--blue-soft)}
+.calc{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:13px;padding:12px 14px;margin:14px 0;font-size:14px}
+.calc b{font-size:18px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.55}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-top:6px;font-weight:600}
+/* packages */
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pack{background:var(--card);border:1.5px solid var(--line);border-radius:17px;padding:16px;text-align:left;box-shadow:var(--shadow);position:relative}
+.pack b{font-size:21px;display:flex;gap:7px;align-items:center}
+.pack span{color:var(--muted);font-size:13px}
+.pack .price{margin-top:10px;font-weight:800;color:var(--blue2)}
+html[data-theme="dark"] .pack .price{color:#7ccbf5}
+.pack .tag{position:absolute;top:-9px;right:12px;background:var(--gold);color:#fff;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px}
+/* referral */
+.ref-link{display:flex;gap:8px}
+.ref-link .inp{flex:1;font-size:13.5px}
+.ref-link .btn{flex:none;padding:10px 15px}
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tier{background:var(--card2);border-radius:14px;padding:13px;text-align:center}
+.tier b{font-size:22px;color:var(--blue2);display:block}
+html[data-theme="dark"] .tier b{color:#7ccbf5}
+.tier span{font-size:12.5px;color:var(--muted)}
+/* profile */
+.prof{display:flex;align-items:center;gap:14px}
+.prof .avatar{width:60px;height:60px;font-size:24px}
+.prof b{font-size:18px;display:block}
+.prof p{margin:0;color:var(--muted);font-size:13px}
+.menu{background:var(--card);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:var(--shadow)}
+.menu button,.menu .mrow{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left;font-weight:600;font-size:15px;min-height:54px}
+.menu>*+*{border-top:1px solid var(--line)}
+.menu .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none}
+.menu .end{margin-left:auto;color:var(--muted);font-size:13px;font-weight:500}
+.switch{width:48px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s;min-height:28px}
+.menu button.switch{width:48px;padding:0;min-height:28px;display:block}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.switch.on{background:var(--green)} .switch.on::after{left:23px}
+details{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:4px 16px;box-shadow:var(--shadow)}
+details+details{margin-top:9px}
+summary{font-weight:600;padding:12px 0;cursor:pointer;min-height:44px}
+details p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px}
+/* bottom nav */
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);z-index:40;
+  background:var(--nav);backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);padding:6px 0;border-radius:12px;position:relative}
+nav button.on{color:var(--blue)}
+nav .badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--red);color:#fff;font-size:10px;font-weight:800;
+  min-width:17px;height:17px;border-radius:99px;display:grid;place-items:center;padding:0 4px}
+/* modal + toast */
+.overlay{position:fixed;inset:0;background:rgba(6,18,28,.55);z-index:60;display:none;align-items:flex-end;justify-content:center}
+.overlay.on{display:flex}
+.sheet{background:var(--card);width:min(560px,100%);border-radius:24px 24px 0 0;padding:14px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  max-height:88vh;overflow:auto;animation:up .28s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:44px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 14px}
+.sheet h3{margin:0 0 6px;font-size:19px}
+.sheet p{color:var(--muted);line-height:1.6;font-size:14.5px}
+.steps{margin:14px 0;display:flex;flex-direction:column;gap:11px}
+.step{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.5}
+.step i{width:26px;height:26px;border-radius:50%;background:var(--blue-soft);color:var(--blue2);display:grid;place-items:center;
+  font-style:normal;font-weight:800;font-size:13px;flex:none}
+html[data-theme="dark"] .step i{color:#7ccbf5}
+.quiz-opt{width:100%;text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:13px;padding:13px 15px;margin-top:9px;font-weight:600;min-height:50px}
+.quiz-opt.right{border-color:var(--green);background:var(--green-soft)}
+.quiz-opt.wrong{border-color:var(--red);background:var(--red-soft)}
+.spin{width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);
+  background:#12202e;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;z-index:80;opacity:0;pointer-events:none;
+  transition:.25s;max-width:92vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+svg.icn{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.quick svg.icn,.type svg.icn{width:21px;height:21px}
+nav svg.icn{width:23px;height:23px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+<symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 14-6v14L3 13v-2z"/><path d="M7 13v5a2 2 0 0 0 4 0v-3.5"/><path d="M20 9a4 4 0 0 1 0 6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2.2.7 3.5 2.5 3.5 5.2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1.2" fill="currentColor"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8c-4 0-5-1.6-5-3s2.6-2.4 4-.6c.8 1 1 2.3 1 3.6zm0 0c4 0 5-1.6 5-3s-2.6-2.4-4-.6c-.8 1-1 2.3-1 3.6z"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5C6 16.5 3 13.2 3 9.6 3 6.8 5.1 4.5 7.8 4.5c1.7 0 3.3.9 4.2 2.3.9-1.4 2.5-2.3 4.2-2.3 2.7 0 4.8 2.3 4.8 5.1 0 3.6-3 6.9-9 10.9z"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r="1.1" fill="currentColor"/><circle cx="15" cy="13.5" r="1.1" fill="currentColor"/><path d="M9.5 16.8h5"/></symbol>
+<symbol id="i-boost" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8L12 3z"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a3 3 0 0 0 3.2 4M17 5h3a3 3 0 0 1-3.2 4M12 14v3M8.5 21h7M10 17h4l.6 4H9.4L10 17z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.9 7 9.8 4-1.9 7-5.2 7-9.8V5.8L12 3z"/><path d="m9 11.8 2.2 2.2L15.4 9.8"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l6-3.5-6-3.5z"/></symbol>
+</svg>
+<div class="app">
+<header>
+  <div class="logo"><span class="mark"><svg class="icn"><use href="#i-send"/></svg></span>
+    <span>JoyGram<small>টাস্ক করো · Joy Coin জেতো · প্রমোশন করো</small></span></div>
+  <button class="head-bal" onclick="go('wallet')" aria-label="ওয়ালেট খুলুন"><span class="coin">J</span><span class="num bal-num">1,250</span></button>
+  <div class="avatar" id="head-avatar">জ</div>
+</header>
+
+<!-- ═══ HOME ═══ -->
+<section class="view on" id="v-home">
+  <div class="hero">
+    <div class="lbl">আমার ব্যালান্স</div>
+    <div class="bal"><span class="coin">J</span><span class="num bal-num">1,250</span></div>
+    <div class="approx">≈ <span class="num" id="approx">104</span> জন সাবস্ক্রাইবার প্রমোশনের সমান</div>
+    <div class="row">
+      <button class="btn btn-white" onclick="go('tasks')"><svg class="icn"><use href="#i-boost"/></svg>আয় করুন</button>
+      <button class="btn btn-ghost" onclick="go('promote')"><svg class="icn"><use href="#i-mega"/></svg>প্রমোশন</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b class="num" id="st-earned">3,480</b><span>মোট আয়</span></div>
+    <div class="stat"><b class="num" id="st-spent">2,230</b><span>প্রমোশনে খরচ</span></div>
+    <div class="stat"><b class="num" id="st-refs">12</b><span>রেফারেল</span></div>
+  </div>
+
+  <h2>দ্রুত কাজ</h2>
+  <div class="quick">
+    <button onclick="go('tasks')"><span class="ic blue"><svg class="icn"><use href="#i-task"/></svg></span>টাস্ক</button>
+    <button onclick="go('promote')"><span class="ic violet"><svg class="icn"><use href="#i-mega"/></svg></span>প্রমোশন</button>
+    <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>টপ-আপ</button>
+    <button onclick="go('friends')"><span class="ic green"><svg class="icn"><use href="#i-users"/></svg></span>বন্ধু ডাকুন</button>
+  </div>
+
+  <h2>দৈনিক বোনাস</h2>
+  <div class="card">
+    <div class="daily">
+      <span class="ic"><svg class="icn"><use href="#i-gift"/></svg></span>
+      <div style="flex:1"><b>প্রতিদিন চেক-ইন করুন</b><p>টানা ৭ দিন এলে বড় বোনাস — আজ <span class="num">4</span>র্থ দিন</p></div>
+      <button class="btn btn-soft" id="daily-btn" onclick="claimDaily()">+<span class="num">40</span> নিন</button>
+    </div>
+    <div class="streak" id="streak"></div>
+  </div>
+
+  <h2>চলমান প্রমোশন <button class="more" onclick="go('promote')">সব দেখুন ›</button></h2>
+  <div class="rows" id="home-promos"></div>
+
+  <h2>আজকের সেরা টাস্ক <button class="more" onclick="go('tasks')">সব টাস্ক ›</button></h2>
+  <div class="rows" id="home-tasks"></div>
+
+  <h2>লিডারবোর্ড — এই সপ্তাহ</h2>
+  <div class="rows" id="leaderboard"></div>
+
+  <h2>খবর</h2>
+  <div class="rows">
+    <div class="row-card"><span class="ic" style="background:linear-gradient(145deg,#37b6f2,#1478ad)"><svg class="icn"><use href="#i-boost"/></svg></span>
+      <div class="grow"><b>Joy Coin চালু হয়েছে</b><p>সব আয় আর খরচ এখন Joy Coin-এ হবে</p></div><span class="pill blue">নতুন</span></div>
+    <div class="row-card"><span class="ic" style="background:linear-gradient(145deg,#f5a623,#d98309)"><svg class="icn"><use href="#i-gift"/></svg></span>
+      <div class="grow"><b>রেফারেলে দ্বিগুণ বোনাস</b><p>এই সপ্তাহে বন্ধু আনলে ২ গুণ Joy Coin</p></div><span class="pill gold">অফার</span></div>
+  </div>
+</section>
+
+<!-- ═══ TASKS ═══ -->
+<section class="view" id="v-tasks">
+  <h1>টাস্ক করে আয় করুন</h1>
+  <p class="sub">স্পনসরদের চ্যানেল, বট ও পোস্টে অংশ নিন — প্রতিটা সম্পন্ন টাস্কে Joy Coin পাবেন। Joy Coin দিয়ে নিজের চ্যানেলের প্রমোশন চালান।</p>
+  <div class="chips" id="task-chips">
+    <button class="chip on" data-f="all">সব</button>
+    <button class="chip" data-f="channel">চ্যানেল</button>
+    <button class="chip" data-f="bot">বট</button>
+    <button class="chip" data-f="post">পোস্ট</button>
+    <button class="chip" data-f="special">বিশেষ</button>
+  </div>
+  <div class="rows" id="task-list"></div>
+  <p class="note" style="margin-top:14px">টাস্ক সম্পন্ন করার পর কমপক্ষে ৫ দিন সাবস্ক্রিপশন ধরে রাখুন, নইলে Joy Coin ফেরত নেওয়া হবে।</p>
+</section>
+
+<!-- ═══ PROMOTE ═══ -->
+<section class="view" id="v-promote">
+  <h1>প্রমোশন চালান</h1>
+  <p class="sub">আপনার চ্যানেল, গ্রুপ, বট বা পোস্ট হাজারো আসল ব্যবহারকারীর টাস্ক তালিকায় দেখানো হবে।</p>
+
+  <div class="card">
+    <b style="font-size:16px">কী প্রমোট করবেন?</b>
+    <div class="types" id="promo-types" style="margin-top:12px"></div>
+
+    <label class="f" for="promo-link">লিংক বা ইউজারনেম</label>
+    <input class="inp" id="promo-link" placeholder="https://t.me/yourchannel অথবা @yourchannel" autocomplete="off">
+    <div class="err" id="promo-err"></div>
+
+    <div id="bot-reward-box" style="display:none">
+      <label class="f">প্রতি জনে ইউজার পাবে (কমপক্ষে যেটা দেওয়া আছে তার কম নয়, বেশি দেওয়া যাবে)</label>
+      <input class="inp num" id="bot-reward" type="number" min="30" value="30">
+    </div>
+    <label class="f">পরিমাণ: <span class="num" id="qty-num">100</span> <span id="qty-unit">জন</span></label>
+    <input type="range" id="promo-qty" min="5" max="20000" step="5" value="100">
+    <div style="display:flex;justify-content:space-between" class="note"><span class="num" id="qty-min">5</span><span class="num">20,000</span></div>
+
+    <div class="calc"><span>মোট খরচ<br><small class="note" id="per-unit">প্রতি জনে 12 Joy Coin</small></span>
+      <b class="num"><span id="promo-cost">1,200</span> Joy Coin</b></div>
+    <button class="btn btn-blue" id="promo-create" onclick="createPromo()"><svg class="icn"><use href="#i-mega"/></svg>প্রমোশন শুরু করুন</button>
+    <p class="note" style="margin:10px 0 0">ব্যালান্স কম পড়লে টাস্ক করে আয় করুন অথবা ওয়ালেট থেকে টপ-আপ করুন। অর্ডার যেকোনো সময় থামানো বা বাতিল করা যায় — বাকি Joy Coin ফেরত পাবেন।</p>
+  </div>
+
+  <h2>চ্যানেল যাচাই</h2>
+  <div class="card">
+    <div class="steps" style="margin-top:0">
+      <div class="step"><i>1</i><span>আপনার চ্যানেলের অ্যাডমিন তালিকায় <b>@joygrom_bot</b> যোগ করুন</span></div>
+      <div class="step"><i>2</i><span>নিচে চ্যানেলের ইউজারনেম দিয়ে যাচাই করুন — তাহলে সাবস্ক্রিপশন অটোমেটিক যাচাই হবে</span></div>
+    </div>
+    <div class="ref-link">
+      <input class="inp" id="verify-input" placeholder="@yourchannel" autocomplete="off">
+      <button class="btn btn-soft" onclick="verifyChannel()"><svg class="icn"><use href="#i-shield"/></svg>যাচাই</button>
+    </div>
+    <div class="rows" id="verified-list" style="margin-top:12px"></div>
+  </div>
+
+  <h2>আমার প্রমোশন</h2>
+  <div class="rows" id="my-promos"></div>
+</section>
+
+<!-- ═══ WALLET ═══ -->
+<section class="view" id="v-wallet">
+  <h1>ওয়ালেট</h1>
+  <p class="sub">Joy Coin কিনুন, খরচ ও আয়ের হিসাব দেখুন।</p>
+  <div class="hero">
+    <div class="lbl">বর্তমান ব্যালান্স</div>
+    <div class="bal"><span class="coin">J</span><span class="num bal-num">1,250</span></div>
+    <div class="approx">লেভেল <span class="num" id="lvl-num">5</span> · পরের লেভেলে আরও <span class="num" id="xp-left">320</span> XP</div>
+    <div class="bar" style="background:rgba(255,255,255,.25);margin-top:12px"><i id="xp-bar" style="width:62%;background:#fff"></i></div>
+  </div>
+
+  <h2>Joy Coin টপ-আপ</h2>
+  <div class="packs" id="packs"></div>
+  <p class="note" style="margin-top:10px">পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।</p>
+
+  <h2>লেনদেনের ইতিহাস</h2>
+  <div class="rows" id="tx-list"></div>
+</section>
+
+<!-- spin + promo (home-এর নিচে দেখায়) -->
+<div class="card" id="live-stats" style="display:none;text-align:center">
+  <b id="ls-text">📊 আজ অনেকেই টাস্ক করেছে</b>
+</div>
+<div class="card" id="growth-card" style="display:none">
+  <b>🎡 লাকি স্পিন</b>
+  <p class="note">প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!</p>
+  <button class="btn btn-blue" onclick="spin()">স্পিন করো</button>
+  <label class="f">🎟 প্রোমো কোড</label>
+  <div class="ref-link">
+    <input class="inp" id="promo-code" placeholder="কোড লিখো, যেমন JOY50 (প্রথম ১০০০ জন)">
+    <button class="btn btn-soft" onclick="redeemPromo()">নাও</button>
+  </div>
+</div>
+
+<!-- ═══ FRIENDS ═══ -->
+<section class="view" id="v-friends">
+  <h1>বন্ধুদের ডাকুন, আয় করুন</h1>
+  <p class="sub">আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন — যোগ দেওয়ার প্রথম ৯ দিন পর্যন্ত।</p>
+
+  <div class="card">
+    <b>আপনার রেফারেল লিংক</b>
+    <div class="ref-link" style="margin-top:10px">
+      <input class="inp num" id="ref-link" readonly value="https://t.me/joygrom_bot?start=ref_joy">
+      <button class="btn btn-soft" onclick="copyRef()"><svg class="icn"><use href="#i-copy"/></svg>কপি</button>
+    </div>
+    <button class="btn btn-blue" style="margin-top:12px" onclick="shareRef()"><svg class="icn"><use href="#i-send"/></svg>Telegram-এ শেয়ার করুন</button>
+    <div class="tiers">
+      <div class="tier"><b class="num">10%</b><span>বন্ধুর আয়ের ১০% (প্রথম ৯ দিন)</span></div>
+      <div class="tier"><b class="num">+50 Joy Coin</b><span>বন্ধুর প্রথম টাস্কে বোনাস</span></div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b class="num" id="ref-count">12</b><span>মোট বন্ধু</span></div>
+    <div class="stat"><b class="num" id="ref-earned">860</b><span>রেফারেল আয়</span></div>
+    <div class="stat"><b class="num">3</b><span>আজ যোগ দিয়েছে</span></div>
+  </div>
+
+  <h2>🎯 ইনভাইট মাইলস্টোন</h2>
+  <div class="card" id="milestones"></div>
+
+  <h2>আমার বন্ধুরা</h2>
+  <div class="rows" id="ref-list"></div>
+</section>
+
+<!-- ═══ PROFILE ═══ -->
+<section class="view" id="v-profile">
+  <div class="card prof">
+    <div class="avatar" id="prof-avatar">জ</div>
+    <div style="flex:1;min-width:0">
+      <b id="prof-name">জয়</b>
+      <p id="prof-user">@joy · ID <span class="num">582910473</span></p>
+      <span class="pill gold" style="display:inline-block;margin-top:6px">⭐ লেভেল <span class="num lvl-num">5</span> · প্রো প্রমোটার</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b class="num" id="pf-tasks">47</b><span>সম্পন্ন টাস্ক</span></div>
+    <div class="stat"><b class="num" id="pf-promos">2</b><span>প্রমোশন</span></div>
+    <div class="stat"><b class="num">18</b><span>দিনের স্ট্রিক</span></div>
+  </div>
+
+  <h2>অ্যাকাউন্ট</h2>
+  <div class="menu">
+    <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">1,250 Joy Coin</span></button>
+    <button onclick="go('promote')"><span class="ic violet"><svg class="icn"><use href="#i-mega"/></svg></span>আমার প্রমোশন<span class="end" id="pf-promo-end">2টি চলমান</span></button>
+    <div class="card"><b>🏅 আমার অর্জন</b><div id="achievements" style="margin-top:10px"></div>
+    <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
+  <button class="btn btn-soft" style="margin:10px 0" onclick="openLangPicker()">🌐 ভাষা / Language</button>
+  <button class="btn btn-soft" style="margin:0 0 10px" onclick="openSupport()">💬 সাপোর্টে মেসেজ করো</button>
+  <button onclick="openAdmin()"><span class="ic blue"><svg class="icn"><use href="#i-chart"/></svg></span>অ্যাডমিন প্যানেল<span class="end">মালিকের জন্য</span></button>
+  </div>
+
+  <h2>সেটিংস</h2>
+  <div class="menu">
+    <div class="mrow"><span class="ic blue"><svg class="icn"><use href="#i-bell"/></svg></span>নোটিফিকেশন
+      <button class="switch on" id="sw-notif" style="margin-left:auto" aria-label="নোটিফিকেশন চালু/বন্ধ" onclick="toggleSw(this,'নোটিফিকেশন')"></button></div>
+    <div class="mrow"><span class="ic violet"><svg class="icn"><use href="#i-moon"/></svg></span>ডার্ক মোড
+      <button class="switch" id="sw-theme" style="margin-left:auto" aria-label="ডার্ক মোড চালু/বন্ধ" onclick="toggleTheme(this)"></button></div>
+    <div class="mrow"><span class="ic green"><svg class="icn"><use href="#i-boost"/></svg></span>হ্যাপটিক ফিডব্যাক
+      <button class="switch on" id="sw-haptic" style="margin-left:auto" aria-label="হ্যাপটিক চালু/বন্ধ" onclick="toggleSw(this,'হ্যাপটিক ফিডব্যাক')"></button></div>
+  </div>
+
+  <h2>সাহায্য</h2>
+  <details><summary>Joy Coin কীভাবে আয় করব?</summary><p>টাস্ক ট্যাবে গিয়ে স্পনসর চ্যানেলে যোগ দিন, বট স্টার্ট করুন, পোস্ট দেখুন বা রিঅ্যাকশন দিন। প্রতিটা টাস্ক যাচাই হলেই Joy Coin ব্যালান্সে যোগ হয়। দৈনিক চেক-ইন আর রেফারেল থেকেও আয় হয়।</p></details>
+  <details><summary>প্রমোশন কীভাবে কাজ করে?</summary><p>প্রমোশন ট্যাবে ধরন বেছে লিংক ও পরিমাণ দিন। আপনার চ্যানেল/পোস্ট অন্য ব্যবহারকারীদের টাস্ক তালিকায় যাবে; তারা অংশ নিলে আপনার ব্যালান্স থেকে Joy Coin কাটবে। অগ্রগতি লাইভ দেখতে পাবেন, যেকোনো সময় থামাতে বা বাতিল করে বাকি Joy Coin ফেরত নিতে পারবেন।</p></details>
+  <details><summary>চ্যানেল যাচাই কেন লাগবে?</summary><p>@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।</p></details>
+  <details><summary>চ্যানেলে কতদিন থাকতে হবে?</summary><p>টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।</p></details>
+  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>Joy Coin শুধু এই প্ল্যাটফর্মের ভেতরে প্রমোশনের জন্য ব্যবহার হয়। টপ-আপ হয় Telegram Stars দিয়ে।</p></details>
+  <button class="btn btn-soft" style="width:100%;margin-top:14px" onclick="toast('সাপোর্ট বটে মেসেজ পাঠানো হয়েছে — শীঘ্রই উত্তর পাবেন')"><svg class="icn"><use href="#i-help"/></svg>সাপোর্টে মেসেজ করুন</button>
+</section>
+</div>
+
+<nav id="bottom-nav">
+  <button data-v="home" class="on" onclick="go('home')"><svg class="icn"><use href="#i-home"/></svg>হোম</button>
+  <button data-v="tasks" onclick="go('tasks')"><svg class="icn"><use href="#i-task"/></svg>টাস্ক<span class="badge num" id="task-badge">8</span></button>
+  <button data-v="promote" onclick="go('promote')"><svg class="icn"><use href="#i-mega"/></svg>প্রমোশন</button>
+  <button data-v="friends" onclick="go('friends')"><svg class="icn"><use href="#i-users"/></svg>বন্ধু</button>
+  <button data-v="profile" onclick="go('profile')"><svg class="icn"><use href="#i-user"/></svg>প্রোফাইল</button>
+</nav>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheet-body"></div></div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+/* ── Telegram Mini App bridge (works inside Telegram, harmless outside) ── */
+var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+function haptic(kind){
+  var sw = document.getElementById('sw-haptic');
+  if (sw && !sw.classList.contains('on')) return;
+  if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred(kind || 'success'); } catch(e){} }
+  else if (navigator.vibrate) navigator.vibrate(12);
+}
+
+/* ── state (in-memory session) ── */
+var S = {
+  balance:1250, earned:3480, spent:2230, xp:1180, level:5, tasksDone:47,
+  dailyClaimed:false, streakDay:4, refEarned:860,
+  verified:['@joygamesbd']
+};
+var PROMO_TYPES = [
+  {id:'sub',  name:'সাবস্ক্রাইবার', unit:'জন',   price:12, reward:10, margin:2, min:5,  icon:'i-users', color:'#229ed9'},
+  {id:'view', name:'পোস্ট ভিউ',   unit:'ভিউ',   price:3,  reward:2, margin:1, min:5, icon:'i-eye',   color:'#22b573'},
+  {id:'react',name:'রিঅ্যাকশন',   unit:'টি',    price:5,  reward:3, margin:2, min:5,  icon:'i-heart', color:'#e5484d'},
+  {id:'bot',  name:'বট স্টার্ট',  unit:'জন',    price:36, reward:30, margin:6, min:5,  icon:'i-bot',   color:'#7c5cff'},
+  {id:'group',name:'গ্রুপ মেম্বার',unit:'জন',   price:12, reward:10, margin:2, min:5,  icon:'i-send',  color:'#0ea5a4'}
+];
+var TASKS = [
+  {id:1, cat:'channel', icon:'i-send', color:'#229ed9', title:'Tech BD News',        desc:'চ্যানেলে যোগ দিন',        reward:10, left:412},
+  {id:2, cat:'channel', icon:'i-send', color:'#7c5cff', title:'Gaming Arena BD',     desc:'চ্যানেলে যোগ দিন',        reward:10, left:268},
+  {id:3, cat:'bot',     icon:'i-bot',  color:'#0ea5a4', title:'@MovieFinderBot',     desc:'বট স্টার্ট করুন',          reward:30, left:530},
+  {id:4, cat:'post',    icon:'i-eye',  color:'#22b573', title:'ঈদ অফার পোস্ট',        desc:'পোস্টটি ১০ সেকেন্ড দেখুন', reward:2, left:1900, timer:10},
+  {id:5, cat:'post',    icon:'i-heart',color:'#e5484d', title:'নতুন গেমের ট্রেলার',   desc:'পোস্টে রিঅ্যাকশন দিন',     reward:3, left:840},
+  {id:6, cat:'channel', icon:'i-send', color:'#f5a623', title:'Crypto Signal BD',    desc:'চ্যানেলে যোগ দিন',        reward:10, left:96},
+  {id:7, cat:'bot',     icon:'i-bot',  color:'#e5484d', title:'@QuizMasterBot',      desc:'বট স্টার্ট করুন',          reward:30, left:377},
+  {id:8, cat:'special', icon:'i-star', color:'#f5a623', title:'দৈনিক কুইজ',           desc:'১টি প্রশ্নের সঠিক উত্তর দিন', reward:5, left:9999, quiz:true},
+  {id:9, cat:'special', icon:'i-play', color:'#229ed9', title:'স্পনসর ভিডিও',         desc:'৩০ সেকেন্ডের ভিডিও দেখুন', reward:5, left:1500, timer:15},
+  {id:10,cat:'channel', icon:'i-send', color:'#22b573', title:'Study Tips BD',       desc:'চ্যানেলে যোগ দিন',        reward:10, left:603}
+];
+var promos = [
+  {id:1, type:'sub',  target:'@joygamesbd',        qty:200,  done:137,  price:12, status:'active'},
+  {id:2, type:'view', target:'t.me/joygamesbd/48', qty:2000, done:1640, price:5,  status:'active'}
+];
+var txs = [
+  {icon:'i-task', color:'#22b573', title:'টাস্ক সম্পন্ন — Tech BD News', amt:12,  when:'আজ ১০:২৪'},
+  {icon:'i-mega', color:'#7c5cff', title:'প্রমোশন — @joygamesbd',        amt:-2400, when:'আজ ০৯:১০'},
+  {icon:'i-users',color:'#229ed9', title:'রেফারেল বোনাস — রাকিব',        amt:18,  when:'গতকাল'},
+  {icon:'i-gift', color:'#f5a623', title:'দৈনিক বোনাস (৩য় দিন)',         amt:20,  when:'গতকাল'},
+  {icon:'i-star', color:'#f5a623', title:'টপ-আপ — ৫০০ Joy Coin',           amt:500, when:'২ দিন আগে'}
+];
+var refs = [
+  {name:'রাকিব হাসান', user:'@rakib_h', earned:342, when:'৩ সপ্তাহ আগে', color:'#229ed9'},
+  {name:'তানিয়া আক্তার', user:'@tania_a', earned:218, when:'২ সপ্তাহ আগে', color:'#e5484d'},
+  {name:'সাকিব রহমান', user:'@sakib_r', earned:156, when:'১ সপ্তাহ আগে', color:'#22b573'},
+  {name:'নুসরাত জাহান', user:'@nusrat_j', earned:144, when:'৪ দিন আগে', color:'#7c5cff'}
+];
+var leaders = [
+  {name:'আরিফুল ইসলাম', pts:9840, color:'#f5a623'},
+  {name:'মেহেদী হাসান', pts:8215, color:'#229ed9'},
+  {name:'ফারিয়া রহমান', pts:7640, color:'#e5484d'},
+  {name:'আপনি (জয়)', pts:3480, color:'#7c5cff', me:true}
+];
+var PACKS = [
+  {pts:500,  stars:50,  tag:''},
+  {pts:1100, stars:100, tag:'জনপ্রিয়'},
+  {pts:3000, stars:250, tag:'সেরা অফার'},
+  {pts:6500, stars:500, tag:''}
+];
+var promoType = PROMO_TYPES[0], taskFilter = 'all';
+var pending = [
+  {target:'@bdtechdaily', label:'সাবস্ক্রাইবার · ৫০০ জন · ৭,৫০০ Joy Coin'},
+  {target:'@foodiebd', label:'পোস্ট ভিউ · ৫,০০০ ভিউ · ২৫,০০০ Joy Coin'}
+];
+var $ = function(id){ return document.getElementById(id); };
+var fmt = function(n){ return n.toLocaleString('en-US'); };
+var esc = function(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+
+/* ── navigation ── */
+function go(v){
+  document.querySelectorAll('.view').forEach(function(el){ el.classList.toggle('on', el.id === 'v-'+v); });
+  document.querySelectorAll('#bottom-nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
+  window.scrollTo({top:0});
+  haptic('success');
+}
+var toastTimer;
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 2800);
+}
+
+/* ── balance / stats render ── */
+function renderBalance(){
+  document.querySelectorAll('.bal-num').forEach(function(el){
+    el.textContent = el.closest('.menu') ? fmt(S.balance)+' Joy Coin' : fmt(S.balance);
+  });
+  $('approx').textContent = fmt(Math.floor(S.balance/12));
+  $('st-earned').textContent = fmt(S.earned);
+  $('st-spent').textContent = fmt(S.spent);
+  $('st-refs').textContent = refs.length + 8;
+  $('ref-count').textContent = refs.length + 8;
+  $('ref-earned').textContent = fmt(S.refEarned);
+  $('pf-tasks').textContent = S.tasksDone;
+  var active = promos.filter(function(p){return p.status==='active';}).length;
+  $('pf-promos').textContent = promos.length;
+  $('pf-promo-end').textContent = active + 'টি চলমান';
+  var xpInLevel = S.xp % 500;
+  $('xp-bar').style.width = Math.round(xpInLevel/5) + '%';
+  $('xp-left').textContent = 500 - xpInLevel;
+  $('lvl-num').textContent = S.level;
+  document.querySelectorAll('.lvl-num').forEach(function(el){ el.textContent = S.level; });
+  var left = TASKS.filter(function(t){return !t.done;}).length;
+  $('task-badge').textContent = left;
+  $('task-badge').style.display = left ? 'grid' : 'none';
+}
+function addPoints(n, title, icon, color){
+  S.balance += n;
+  if (n > 0) { S.earned += n; if (n <= 150) S.xp += Math.round(n/2);
+    var newLevel = 5 + Math.floor(S.xp/500) - 2;
+    if (newLevel > S.level) { S.level = newLevel; toast('🎉 লেভেল আপ! এখন লেভেল ' + S.level); } }
+  else S.spent += -n;
+  txs.unshift({icon:icon||'i-task', color:color||'#22b573', title:title, amt:n, when:'এইমাত্র'});
+  renderBalance(); renderTx();
+}
+
+/* ── daily streak ── */
+function renderStreak(){
+  var rewards = [20,20,20,20,20,20,100], html = '';
+  for (var i=0;i<7;i++){
+    var cls = i < S.streakDay-1 || (i === S.streakDay-1 && S.dailyClaimed) ? 'done'
+            : i === S.streakDay-1 ? 'today' : '';
+    html += '<i class="'+cls+'">দিন '+(i+1)+'<br>'+rewards[i]+'</i>';
+  }
+  $('streak').innerHTML = html;
+  var b = $('daily-btn');
+  b.disabled = S.dailyClaimed;
+  b.innerHTML = S.dailyClaimed ? '✓ নেওয়া হয়েছে' : '+<span class="num">20</span> নিন';
+}
+function claimDaily(){
+  if (LIVE) {
+    apiCall("/api/daily", {}).then(function(d){
+      if (d.ok) { S.dailyClaimed = true; renderStreak(); syncFromServer();
+        haptic('success'); toast('+' + d.bonus + ' Joy Coin যোগ হয়েছে'); }
+      else toast(d.error || "হয়নি");
+    });
+    return;
+  }
+  if (S.dailyClaimed) return;
+  S.dailyClaimed = true;
+  addPoints(20, 'দৈনিক বোনাস (৪র্থ দিন)', 'i-gift', '#f5a623');
+  renderStreak(); haptic('success');
+  toast('+20 Joy Coin যোগ হয়েছে');
+}
+
+/* ── tasks ── */
+function taskRow(t){
+  var btn = t.done
+    ? '<span class="pill green">✓ সম্পন্ন</span>'
+    : '<button class="btn btn-soft" style="padding:8px 16px;min-height:40px" onclick="openTask('+t.id+')">করুন</button>';
+  return '<div class="row-card">'
+    + '<span class="ic" style="background:'+t.color+'"><svg class="icn"><use href="#'+t.icon+'"/></svg></span>'
+    + '<div class="grow"><b>'+esc(t.title)+'</b><p>'+esc(t.desc)+' · বাকি <span class="num">'+fmt(t.left)+'</span>টি</p></div>'
+    + '<div style="text-align:right"><div class="reward"><span class="coin" style="width:19px;height:19px;font-size:10px">J</span><span class="num">+'+t.reward+'</span></div>'
+    + '<div style="margin-top:5px">'+btn+'</div></div></div>';
+}
+function renderTasks(){
+  var list = TASKS.filter(function(t){ return taskFilter==='all' || t.cat===taskFilter; });
+  $('task-list').innerHTML = list.length ? list.map(taskRow).join('')
+    : '<div class="empty">এই ধরনের টাস্ক এখন নেই</div>';
+  $('home-tasks').innerHTML = TASKS.filter(function(t){return !t.done;}).slice(0,3).map(taskRow).join('')
+    || '<div class="empty">আজকের সব টাস্ক শেষ — কাল আবার আসুন</div>';
+  renderBalance();
+}
+$('task-chips').addEventListener('click', function(e){
+  var b = e.target.closest('.chip'); if(!b) return;
+  document.querySelectorAll('#task-chips .chip').forEach(function(c){ c.classList.toggle('on', c===b); });
+  taskFilter = b.dataset.f; renderTasks();
+});
+
+/* ── sheet / modal ── */
+function openSheet(html){ $('sheet-body').innerHTML = html; $('overlay').classList.add('on'); }
+function closeSheet(){ $('overlay').classList.remove('on'); }
+function sheetBtns(primary, onclick){
+  return '<button class="btn btn-blue" style="margin-top:16px" onclick="'+onclick+'">'+primary+'</button>'
+       + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>';
+}
+function openTask(id){
+  var t = TASKS.find(function(x){return x.id===id;}); if(!t || t.done) return;
+  if (t.quiz) return openQuiz(t);
+  var verb = t.cat==='channel' ? 'চ্যানেল খুলুন' : t.cat==='bot' ? 'বট খুলুন' : 'পোস্ট খুলুন';
+  var step2 = t.timer ? 'কমপক্ষে '+t.timer+' সেকেন্ড দেখুন, তারপর ফিরে এসে যাচাই করুন'
+    : t.cat==='channel' ? 'চ্যানেলে যোগ দিন (Subscribe), তারপর ফিরে এসে যাচাই করুন'
+    : t.cat==='bot' ? 'বটে Start চাপুন, তারপর ফিরে এসে যাচাই করুন'
+    : 'পোস্টে রিঅ্যাকশন দিন, তারপর ফিরে এসে যাচাই করুন';
+  var holdNote = t.cat==='channel' ? '<p style="background:var(--gold-soft,#fff4d6);border-radius:10px;padding:10px 12px"><b>⚠️ কমপক্ষে ৫ দিন</b> এই চ্যানেলে থাকতে হবে। ৫ দিনের আগে লিভ নিলে এই টাস্কের Joy Coin কেটে নেওয়া হবে; ৫ দিন পার হলে ইচ্ছামতো লিভ নিতে পারবেন।</p>' : '';
+  openSheet('<h3>'+esc(t.title)+'</h3><p>'+esc(t.desc)+' — সম্পন্ন হলে <b class="num">+'+t.reward+'</b> Joy Coin পাবেন।</p>' + holdNote
+    + '<div class="steps"><div class="step"><i>1</i><span>নিচের বোতামে '+verb+'</span></div>'
+    + '<div class="step"><i>2</i><span>'+step2+'</span></div>'
+    + '<div class="step"><i>3</i><span>যাচাই সফল হলেই Joy Coin ব্যালান্সে যোগ হবে</span></div></div>'
+    + '<div id="task-action"><a class="btn btn-blue" href="' + (t.link || 'https://t.me/telegram') + '" target="_blank" rel="noopener" onclick="taskOpened('+t.id+')"><svg class="icn"><use href="#i-send"/></svg>'+verb+'</a>'
+    + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">পরে করব</button></div>');
+}
+function taskOpened(id){
+  var t = TASKS.find(function(x){return x.id===id;});
+  var wait = t.timer ? Math.min(t.timer, 6) : 3;
+  var box = $('task-action'); if(!box) return;
+  box.innerHTML = '<button class="btn btn-blue" id="verify-btn" disabled><span class="spin"></span>অপেক্ষা করুন… <span class="num" id="cd">'+wait+'</span>সে</button>';
+  var iv = setInterval(function(){
+    wait--;
+    var cd = $('cd'); if(!cd){ clearInterval(iv); return; }
+    if (wait > 0) { cd.textContent = wait; return; }
+    clearInterval(iv);
+    box.innerHTML = '<button class="btn btn-blue" onclick="verifyTask('+t.id+')"><svg class="icn"><use href="#i-check"/></svg>যাচাই করুন</button>';
+  }, 1000);
+}
+function verifyTask(id){
+  var t = TASKS.find(function(x){return x.id===id;});
+  var box = $('task-action');
+  box.innerHTML = '<button class="btn btn-blue" disabled><span class="spin"></span>যাচাই হচ্ছে…</button>';
+  if (LIVE) {
+    apiCall("/api/tasks/complete", {task_id:id}).then(function(d){
+      if (!d.ok) { toast(d.error || "যাচাই হয়নি"); closeSheet(); return; }
+      t.done = true; S.tasksDone++;
+      if (d.note) toast(d.note);
+      syncFromServer(); renderTasks(); haptic('success');
+      openSheet('<div style="text-align:center;padding:8px 0"><h3>🎉 +' + d.reward + ' Joy Coin!</h3><p>ব্যালান্সে যোগ হয়েছে।</p></div>'
+        + sheetBtns('ঠিক আছে', 'closeSheet()'));
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    return;
+  }
+  setTimeout(function(){
+    t.done = true; t.left = Math.max(0, t.left-1); S.tasksDone++;
+    addPoints(t.reward, 'টাস্ক সম্পন্ন — ' + t.title, t.icon, t.color);
+    renderTasks(); haptic('success');
+    openSheet('<div style="text-align:center;padding:8px 0">'
+      + '<div style="width:66px;height:66px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;margin:0 auto 12px"><svg class="icn" style="width:32px;height:32px"><use href="#i-check"/></svg></div>'
+      + '<h3>টাস্ক সম্পন্ন!</h3><p><b class="num" style="font-size:20px;color:#b97a06">+'+t.reward+' Joy Coin</b><br>নতুন ব্যালান্স: <span class="num">'+fmt(S.balance)+'</span> Joy Coin</p></div>'
+      + sheetBtns('আরও টাস্ক করুন', "closeSheet();go('tasks')"));
+  }, 1400);
+}
+function openQuiz(t){
+  openSheet('<h3>দৈনিক কুইজ</h3><p>সঠিক উত্তর দিলে <b class="num">+'+t.reward+'</b> Joy Coin।</p>'
+    + '<p style="color:var(--ink);font-weight:600">Telegram Mini App কোন প্রযুক্তিতে তৈরি হয়?</p>'
+    + ['শুধু Python দিয়ে','HTML, CSS ও JavaScript দিয়ে','শুধু C++ দিয়ে'].map(function(o,i){
+        return '<button class="quiz-opt" onclick="answerQuiz(this,'+i+','+t.id+')">'+o+'</button>';
+      }).join('')
+    + '<button class="btn" style="width:100%;color:var(--muted);margin-top:8px" onclick="closeSheet()">পরে করব</button>');
+}
+function answerQuiz(btn, i, id){
+  var t = TASKS.find(function(x){return x.id===id;});
+  if (i !== 1) { btn.classList.add('wrong'); haptic('error'); toast('ভুল উত্তর — আবার চেষ্টা করুন'); return; }
+  btn.classList.add('right'); t.done = true; S.tasksDone++;
+  setTimeout(function(){
+    addPoints(t.reward, 'দৈনিক কুইজ — সঠিক উত্তর', 'i-star', '#f5a623');
+    renderTasks(); haptic('success'); closeSheet();
+    toast('সঠিক! +'+t.reward+' Joy Coin যোগ হয়েছে');
+  }, 650);
+}
+
+/* ── promote ── */
+function renderPromoTypes(){
+  $('promo-types').innerHTML = PROMO_TYPES.map(function(p){
+    return '<button class="type'+(p.id===promoType.id?' on':'')+'" onclick="pickType(\''+p.id+'\')">'
+      + '<span style="color:'+p.color+'"><svg class="icn"><use href="#'+p.icon+'"/></svg></span>'
+      + p.name + '<small class="num">'+p.price+' Joy Coin / '+p.unit+'</small></button>';
+  }).join('');
+}
+function pickType(id){
+  promoType = PROMO_TYPES.find(function(p){return p.id===id;});
+  var q = $('promo-qty');
+  q.min = promoType.min; q.step = promoType.min >= 100 ? 100 : 10;
+  if (+q.value < promoType.min) q.value = Math.max(promoType.min, 100);
+  $('qty-min').textContent = fmt(promoType.min);
+  renderPromoTypes(); calcPromo();
+}
+function unitReward(){
+  return Math.max(promoType.reward, +($('bot-reward').value || promoType.reward));
+}
+function unitPrice(){
+  return unitReward() + promoType.margin;
+}
+function calcPromo(){
+  $('bot-reward-box').style.display = 'block';
+  var br = $('bot-reward');
+  if (+br.value < promoType.reward || br.dataset.type !== promoType.id) {
+    br.value = promoType.reward; br.min = promoType.reward; br.dataset.type = promoType.id;
+  }
+  var qty = +$('promo-qty').value;
+  $('qty-num').textContent = fmt(qty);
+  $('qty-unit').textContent = promoType.unit;
+  $('per-unit').textContent = 'প্রতি ' + promoType.unit + 'ে ' + unitPrice() + ' Joy Coin';
+  $('promo-cost').textContent = fmt(qty * unitPrice());
+}
+$('promo-qty').addEventListener('input', calcPromo);
+$('bot-reward').addEventListener('input', calcPromo);
+function createPromo(){
+  var link = $('promo-link').value.trim();
+  var qty = +$('promo-qty').value, cost = qty * unitPrice();
+  var err = $('promo-err');
+  if (!/^(@[\w]{4,}|https?:\/\/t\.me\/[\w/]+)$/.test(link)) {
+    err.textContent = 'সঠিক লিংক দিন — যেমন @yourchannel বা https://t.me/yourchannel'; haptic('error'); return;
+  }
+  if (cost > S.balance) {
+    err.textContent = 'ব্যালান্স কম — আরও ' + fmt(cost - S.balance) + ' Joy Coin লাগবে। টাস্ক করুন বা টপ-আপ করুন।';
+    haptic('error'); return;
+  }
+  err.textContent = '';
+  if (LIVE) {
+    var full = link.charAt(0) === '@' ? 'https://t.me/' + link.slice(1) : link;
+    var typeMap = {group:'join'};
+    apiCall("/api/campaigns", {type:typeMap[promoType.id] || promoType.id, link:full, qty:qty, reward: unitReward()})
+      .then(function(d){
+        if (!d.ok) { err.textContent = d.error || "হয়নি"; haptic('error'); return; }
+        $('promo-link').value = ''; syncFromServer(); haptic('success');
+        openSheet('<div style="text-align:center;padding:8px 0"><h3>প্রমোশন জমা হয়েছে!</h3>'
+          + '<p>অ্যাডমিন অনুমোদন করলেই এটি টাস্ক তালিকায় চালু হবে।</p></div>'
+          + sheetBtns('ঠিক আছে', 'closeSheet()'));
+      }).catch(function(){ err.textContent = "সার্ভারে পৌঁছানো যাচ্ছে না"; });
+    return;
+  }
+  promos.unshift({id:Date.now(), type:promoType.id, target:link.replace('https://',''), qty:qty, done:0, price:promoType.price, status:'active'});
+  addPoints(-cost, 'প্রমোশন — ' + link, 'i-mega', '#7c5cff');
+  $('promo-link').value = '';
+  renderPromos(); haptic('success');
+  openSheet('<div style="text-align:center;padding:8px 0">'
+    + '<div style="width:66px;height:66px;border-radius:50%;background:var(--violet-soft);color:var(--violet);display:grid;place-items:center;margin:0 auto 12px"><svg class="icn" style="width:30px;height:30px"><use href="#i-mega"/></svg></div>'
+    + '<h3>প্রমোশন চালু হয়েছে!</h3><p><b>'+esc(link)+'</b><br><span class="num">'+fmt(qty)+'</span> '+promoType.unit+' · খরচ <span class="num">'+fmt(cost)+'</span> Joy Coin<br>এটি এখন অন্য ব্যবহারকারীদের টাস্ক তালিকায় দেখাচ্ছে।</p></div>'
+    + sheetBtns('অগ্রগতি দেখুন', 'closeSheet()'));
+}
+function promoRow(p, compact){
+  var t = PROMO_TYPES.find(function(x){return x.id===p.type;});
+  var pct = Math.min(100, Math.round(p.done/p.qty*100));
+  var pill = p.status==='active' ? '<span class="pill green">চলমান</span>'
+    : p.status==='paused' ? '<span class="pill gold">থামানো</span>'
+    : p.status==='done' ? '<span class="pill blue">সম্পন্ন</span>' : '<span class="pill red">বাতিল</span>';
+  var actions = '';
+  if (!compact && (p.status==='active' || p.status==='paused')) {
+    actions = '<div style="display:flex;gap:8px;margin-top:11px">'
+      + (p.status==='active'
+          ? '<button class="btn btn-soft" style="flex:1;min-height:40px" onclick="promoAction('+p.id+',\'pause\')">থামান</button>'
+          : '<button class="btn btn-soft" style="flex:1;min-height:40px" onclick="promoAction('+p.id+',\'resume\')">আবার চালু</button>')
+      + '<button class="btn" style="flex:1;min-height:40px;background:var(--red-soft);color:var(--red)" onclick="promoAction('+p.id+',\'cancel\')">বাতিল ও ফেরত</button></div>';
+  }
+  return '<div class="card" style="padding:14px 16px">'
+    + '<div style="display:flex;align-items:center;gap:11px">'
+    + '<span class="ic" style="width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;background:'+t.color+'"><svg class="icn"><use href="#'+t.icon+'"/></svg></span>'
+    + '<div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(p.target)+'</b>'
+    + '<span class="note">'+t.name+' · <span class="num">'+fmt(p.done)+' / '+fmt(p.qty)+'</span> '+t.unit+'</span></div>' + pill + '</div>'
+    + '<div class="bar"><i style="width:'+pct+'%"></i></div>'
+    + '<div class="note" style="margin-top:6px"><span class="num">'+pct+'%</span> সম্পন্ন'
+    + (p.status==='active' ? ' · বাকি <span class="num">'+fmt(p.qty-p.done)+'</span> '+t.unit : '') + '</div>'
+    + actions + '</div>';
+}
+function renderPromos(){
+  $('my-promos').innerHTML = promos.length ? promos.map(function(p){return promoRow(p,false);}).join('')
+    : '<div class="empty">এখনো কোনো প্রমোশন নেই</div>';
+  var act = promos.filter(function(p){return p.status==='active';}).slice(0,2);
+  $('home-promos').innerHTML = act.length ? act.map(function(p){return promoRow(p,true);}).join('')
+    : '<div class="empty">কোনো চলমান প্রমোশন নেই</div>';
+  renderBalance();
+}
+function promoAction(id, act){
+  var p = promos.find(function(x){return x.id===id;}); if(!p) return;
+  if (act==='pause') { p.status='paused'; toast('প্রমোশন থামানো হয়েছে'); }
+  if (act==='resume') { p.status='active'; toast('প্রমোশন আবার চালু হয়েছে'); }
+  if (act==='cancel') {
+    var refund = (p.qty - p.done) * p.price;
+    p.status='cancelled';
+    if (refund > 0) addPoints(refund, 'প্রমোশন বাতিল — ফেরত ('+p.target+')', 'i-wallet', '#f5a623');
+    toast(fmt(refund) + ' Joy Coin ফেরত পেয়েছেন');
+  }
+  renderPromos(); haptic('success');
+}
+/* live progress simulation */
+setInterval(function(){
+  var changed = false;
+  promos.forEach(function(p){
+    if (p.status !== 'active') return;
+    var step = Math.max(1, Math.round(p.qty * (0.004 + Math.random()*0.01)));
+    p.done = Math.min(p.qty, p.done + step); changed = true;
+    if (p.done >= p.qty) { p.status='done'; toast('✅ প্রমোশন সম্পন্ন: ' + p.target); haptic('success'); }
+  });
+  if (changed) renderPromos();
+}, 4000);
+
+/* ── channel verification ── */
+function renderVerified(){
+  $('verified-list').innerHTML = S.verified.map(function(c){
+    return '<div class="row-card" style="box-shadow:none"><span class="ic" style="background:#22b573;width:40px;height:40px"><svg class="icn"><use href="#i-shield"/></svg></span>'
+      + '<div class="grow"><b>'+esc(c)+'</b><p>যাচাইকৃত · অটো-যাচাই চালু</p></div><span class="pill green">✓ যাচাইকৃত</span></div>';
+  }).join('');
+}
+function verifyChannel(){
+  var v = $('verify-input').value.trim();
+  if (!/^@[\w]{4,}$/.test(v)) { toast('সঠিক ইউজারনেম দিন — যেমন @yourchannel'); haptic('error'); return; }
+  if (S.verified.indexOf(v) > -1) { toast('এই চ্যানেল ইতিমধ্যে যাচাইকৃত'); return; }
+  toast('বট অ্যাডমিন আছে কিনা যাচাই হচ্ছে…');
+  setTimeout(function(){
+    S.verified.push(v); $('verify-input').value = '';
+    renderVerified(); haptic('success');
+    toast(v + ' যাচাই সম্পন্ন হয়েছে');
+  }, 1300);
+}
+
+/* ── wallet ── */
+function renderPacks(){
+  $('packs').innerHTML = PACKS.map(function(p,i){
+    return '<button class="pack" onclick="buyPack('+i+')">'
+      + (p.tag ? '<span class="tag">'+p.tag+'</span>' : '')
+      + '<b class="num"><span class="coin">J</span>'+fmt(p.pts)+'</b>'
+      + '<span>প্রতি Joy Coin '+(p.stars/p.pts).toFixed(3)+' Stars</span>'
+      + '<div class="price num">⭐ '+fmt(p.stars)+' Stars</div></button>';
+  }).join('');
+}
+function buyPack(i){
+  var p = PACKS[i];
+  openSheet('<h3>টপ-আপ নিশ্চিত করুন</h3>'
+    + '<p><b class="num" style="font-size:19px;color:var(--ink)">'+fmt(p.pts)+' Joy Coin</b> · ⭐ <span class="num">'+fmt(p.stars)+'</span> Telegram Stars</p>'
+    + '<p>পেমেন্ট Telegram-এর নিজস্ব Stars পেমেন্ট স্ক্রিনে সম্পন্ন হবে।</p>'
+    + sheetBtns('⭐ '+fmt(p.stars)+' Stars দিয়ে কিনুন', 'confirmPack('+i+')'));
+}
+function confirmPack(i){
+  var p = PACKS[i];
+  if (LIVE) {
+    apiCall("/api/stars/invoice", {stars:p.stars}).then(function(d){
+      if (!d.ok) { toast(d.error || "ইনভয়েস বানানো যায়নি"); return; }
+      closeSheet();
+      tg.openInvoice(d.invoice_link, function(status){
+        if (status === "paid") { toast("✅ পেমেন্ট হয়েছে, Joy Coin যোগ হচ্ছে…");
+          setTimeout(syncFromServer, 1500); }
+        else if (status === "cancelled") toast("পেমেন্ট বাতিল হয়েছে");
+      });
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    return;
+  }
+  addPoints(p.pts, 'টপ-আপ — ' + fmt(p.pts) + ' Joy Coin', 'i-star', '#f5a623');
+  closeSheet(); haptic('success');
+  toast('+' + fmt(p.pts) + ' Joy Coin যোগ হয়েছে');
+}
+function renderTx(){
+  $('tx-list').innerHTML = txs.slice(0,12).map(function(t){
+    var pos = t.amt > 0;
+    return '<div class="row-card"><span class="ic" style="background:'+t.color+'"><svg class="icn"><use href="#'+t.icon+'"/></svg></span>'
+      + '<div class="grow"><b>'+esc(t.title)+'</b><p>'+t.when+'</p></div>'
+      + '<b class="num" style="color:'+(pos?'var(--green)':'var(--red)')+'">'+(pos?'+':'−')+fmt(Math.abs(t.amt))+' Joy Coin</b></div>';
+  }).join('');
+}
+
+/* ── friends / referral ── */
+function renderRefs(){
+  $('ref-list').innerHTML = refs.map(function(r){
+    return '<div class="row-card"><span class="ic" style="background:'+r.color+'">'+esc(r.name[0])+'</span>'
+      + '<div class="grow"><b>'+esc(r.name)+'</b><p>'+esc(r.user)+' · '+r.when+' যোগ দিয়েছে</p></div>'
+      + '<div style="text-align:right"><span class="note">আপনি পেয়েছেন</span><div class="reward num">+'+r.earned+' Joy Coin</div></div></div>';
+  }).join('');
+}
+function copyRef(){
+  var link = $('ref-link').value;
+  function done(){ toast('রেফারেল লিংক কপি হয়েছে'); haptic('success'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
+  else { $('ref-link').select(); try{ document.execCommand('copy'); }catch(e){} done(); }
+}
+function shareRef(){
+  var url = 'https://t.me/share/url?url=' + encodeURIComponent($('ref-link').value)
+    + '&text=' + encodeURIComponent('JoyGram-এ টাস্ক করে Joy Coin জেতো আর নিজের চ্যানেল প্রমোট করো!');
+  if (tg && tg.openTelegramLink) { try { tg.openTelegramLink(url); return; } catch(e){} }
+  window.open(url, '_blank');
+}
+function renderLeaders(){
+  var medals = ['🥇','🥈','🥉',''];
+  $('leaderboard').innerHTML = leaders.map(function(l,i){
+    return '<div class="row-card"'+(l.me?' style="border-color:var(--blue)"':'')+'>'
+      + '<span class="ic" style="background:'+l.color+'">'+esc(l.name[0])+'</span>'
+      + '<div class="grow"><b>'+(medals[i]?medals[i]+' ':'')+esc(l.name)+'</b><p>এই সপ্তাহের আয়</p></div>'
+      + '<b class="num">'+fmt(l.pts)+' Joy Coin</b></div>';
+  }).join('');
+}
+
+/* ── growth: milestones, spin, promo ── */
+var MILESTONES = [[5,200],[20,1000],[50,3000],[100,8000]];
+var claimedMs = {}, spunToday = false, usedPromos = {};
+function renderMilestones(){
+  var count = parseInt($("ref-count").textContent) || 0;
+  $("milestones").innerHTML = MILESTONES.map(function(m){
+    var done = count >= m[0], got = claimedMs[m[0]];
+    return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
+      + m[0] + ' বন্ধু</b><p>বোনাস 🪙 ' + fmt(m[1]) + ' Joy Coin · এখন ' + Math.min(count,m[0]) + '/' + m[0] + '</p></div>'
+      + (got ? '<span class="pill gold">নেওয়া হয়েছে</span>'
+        : done ? '<button class="btn btn-blue" style="min-height:38px;padding:6px 14px" onclick="claimMilestone(' + m[0] + ',' + m[1] + ')">নাও</button>'
+        : '<span class="note">বাকি ' + (m[0]-count) + ' জন</span>') + '</div>';
+  }).join("");
+}
+function claimMilestone(need, bonus){
+  if (tg && tg.initData) {
+    apiCall("/api/milestones/claim", {}).then(function(d){
+      toast(d.bonus ? ("মাইলস্টোন বোনাস 🪙 " + d.bonus) : "এখনো হয়নি");
+      if (d.bonus) addBalance(d.bonus);
+    });
+    claimedMs[need] = 1; renderMilestones(); renderAchievements(); loadLiveStats(); syncFromServer();
+  try {
+    var saved = localStorage.getItem("joygram_lang");
+    var tgLang = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code;
+    CUR_LANG = saved || (tgLang && DICT[tgLang] ? tgLang : "bn");
+  } catch(e){}
+  if (CUR_LANG !== "bn") translatePage();
+  new MutationObserver(function(){ if (CUR_LANG !== "bn") translatePage(); })
+    .observe(document.body, {childList:true, subtree:true});
+  var ls=$('live-stats'); if(ls) $('v-home').appendChild(ls); return;
+  }
+  claimedMs[need] = 1; addBalance(bonus); haptic("success");
+  toast("মাইলস্টোন বোনাস 🪙 " + fmt(bonus)); renderMilestones();
+}
+function spin(){
+  if (spunToday) { toast("আজকের স্পিন শেষ, কাল আবার এসো"); return; }
+  spunToday = true; haptic("medium");
+  if (tg && tg.initData) {
+    apiCall("/api/spin", {}).then(function(d){
+      if (d.ok) { addBalance(d.prize); toast("🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin!"); }
+      else toast(d.error || "হয়নি");
+    });
+    return;
+  }
+  var prizes = [5,8,10,12,15,20];
+  var prize = prizes[Math.floor(Math.pow(Math.random(),1.6) * prizes.length)];
+  setTimeout(function(){ addBalance(prize); haptic("success");
+    toast("🎉 স্পিনে জিতলে 🪙 " + prize + " Joy Coin!"); }, 700);
+}
+function redeemPromo(){
+  var code = $("promo-code").value.trim().toUpperCase();
+  if (!code) { toast("আগে কোড লিখো"); return; }
+  if (tg && tg.initData) {
+    apiCall("/api/promo/redeem", {code:code}).then(function(d){
+      if (d.ok) { addBalance(d.coins); toast("প্রোমো কোডে 🪙 " + d.coins + " Joy Coin!"); }
+      else toast(d.error || "কোডটা ঠিক নয়");
+    });
+    return;
+  }
+  var demoCodes = {JOY50:50, WELCOME:30, JOY20:20};  // ২০–৫০ কয়েন, প্রথম ১০০০ জন
+  if (usedPromos[code]) { toast("এই কোড আগেই নিয়েছো"); return; }
+  if (demoCodes[code]) { usedPromos[code]=1; addBalance(demoCodes[code]);
+    haptic("success"); toast("প্রোমো কোডে 🪙 " + demoCodes[code] + " Joy Coin!"); }
+  else toast("কোডটা ঠিক নয়");
+}
+function addBalance(n){
+  if (typeof state !== "undefined" && state.balance != null) state.balance += n;
+  document.querySelectorAll(".bal-num").forEach(function(el){
+    el.textContent = fmt((parseInt(el.textContent.replace(/[^0-9]/g,""))||0) + n);
+  });
+}
+
+/* ── levels, achievements, stats, language, support ── */
+var LEVELS = [[0,"Bronze 🥉"],[1000,"Silver 🥈"],[5000,"Gold 🥇"],[20000,"Platinum 💎"],[50000,"VIP 👑"]];
+function levelName(earned){ var n=LEVELS[0][1]; LEVELS.forEach(function(l){ if(earned>=l[0]) n=l[1]; }); return n; }
+function renderAchievements(){
+  var el = $("achievements"); if (!el) return;
+  var items = [["প্রথম টাস্ক",1],["১০০ টাস্ক",0],["প্রথম প্রমোশন",1],["১০ বন্ধু",1],["১০,০০০ Joy Coin আয়",0]];
+  el.innerHTML = items.map(function(a){
+    return '<span class="pill ' + (a[1] ? "gold" : "") + '" style="margin:0 6px 8px 0;display:inline-block">'
+      + (a[1] ? "🏅 " : "🔒 ") + a[0] + '</span>';
+  }).join("");
+}
+function loadLiveStats(){
+  var el = $("live-stats"); if (!el) return;
+  el.style.display = "block";
+  if (tg && tg.initData) {
+    apiCall("/api/stats").then(function(d){
+      if (d.ok) $("ls-text").textContent = "📊 মোট ইউজার " + fmt(d.users)
+        + " · আজকের টাস্ক " + fmt(d.tasks_today) + " · চালু প্রমোশন " + fmt(d.active_campaigns);
+    }).catch(function(){});
+  } else {
+    $("ls-text").textContent = "📊 মোট ইউজার ৪৮,২১০ · আজকের টাস্ক ৩,৪৫০ · চালু প্রমোশন ১২৭";
+  }
+}
+var LANG = "bn";
+var I18N = {"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promote","বন্ধু":"Friends","প্রোফাইল":"Profile",
+  "বন্ধুদের ডাকুন, আয় করুন":"Invite friends, earn Joy Coin"};
+function toggleLang(){
+  LANG = LANG === "bn" ? "en" : "bn";
+  document.querySelectorAll("nav button span, h1").forEach(function(el){
+    var t = el.textContent.trim();
+    if (LANG === "en" && I18N[t]) { el.dataset.bn = t; el.textContent = I18N[t]; }
+    else if (LANG === "bn" && el.dataset.bn) el.textContent = el.dataset.bn;
+  });
+  toast(LANG === "en" ? "Language: English" : "ভাষা: বাংলা");
+}
+function openSupport(){
+  var url = "https://t.me/joygrom_bot";
+  if (tg && tg.openTelegramLink) { try { tg.openTelegramLink(url); return; } catch(e){} }
+  window.open(url, "_blank");
+}
+
+/* ── profile / settings / admin ── */
+function toggleSw(el, name){
+  el.classList.toggle('on');
+  toast(name + (el.classList.contains('on') ? ' চালু হয়েছে' : ' বন্ধ হয়েছে'));
+  haptic('success');
+}
+function toggleTheme(el){
+  el.classList.toggle('on');
+  document.documentElement.dataset.theme = el.classList.contains('on') ? 'dark' : 'light';
+  toast(el.classList.contains('on') ? 'ডার্ক মোড চালু' : 'লাইট মোড চালু');
+}
+var IS_ADMIN = null;  // null=জানা নেই, true/false সার্ভার যাচাইয়ের পর
+function apiCall(path, body){
+  return fetch(path, {method: body ? "POST" : "GET",
+    headers: {"Content-Type":"application/json",
+              "X-Init-Data": (tg && tg.initData) || ""},
+    body: body ? JSON.stringify(body) : undefined}).then(function(r){ return r.json(); });
+}
+function openAdmin(){
+  if (tg && tg.initData) {           // লাইভ: সার্ভার যাচাই করবে অ্যাডমিন কিনা
+    apiCall("/api/admin").then(function(d){
+      if (!d.ok) { IS_ADMIN = false; toast("⛔ তুমি অ্যাডমিন নও"); return; }
+      IS_ADMIN = true; renderAdminLive(d.stats);
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    return;
+  }
+  renderAdminDemo();                  // ব্রাউজারে খুললে ডেমো
+}
+function renderAdminLive(st){
+  var list = st.pending.length ? st.pending.map(function(c){
+      return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
+        + esc(c.link) + '</b><p>' + c.type + ' × ' + c.qty + ' · 🪙 ' + c.price + '</p></div>'
+        + '<button class="btn btn-soft" style="min-height:38px;padding:6px 13px" onclick="adminDecide(' + c.id + ',1)">অনুমোদন</button>'
+        + '<button class="btn" style="min-height:38px;padding:6px 13px;color:var(--red)" onclick="adminDecide(' + c.id + ',0)">বাতিল</button></div>';
+    }).join("") : '<p class="note">অনুমোদনের অপেক্ষায় কোনো ক্যাম্পেইন নেই।</p>';
+  openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>তুমি অ্যাডমিন হিসেবে যাচাই হয়েছো।</p>'
+    + '<div class="stats" style="margin:14px 0">'
+    + '<div class="stat"><b class="num">' + st.users + '</b><span>ব্যবহারকারী</span></div>'
+    + '<div class="stat"><b class="num">' + st.coins + '</b><span>মোট Joy Coin</span></div>'
+    + '<div class="stat"><b class="num">⭐ ' + st.stars + '</b><span>Stars আয়</span></div></div>'
+    + '<div id="adm-list">' + list + '</div>'
+    + '<label class="f">ইউজার খোঁজো (নাম / username / ID)</label>'
+    + '<input class="inp" id="adm-q" placeholder="খুঁজতে লিখো…">'
+    + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminSearch()">খোঁজো</button>'
+    + '<div id="adm-users" style="margin-top:10px"></div>'
+    + '<label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
+    + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
+    + '<button class="btn btn-blue" style="margin-top:12px" onclick="broadcast()">বট দিয়ে পাঠান</button>'
+    + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
+}
+function adminDecide(id, approve){
+  apiCall(approve ? "/api/admin/approve" : "/api/admin/reject", {campaign_id:id})
+    .then(function(d){ toast(d.ok ? (approve ? "অনুমোদিত হয়েছে ✅" : "বাতিল, Joy Coin ফেরত গেছে") : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminSearch(){
+  apiCall("/api/admin/users?q=" + encodeURIComponent($("adm-q").value.trim()))
+    .then(function(d){
+      $("adm-users").innerHTML = (d.users && d.users.length) ? d.users.map(function(u){
+        return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
+          + esc(u.name || "—") + '</b><p>ID ' + u.id + ' · 🪙 ' + u.balance + (u.banned ? ' · ⛔ ব্যান' : '') + '</p></div>'
+          + '<button class="btn btn-soft" style="min-height:38px;padding:6px 11px" onclick="adminAdjust(' + u.id + ',100)">+১০০</button>'
+           + '<button class="btn btn-soft" style="min-height:38px;padding:6px 11px" onclick="adminAdjust(' + u.id + ',-100)">−১০০</button>'
+          + '<button class="btn btn-blue" style="min-height:38px;padding:6px 11px" onclick="adminTransfer(' + u.id + ')">ট্রান্সফার</button>'
+          + '<button class="btn" style="min-height:38px;padding:6px 11px;color:var(--red)" onclick="adminBan(' + u.id + ',' + (u.banned?0:1) + ')">'
+          + (u.banned ? "আনব্যান" : "ব্যান") + '</button></div>';
+      }).join("") : '<p class="note">কাউকে পাওয়া যায়নি।</p>';
+    });
+}
+function adminAdjust(id, amount){
+  apiCall("/api/admin/adjust", {user_id:id, amount:amount})
+    .then(function(d){ toast(d.ok ? "হয়ে গেছে ✅" : (d.error || "হয়নি")); adminSearch(); });
+}
+function adminTransfer(id){
+  var amt = parseInt(prompt("কত Joy Coin পাঠাবে? (তোমার অ্যাডমিন ব্যালান্স থেকে যাবে)", "100"));
+  if (!amt || amt <= 0) return;
+  apiCall("/api/admin/transfer", {user_id:id, amount:amt})
+    .then(function(d){ toast(d.ok ? "ট্রান্সফার হয়েছে ✅" : (d.error || "হয়নি")); adminSearch(); });
+}
+function adminBan(id, banned){
+  apiCall("/api/admin/ban", {user_id:id, banned:!!banned})
+    .then(function(d){ toast(d.ok ? (banned ? "ব্যান করা হয়েছে" : "আনব্যান করা হয়েছে") : (d.error || "হয়নি")); adminSearch(); });
+}
+function renderAdminDemo(){
+  openSheet('<h3>অ্যাডমিন প্যানেল</h3><p>ডেমো মোড — লাইভে বটে /admin লিখলে সার্ভার যাচাই করে এই প্যানেল খুলবে, শুধু তোমার জন্য।</p>'
+    + '<div class="stats" style="margin:14px 0">'
+    + '<div class="stat"><b class="num">48,210</b><span>ব্যবহারকারী</span></div>'
+    + '<div class="stat"><b class="num" id="adm-pending">' + pending.length + '</b><span>অপেক্ষমাণ অর্ডার</span></div>'
+    + '<div class="stat"><b class="num">1,284</b><span>আজকের টাস্ক</span></div></div>'
+    + '<div id="adm-list">'
+    + (pending.length ? pending.map(function(o,i){
+        return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>' + esc(o.target) + '</b><p>' + o.label + '</p></div>'
+          + '<button class="btn btn-soft" style="min-height:38px;padding:6px 13px" onclick="approveOrder(' + i + ')">অনুমোদন</button></div>';
+      }).join("") : '<p class="note">অনুমোদনের অপেক্ষায় কোনো অর্ডার নেই।</p>')
+    + '</div>'
+    + '<label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
+    + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
+    + '<button class="btn btn-blue" style="margin-top:12px" onclick="broadcast()">বট দিয়ে পাঠান</button>'
+    + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
+}
+function approveOrder(i){
+  pending.splice(i,1); haptic("success"); toast("অর্ডার অনুমোদিত হয়েছে"); renderAdminDemo();
+}
+function broadcast(){
+  var m = $("adm-msg").value.trim();
+  if (!m) { toast("আগে বার্তা লিখুন"); return; }
+  if (tg && tg.initData) {
+    apiCall("/api/admin/broadcast", {text:m}).then(function(d){
+      toast(d.ok ? ("ঘোষণা গেছে " + d.sent + "/" + d.total + " জনকে 📣") : (d.error || "হয়নি"));
+    });
+  } else { closeSheet(); haptic("success"); toast("ঘোষণা পাঠানো হয়েছে: “" + m.slice(0,40) + "”"); }
+}
+
+/* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
+var LIVE = !!(tg && tg.initData);
+function syncFromServer(){
+  if (!LIVE) return;
+  apiCall("/api/me").then(function(d){
+    if (!d.ok) return;
+    S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent;
+    S.refEarned = 0;
+    $("ref-count").textContent = d.referrals;
+    $("st-refs").textContent = d.referrals;
+    if (d.level) { var ml = $("my-level"); if (ml) ml.textContent = d.level.level; }
+    if (d.achievements) {
+      var el = $("achievements");
+      if (el) el.innerHTML = d.achievements.map(function(a){
+        return '<span class="pill ' + (a.done ? "gold" : "") + '" style="margin:0 6px 8px 0;display:inline-block">'
+          + (a.done ? "🏅 " : "🔒 ") + a.name + '</span>';
+      }).join("");
+    }
+    txs = d.history.map(function(h){
+      return {icon:"i-task", color: h.amount >= 0 ? "#22b573" : "#e5484d",
+              title: h.text, amt: h.amount, when: new Date(h.at*1000).toLocaleString("bn-BD")};
+    });
+    renderBalance(); renderTx(); renderMilestones();
+  }).catch(function(){});
+  apiCall("/api/tasks").then(function(d){
+    if (!d.ok || !d.tasks.length) return;
+    var icons = {sub:["i-send","#229ed9","channel"], join:["i-send","#0ea5a4","channel"],
+                 bot:["i-bot","#7c5cff","bot"], view:["i-eye","#22b573","post"],
+                 react:["i-heart","#e5484d","post"], boost:["i-boost","#f5a623","special"],
+                 quiz:["i-star","#f5a623","special"]};
+    TASKS = d.tasks.map(function(t){
+      var m = icons[t.type] || icons.view;
+      return {id:t.id, cat:m[2], icon:m[0], color:m[1], title:t.title,
+              desc:"সম্পন্ন করে Joy Coin নিন", reward:t.reward, left:999,
+              link:t.link, done:!!t.done, quiz:t.type==="quiz"};
+    });
+    renderTasks();
+  }).catch(function(){});
+  apiCall("/api/campaigns").then(function(d){
+    if (!d.ok) return;
+    promos = d.campaigns.map(function(c){
+      return {id:c.id, type:c.type, target:c.link.replace("https://",""),
+              qty:c.qty, done:c.done, price:Math.round(c.price/Math.max(1,c.qty)),
+              status:c.status};
+    });
+    renderPromos(); renderBalance();
+  }).catch(function(){});
+}
+
+/* ── multi-language: পুরো অ্যাপ নির্বাচিত ভাষায় ── */
+var LANGS = [
+  ["bn","বাংলা","🇧🇩"],["en","English","🇬🇧"],["hi","हिन्दी","🇮🇳"],["ur","اردو","🇵🇰"],
+  ["ar","العربية","🇸🇦"],["ru","Русский","🇷🇺"],["es","Español","🇪🇸"],["id","Indonesia","🇮🇩"],
+  ["tr","Türkçe","🇹🇷"],["fa","فارسی","🇮🇷"],["pt","Português","🇧🇷"],["fr","Français","🇫🇷"]
+];
+var DICT = {
+en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promote","বন্ধু":"Friends","প্রোফাইল":"Profile","ওয়ালেট":"Wallet",
+"আমার ব্যালান্স":"My balance","Joy Coin":"Joy Coin","টাস্ক করে আয় করুন":"Earn by doing tasks","আজকের সেরা টাস্ক":"Today's top tasks",
+"দৈনিক বোনাস":"Daily bonus","নিন":"Claim","নেওয়া হয়েছে":"Claimed","সব দেখুন":"See all","করুন":"Do it",
+"সম্পন্ন":"Done","চলমান":"Active","থামানো":"Paused","বাতিল":"Cancelled","অনুমোদন":"Approve","ঠিক আছে":"OK",
+"বন্ধ করুন":"Close","পরে করব":"Later","যাচাই করুন":"Verify","অপেক্ষা করুন…":"Please wait…",
+"বন্ধুদের ডাকুন, আয় করুন":"Invite friends, earn Joy Coin","আপনার রেফারেল লিংক":"Your referral link","কপি":"Copy",
+"Telegram-এ শেয়ার করুন":"Share on Telegram","মোট বন্ধু":"Total friends","রেফারেল আয়":"Referral earnings",
+"আজ যোগ দিয়েছে":"Joined today","আমার বন্ধুরা":"My friends","আপনি পেয়েছেন":"You received",
+"কী প্রমোট করবেন?":"What will you promote?","সাবস্ক্রাইবার":"Subscribers","পোস্ট ভিউ":"Post views",
+"রিঅ্যাকশন":"Reactions","বট স্টার্ট":"Bot starts","চ্যানেল বুস্ট":"Channel boosts","গ্রুপ মেম্বার":"Group members",
+"আমার প্রমোশন":"My promotions","চলমান প্রমোশন":"Active promotions","এখনো কোনো প্রমোশন নেই":"No promotions yet",
+"ওয়ালেট ও টপ-আপ":"Wallet & top-up","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
+"অ্যাডমিন প্যানেল":"Admin panel","মালিকের জন্য":"Owner only","ডার্ক মোড":"Dark mode","অ্যাকাউন্ট":"Account",
+"সাপোর্টে মেসেজ করো":"Message support","আমার অর্জন":"My achievements","খোঁজো":"Search","নাও":"Claim",
+"স্পিন করো":"Spin now","লাকি স্পিন":"Lucky spin","প্রোমো কোড":"Promo code","ইনভাইট মাইলস্টোন":"Invite milestones",
+"বোনাস":"Bonus","বন্ধু":"friends","চ্যানেলে যোগ দিন":"Join the channel","বট স্টার্ট করুন":"Start the bot",
+"পোস্টটি দেখুন":"View the post","পোস্টে রিঅ্যাকশন দিন":"React to the post","দৈনিক কুইজ":"Daily quiz",
+"সব":"All","চ্যানেল":"Channels","বট":"Bots","পোস্ট":"Posts","বিশেষ":"Special","খবর":"News","অফার":"Offer",
+"ভাষা বেছে নাও":"Choose language","এই ধরনের টাস্ক এখন নেই":"No tasks of this type now",
+"আজকের সব টাস্ক শেষ — কাল আবার আসুন":"All tasks done today — come back tomorrow",
+"রেফারেল লিংক কপি হয়েছে":"Referral link copied","Joy Coin যোগ হয়েছে":"Joy Coin added",
+"আগে বার্তা লিখুন":"Write a message first","কাউকে পাওয়া যায়নি।":"No one found.",
+"সঠিক লিংক দিন":"Enter a correct link","ব্যালান্স কম আছে":"Insufficient balance"},
+hi:{"হোম":"होम","টাস্ক":"टास्क","প্রমোশন":"प्रमोशन","বন্ধু":"दोस्त","প্রোফাইল":"प्रोफ़ाइल","ওয়ালেট":"वॉलेट",
+"আমার ব্যালান্স":"मेरा बैलेंस","টাস্ক করে আয় করুন":"टास्क करके कमाएँ","দৈনিক বোনাস":"रोज़ का बोनस","নিন":"लें",
+"করুন":"करें","সম্পন্ন":"पूरा","চলমান":"चालू","বাতিল":"रद्द","অনুমোদন":"मंज़ूर","ঠিক আছে":"ठीक है","বন্ধ করুন":"बंद करें",
+"যাচাই করুন":"जाँच करें","আপনার রেফারেল লিংক":"आपका रेफ़रल लिंक","কপি":"कॉपी","মোট বন্ধু":"कुल दोस्त",
+"সাবস্ক্রাইবার":"सब्सक्राइबर","পোস্ট ভিউ":"पोस्ट व्यू","রিঅ্যাকশন":"रिएक्शन","বট স্টার্ট":"बॉट स्टार्ट",
+"গ্রুপ মেম্বার":"ग्रुप सदस्य","আমার প্রমোশন":"मेरा प्रमोशन","অ্যাডমিন প্যানেল":"एडमिन पैनल","খোঁজো":"खोजें",
+"নাও":"लें","স্পিন করো":"स्पिन करें","লাকি স্পিন":"लकी स्पिन","প্রোমো কোড":"प्रोमो कोड","ভাষা বেছে নাও":"भाषा चुनें",
+"সব":"सब","চ্যানেল":"चैनल","বট":"बॉट","পোস্ট":"पोस्ट","বিশেষ":"विशेष"},
+ur:{"হোম":"ہوم","টাস্ক":"ٹاسک","প্রমোশন":"پروموشن","বন্ধু":"دوست","প্রোফাইল":"پروفائل","ওয়ালেট":"والٹ",
+"আমার ব্যালান্স":"میرا بیلنس","দৈনিক বোনাস":"روزانہ بونس","করুন":"کریں","সম্পন্ন":"مکمل","চলমান":"جاری",
+"বাতিল":"منسوخ","অনুমোদন":"منظور","ঠিক আছে":"ٹھیک ہے","বন্ধ করুন":"بند کریں","যাচাই করুন":"تصدیق کریں",
+"আপনার রেফারেল লিংক":"آپ کا ریفرل لنک","কপি":"کاپی","মোট বন্ধু":"کل دوست","সাবস্ক্রাইবার":"سبسکرائبر",
+"গ্রুপ মেম্বার":"گروپ ممبر","অ্যাডমিন প্যানেল":"ایڈمن پینل","খোঁজো":"تلاش","নাও":"لیں","ভাষা বেছে নাও":"زبان منتخب کریں",
+"সব":"سب","চ্যানেল":"چینل","বট":"بوٹ","পোস্ট":"پوسٹ"},
+ar:{"হোম":"الرئيسية","টাস্ক":"المهام","প্রমোশন":"الترويج","বন্ধু":"الأصدقاء","প্রোফাইল":"الملف","ওয়ালেট":"المحفظة",
+"আমার ব্যালান্স":"رصيدي","দৈনিক বোনাস":"المكافأة اليومية","করুন":"ابدأ","সম্পন্ন":"تم","চলমান":"نشط",
+"বাতিল":"ملغي","অনুমোদন":"موافقة","ঠিক আছে":"حسناً","বন্ধ করুন":"إغلاق","যাচাই করুন":"تحقق",
+"আপনার রেফারেল লিংক":"رابط الإحالة","কপি":"نسخ","মোট বন্ধু":"الأصدقاء","সাবস্ক্রাইবার":"مشتركون",
+"গ্রুপ মেম্বার":"أعضاء المجموعة","অ্যাডমিন প্যানেল":"لوحة الإدارة","খোঁজো":"بحث","নাও":"خذ",
+"ভাষা বেছে নাও":"اختر اللغة","সব":"الكل","চ্যানেল":"القنوات","বট":"البوتات","পোস্ট":"المنشورات"},
+ru:{"হোম":"Главная","টাস্ক":"Задания","প্রমোশন":"Продвижение","বন্ধু":"Друзья","প্রোফাইল":"Профиль","ওয়ালেট":"Кошелёк",
+"আমার ব্যালান্স":"Мой баланс","দৈনিক বোনাস":"Ежедневный бонус","করুন":"Выполнить","সম্পন্ন":"Готово","চলমান":"Активно",
+"বাতিল":"Отменено","অনুমোদন":"Одобрить","ঠিক আছে":"Хорошо","বন্ধ করুন":"Закрыть","যাচাই করুন":"Проверить",
+"আপনার রেফারেল লিংক":"Ваша ссылка","কপি":"Копировать","মোট বন্ধু":"Всего друзей","সাবস্ক্রাইবার":"Подписчики",
+"গ্রুপ মেম্বার":"Участники группы","অ্যাডমিন প্যানেল":"Админ-панель","খোঁজো":"Найти","নাও":"Забрать",
+"ভাষা বেছে নাও":"Выберите язык","সব":"Все","চ্যানেল":"Каналы","বট":"Боты","পোস্ট":"Посты"},
+es:{"হোম":"Inicio","টাস্ক":"Tareas","প্রমোশন":"Promoción","বন্ধু":"Amigos","প্রোফাইল":"Perfil","ওয়ালেট":"Billetera",
+"আমার ব্যালান্স":"Mi saldo","দৈনিক বোনাস":"Bono diario","করুন":"Hacer","সম্পন্ন":"Hecho","চলমান":"Activo",
+"বাতিল":"Cancelado","অনুমোদন":"Aprobar","ঠিক আছে":"Vale","বন্ধ করুন":"Cerrar","যাচাই করুন":"Verificar",
+"আপনার রেফারেল লিংক":"Tu enlace","কপি":"Copiar","মোট বন্ধু":"Amigos","সাবস্ক্রাইবার":"Suscriptores",
+"গ্রুপ মেম্বার":"Miembros","অ্যাডমিন প্যানেল":"Panel admin","খোঁজো":"Buscar","নাও":"Reclamar",
+"ভাষা বেছে নাও":"Elige idioma","সব":"Todo","চ্যানেল":"Canales","বট":"Bots","পোস্ট":"Publicaciones"},
+id:{"হোম":"Beranda","টাস্ক":"Tugas","প্রমোশন":"Promosi","বন্ধু":"Teman","প্রোফাইল":"Profil","ওয়ালেট":"Dompet",
+"আমার ব্যালান্স":"Saldo saya","দৈনিক বোনাস":"Bonus harian","করুন":"Kerjakan","সম্পন্ন":"Selesai","চলমান":"Aktif",
+"বাতিল":"Batal","অনুমোদন":"Setujui","ঠিক আছে":"Oke","বন্ধ করুন":"Tutup","যাচাই করুন":"Verifikasi",
+"আপনার রেফারেল লিংক":"Link referral","কপি":"Salin","মোট বন্ধু":"Total teman","সাবস্ক্রাইবার":"Subscriber",
+"গ্রুপ মেম্বার":"Anggota grup","অ্যাডমিন প্যানেল":"Panel admin","খোঁজো":"Cari","নাও":"Ambil",
+"ভাষা বেছে নাও":"Pilih bahasa","সব":"Semua","চ্যানেল":"Channel","বট":"Bot","পোস্ট":"Postingan"},
+tr:{"হোম":"Ana sayfa","টাস্ক":"Görevler","প্রমোশন":"Tanıtım","বন্ধু":"Arkadaşlar","প্রোফাইল":"Profil","ওয়ালেট":"Cüzdan",
+"আমার ব্যালান্স":"Bakiyem","দৈনিক বোনাস":"Günlük bonus","করুন":"Yap","সম্পন্ন":"Tamam","চলমান":"Aktif",
+"বাতিল":"İptal","অনুমোদন":"Onayla","ঠিক আছে":"Tamam","বন্ধ করুন":"Kapat","যাচাই করুন":"Doğrula",
+"কপি":"Kopyala","সাবস্ক্রাইবার":"Aboneler","অ্যাডমিন প্যানেল":"Yönetim","খোঁজো":"Ara","নাও":"Al",
+"ভাষা বেছে নাও":"Dil seç","সব":"Tümü","চ্যানেল":"Kanallar","বট":"Botlar","পোস্ট":"Gönderiler","গ্রুপ মেম্বার":"Grup üyeleri","আপনার রেফারেল লিংক":"Davet bağlantın","মোট বন্ধু":"Toplam arkadaş","ওয়ালেট ও টপ-আপ":"Cüzdan ve yükleme","লাকি স্পিন":"Şans çarkı","স্পিন করো":"Çevir","প্রোমো কোড":"Promosyon kodu"},
+fa:{"হোম":"خانه","টাস্ক":"وظایف","প্রমোশন":"تبلیغ","বন্ধু":"دوستان","প্রোফাইল":"پروفایل","ওয়ালেট":"کیف پول",
+"আমার ব্যালান্স":"موجودی من","দৈনিক বোনাস":"جایزه روزانه","করুন":"انجام بده","সম্পন্ন":"انجام شد","চলমান":"فعال",
+"বাতিল":"لغو","অনুমোদন":"تأیید","ঠিক আছে":"باشه","বন্ধ করুন":"بستن","যাচাই করুন":"بررسی",
+"কপি":"کپی","সাবস্ক্রাইবার":"مشترک","অ্যাডমিন প্যানেল":"پنل مدیریت","খোঁজো":"جستجو","নাও":"بگیر",
+"ভাষা বেছে নাও":"زبان را انتخاب کنید","সব":"همه","চ্যানেল":"کانال","বট":"ربات","পোস্ট":"پست","গ্রুপ মেম্বার":"اعضای گروه","আপনার রেফারেল লিংক":"لینک دعوت شما","মোট বন্ধু":"کل دوستان","ওয়ালেট ও টপ-আপ":"کیف پول و شارژ","লাকি স্পিন":"چرخ شانس","স্পিন করো":"بچرخان","প্রোমো কোড":"کد تخفیف"},
+pt:{"হোম":"Início","টাস্ক":"Tarefas","প্রমোশন":"Promoção","বন্ধু":"Amigos","প্রোফাইল":"Perfil","ওয়ালেট":"Carteira",
+"আমার ব্যালান্স":"Meu saldo","দৈনিক বোনাস":"Bônus diário","করুন":"Fazer","সম্পন্ন":"Feito","চলমান":"Ativo",
+"বাতিল":"Cancelado","অনুমোদন":"Aprovar","ঠিক আছে":"OK","বন্ধ করুন":"Fechar","যাচাই করুন":"Verificar",
+"কপি":"Copiar","সাবস্ক্রাইবার":"Inscritos","অ্যাডমিন প্যানেল":"Painel admin","খোঁজো":"Buscar","নাও":"Resgatar",
+"ভাষা বেছে নাও":"Escolha o idioma","সব":"Tudo","চ্যানেল":"Canais","বট":"Bots","পোস্ট":"Posts","গ্রুপ মেম্বার":"Membros do grupo","আপনার রেফারেল লিংক":"Seu link","মোট বন্ধু":"Total de amigos","ওয়ালেট ও টপ-আপ":"Carteira e recarga","লাকি স্পিন":"Giro da sorte","স্পিন করো":"Girar","প্রোমো কোড":"Código promocional"},
+fr:{"হোম":"Accueil","টাস্ক":"Tâches","প্রমোশন":"Promotion","বন্ধু":"Amis","প্রোফাইল":"Profil","ওয়ালেট":"Portefeuille",
+"আমার ব্যালান্স":"Mon solde","দৈনিক বোনাস":"Bonus quotidien","করুন":"Faire","সম্পন্ন":"Terminé","চলমান":"Actif",
+"বাতিল":"Annulé","অনুমোদন":"Approuver","ঠিক আছে":"OK","বন্ধ করুন":"Fermer","যাচাই করুন":"Vérifier",
+"কপি":"Copier","সাবস্ক্রাইবার":"Abonnés","অ্যাডমিন প্যানেল":"Panneau admin","খোঁজো":"Chercher","নাও":"Prendre",
+"ভাষা বেছে নাও":"Choisissez la langue","সব":"Tout","চ্যানেল":"Chaînes","বট":"Bots","পোস্ট":"Publications","গ্রুপ মেম্বার":"Membres du groupe","আপনার রেফারেল লিংক":"Ton lien","মোট বন্ধু":"Total d'amis","ওয়ালেট ও টপ-আপ":"Portefeuille","লাকি স্পিন":"Roue de la chance","স্পিন করো":"Tourner","প্রোমো কোড":"Code promo"}
+};
+/* ── full-coverage additions: every visible string ── */
+Object.assign(DICT.en,{
+"টাস্ক করো · Joy Coin জেতো · প্রমোশন করো":"Do tasks · Earn Joy Coin · Promote","আয় করুন":"Earn","মোট আয়":"Total earned",
+"প্রমোশনে খরচ":"Spent on promotion","রেফারেল":"Referrals","দ্রুত কাজ":"Quick actions","বন্ধু ডাকুন":"Invite friends",
+"প্রতিদিন চেক-ইন করুন":"Check in daily","টানা ৭ দিন এলে বড় বোনাস — আজ":"Big bonus on day 7 — today is day",
+"লিডারবোর্ড — এই সপ্তাহ":"Leaderboard — this week","নতুন":"New","রেফারেলে দ্বিগুণ বোনাস":"Double referral bonus",
+"এই সপ্তাহে বন্ধু আনলে ২ গুণ Joy Coin":"2x Joy Coin for invites this week",
+"স্পনসরদের চ্যানেল, বট ও পোস্টে অংশ নিন — প্রতিটা সম্পন্ন টাস্কে Joy Coin পাবেন। Joy Coin দিয়ে নিজের চ্যানেলের প্রমোশন চালান।":"Join sponsor channels, bots and posts — earn Joy Coin for every completed task. Spend Joy Coin to promote your own channel.",
+"টাস্ক সম্পন্ন করার পর কমপক্ষে ৫ দিন সাবস্ক্রিপশন ধরে রাখুন, নইলে Joy Coin ফেরত নেওয়া হবে।":"Stay subscribed at least 5 days after a task, or Joy Coin may be taken back.",
+"প্রমোশন চালান":"Run a promotion","আপনার চ্যানেল, গ্রুপ, বট বা পোস্ট হাজারো আসল ব্যবহারকারীর টাস্ক তালিকায় দেখানো হবে।":"Your channel, group, bot or post will appear in thousands of real users' task lists.",
+"লিংক বা ইউজারনেম":"Link or username","পরিমাণ":"Quantity","জন":"people","মোট খরচ":"Total cost","প্রতি জনে":"Per person",
+"প্রমোশন শুরু করুন":"Start promotion","চ্যানেল যাচাই":"Channel verification","যোগ করুন":"Add","যাচাই":"Verify",
+"Joy Coin কিনুন, খরচ ও আয়ের হিসাব দেখুন।":"Buy Joy Coin, see your spending and earnings.","বর্তমান ব্যালান্স":"Current balance",
+"লেভেল":"Level","পরের লেভেলে আরও":"to next level","পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।":"Payment is via Telegram Stars inside the bot — no card needed.",
+"আজ অনেকেই টাস্ক করেছে":"Many people did tasks today","প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!":"One free spin daily — win 5 to 20 Joy Coin!",
+"আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন — যোগ দেওয়ার প্রথম ৯ দিন পর্যন্ত।":"You get 10% of your invited friend's earnings — for the first 9 days.",
+"বন্ধুর আয়ের ১০% (প্রথম ৯ দিন)":"10% of friend's earnings (first 9 days)","বন্ধুর প্রথম টাস্কে বোনাস":"Bonus when friend joins",
+"দিনের স্ট্রিক":"day streak","টি চলমান":"running","সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।":"Top 10 on the weekly leaderboard win Joy Coin every Monday.",
+"ভাষা / Language":"Language","সেটিংস":"Settings","নোটিফিকেশন":"Notifications","হ্যাপটিক ফিডব্যাক":"Haptic feedback",
+"সাহায্য":"Help","Joy Coin কীভাবে আয় করব?":"How do I earn Joy Coin?","প্রমোশন কীভাবে কাজ করে?":"How does promotion work?",
+"চ্যানেল যাচাই কেন লাগবে?":"Why verify my channel?","চ্যানেলে কতদিন থাকতে হবে?":"How long must I stay in a channel?",
+"Joy Coin কি টাকায় বদলানো যায়?":"Can Joy Coin be exchanged for money?","সাপোর্টে মেসেজ করুন":"Message support",
+"সম্পন্ন টাস্ক":"Tasks done","আমার অর্জন":"My achievements","ব্যবহারকারী":"Users","মোট Joy Coin":"Total Joy Coin",
+"ইউজার খোঁজো (নাম / username / ID)":"Search user (name / username / ID)","সব ব্যবহারকারীকে ঘোষণা পাঠান":"Send announcement to all users",
+"বট দিয়ে পাঠান":"Send via bot","ঘোষণার বার্তা লিখুন…":"Write announcement…","খুঁজতে লিখো…":"Type to search…",
+"কোড লিখো, যেমন JOY50 (প্রথম ১০০০ জন)":"Enter code, e.g. JOY50 (first 1000)","অথবা":"or",
+"প্রতি জনে ইউজার পাবে (কমপক্ষে যেটা দেওয়া আছে তার কম নয়, বেশি দেওয়া যাবে)":"Coins per person (minimum shown, you can give more)",
+"ব্যালান্স কম পড়লে টাস্ক করে আয় করুন অথবা ওয়ালেট থেকে টপ-আপ করুন। অর্ডার যেকোনো সময় থামানো বা বাতিল করা যায় — বাকি Joy Coin ফেরত পাবেন।":"If balance is low, earn from tasks or top up. Pause or cancel anytime — unused Joy Coin is refunded.",
+"আপনার চ্যানেলের অ্যাডমিন তালিকায়":"Add to your channel's admin list",
+"নিচে চ্যানেলের ইউজারনেম দিয়ে যাচাই করুন — তাহলে সাবস্ক্রিপশন অটোমেটিক যাচাই হবে":"Verify with your channel username below — subscriptions will be checked automatically",
+"টাস্ক ট্যাবে গিয়ে স্পনসর চ্যানেলে যোগ দিন, বট স্টার্ট করুন, পোস্ট দেখুন বা রিঅ্যাকশন দিন। প্রতিটা টাস্ক যাচাই হলেই Joy Coin ব্যালান্সে যোগ হয়। দৈনিক চেক-ইন আর রেফারেল থেকেও আয় হয়।":"Go to Tasks, join sponsor channels, start bots, view posts or react. Joy Coin is added after verification. Daily check-in and referrals also earn.",
+"প্রমোশন ট্যাবে ধরন বেছে লিংক ও পরিমাণ দিন। আপনার চ্যানেল/পোস্ট অন্য ব্যবহারকারীদের টাস্ক তালিকায় যাবে; তারা অংশ নিলে আপনার ব্যালান্স থেকে Joy Coin কাটবে। অগ্রগতি লাইভ দেখতে পাবেন, যেকোনো সময় থামাতে বা বাতিল করে বাকি Joy Coin ফেরত নিতে পারবেন।":"Pick a type in Promote, add link and quantity. Your channel/post goes to other users' task lists; Joy Coin is deducted as they join. Watch progress live, pause or cancel anytime for a refund.",
+"@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।":"Making @joygrom_bot a channel admin lets the system verify real subscribers, stopping fake tasks and saving your Joy Coin.",
+"টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।":"Stay at least 5 days after earning from a task. Leaving earlier triggers an automatic bot message and point deduction. After 5 days you may leave freely.",
+"Joy Coin শুধু এই প্ল্যাটফর্মের ভেতরে প্রমোশনের জন্য ব্যবহার হয়। টপ-আপ হয় Telegram Stars দিয়ে।":"Points are only for promotion inside this platform. Top-up is via Telegram Stars.",
+"বাকি":"left","টি":"pcs","ভিউ":"views","দিন":"Day","এইমাত্র":"Just now","গতকাল":"Yesterday","আজ":"Today",
+"প্রথম টাস্ক":"First task","১০০ টাস্ক":"100 tasks","প্রথম প্রমোশন":"First promotion","১০ বন্ধু":"10 friends",
+"১০,০০০ Joy Coin আয়":"Earn 10,000 Joy Coin","কয়েন":"coins","Joy Coin পাবেন":"Joy Coin","খরচ":"cost",
+"থামান":"Pause","আবার চালু":"Resume","বাতিল ও ফেরত":"Cancel & refund","যাচাইকৃত":"Verified",
+"জনপ্রিয়":"Popular","সেরা অফার":"Best offer","প্রতি Joy Coin":"per point","টপ-আপ নিশ্চিত করুন":"Confirm top-up",
+"সঠিক উত্তর দিলে":"for the correct answer","ভুল উত্তর — আবার চেষ্টা করুন":"Wrong answer — try again",
+"আরও টাস্ক করুন":"Do more tasks","অগ্রগতি দেখুন":"View progress","নতুন ব্যালান্স":"New balance",
+"প্রমোশন চালু হয়েছে!":"Promotion started!","প্রমোশন জমা হয়েছে!":"Promotion submitted!",
+"অ্যাডমিন অনুমোদন করলেই এটি টাস্ক তালিকায় চালু হবে।":"It goes live after admin approval.",
+"চ্যানেল খুলুন":"Open channel","বট খুলুন":"Open bot","পোস্ট খুলুন":"Open post",
+"যাচাই হচ্ছে…":"Verifying…","ব্যালান্সে যোগ হয়েছে।":"Added to your balance.","হয়ে গেছে":"Done",
+"আগে কোড লিখো":"Enter a code first","কোডটা ঠিক নয়":"Invalid code","এই কোড আগেই নিয়েছো":"Code already used",
+"আজকের স্পিন শেষ, কাল আবার এসো":"Today's spin is done, come back tomorrow","স্পিনে জিতলে":"You won",
+"প্রোমো কোডে":"Promo code gave","মাইলস্টোন বোনাস":"Milestone bonus","নেওয়া হয়েছে":"Claimed",
+"পুরো অ্যাপ এই ভাষায় দেখাবে।":"The whole app will show in this language."});
+/* other languages: key phrases (falls back to English words where shared) */
+var EXTRA = {
+hi:{"মোট আয়":"कुल कमाई","রেফারেল":"रेफ़रल","লিডারবোর্ড — এই সপ্তাহ":"लीडरबोर्ड — यह हफ़्ता","প্রমোশন চালান":"प्रमोशन चलाएँ","লিংক বা ইউজারনেম":"लिंक या यूज़रनेम","পরিমাণ":"मात्रा","মোট খরচ":"कुल खर्च","প্রমোশন শুরু করুন":"प्रमोशन शुरू करें","চ্যানেল যাচাই":"चैनल जाँच","বর্তমান ব্যালান্স":"मौजूदा बैलेंस","লেভেল":"लेवल","সেটিংস":"सेटिंग्स","নোটিফিকেশন":"नोटिफ़िकेशन","সাহায্য":"मदद","সম্পন্ন টাস্ক":"पूरे टास्क","ব্যবহারকারী":"यूज़र","মোট Joy Coin":"कुल कॉइन","বাকি":"बाकी","দিন":"दिन","আজ":"आज","গতকাল":"कल","কয়েন":"कॉइन","থামান":"रोकें","আবার চালু":"फिर चालू","জনপ্রিয়":"लोकप्रिय","সেরা অফার":"बेहतरीन ऑफ़र"},
+ur:{"মোট আয়":"کل کمائی","রেফারেল":"ریفرل","প্রমোশন চালান":"پروموشن چلائیں","লিংক বা ইউজারনেম":"لنک یا صارف نام","পরিমাণ":"مقدار","মোট খরচ":"کل خرچ","প্রমোশন শুরু করুন":"پروموشن شروع کریں","চ্যানেল যাচাই":"چینل تصدیق","বর্তমান ব্যালান্স":"موجودہ بیلنس","লেভেল":"لیول","সেটিংস":"ترتیبات","নোটিফিকেশন":"اطلاعات","সাহায্য":"مدد","সম্পন্ন টাস্ক":"مکمل ٹاسک","ব্যবহারকারী":"صارفین","মোট Joy Coin":"کل کوائن","বাকি":"باقی","দিন":"دن","আজ":"آج","গতকাল":"کل","কয়েন":"کوائن","থামান":"روکیں","জনপ্রিয়":"مقبول","সেরা অফার":"بہترین پیشکش"},
+ar:{"মোট আয়":"إجمالي الربح","রেফারেল":"الإحالات","প্রমোশন চালান":"ابدأ الترويج","লিংক বা ইউজারনেম":"الرابط أو اسم المستخدم","পরিমাণ":"الكمية","মোট খরচ":"التكلفة","প্রমোশন শুরু করুন":"ابدأ الترويج","চ্যানেল যাচাই":"التحقق من القناة","বর্তমান ব্যালান্স":"الرصيد الحالي","লেভেল":"المستوى","সেটিংস":"الإعدادات","নোটিফিকেশন":"الإشعارات","সাহায্য":"المساعدة","সম্পন্ন টাস্ক":"مهام منجزة","ব্যবহারকারী":"المستخدمون","মোট Joy Coin":"إجمالي العملات","বাকি":"متبقي","দিন":"يوم","আজ":"اليوم","গতকাল":"أمس","কয়েন":"عملات","থামান":"إيقاف","জনপ্রিয়":"شائع","সেরা অফার":"أفضل عرض"},
+ru:{"মোট আয়":"Всего заработано","রেফারেল":"Рефералы","প্রমোশন চালান":"Запустить продвижение","লিংক বা ইউজারনেম":"Ссылка или имя","পরিমাণ":"Количество","মোট খরচ":"Итого","প্রমোশন শুরু করুন":"Начать продвижение","চ্যানেল যাচাই":"Проверка канала","বর্তমান ব্যালান্স":"Текущий баланс","লেভেল":"Уровень","সেটিংস":"Настройки","নোটিফিকেশন":"Уведомления","সাহায্য":"Помощь","সম্পন্ন টাস্ক":"Выполнено заданий","ব্যবহারকারী":"Пользователи","মোট Joy Coin":"Всего монет","বাকি":"осталось","দিন":"День","আজ":"Сегодня","গতকাল":"Вчера","কয়েন":"монет","থামান":"Пауза","জনপ্রিয়":"Популярно","সেরা অফার":"Лучшее предложение"},
+es:{"মোট আয়":"Total ganado","রেফারেল":"Referidos","প্রমোশন চালান":"Promocionar","লিংক বা ইউজারনেম":"Enlace o usuario","পরিমাণ":"Cantidad","মোট খরচ":"Costo total","প্রমোশন শুরু করুন":"Iniciar promoción","চ্যানেল যাচাই":"Verificar canal","বর্তমান ব্যালান্স":"Saldo actual","লেভেল":"Nivel","সেটিংস":"Ajustes","নোটিফিকেশন":"Notificaciones","সাহায্য":"Ayuda","সম্পন্ন টাস্ক":"Tareas hechas","ব্যবহারকারী":"Usuarios","মোট Joy Coin":"Monedas","বাকি":"restan","দিন":"Día","আজ":"Hoy","গতকাল":"Ayer","কয়েন":"monedas","থামান":"Pausar","জনপ্রিয়":"Popular","সেরা অফার":"Mejor oferta"},
+id:{"মোট আয়":"Total penghasilan","রেফারেল":"Referral","প্রমোশন চালান":"Jalankan promosi","লিংক বা ইউজারনেম":"Link atau username","পরিমাণ":"Jumlah","মোট খরচ":"Total biaya","প্রমোশন শুরু করুন":"Mulai promosi","চ্যানেল যাচাই":"Verifikasi channel","বর্তমান ব্যালান্স":"Saldo saat ini","লেভেল":"Level","সেটিংস":"Pengaturan","নোটিফিকেশন":"Notifikasi","সাহায্য":"Bantuan","সম্পন্ন টাস্ক":"Tugas selesai","ব্যবহারকারী":"Pengguna","মোট Joy Coin":"Total koin","বাকি":"tersisa","দিন":"Hari","আজ":"Hari ini","গতকাল":"Kemarin","কয়েন":"koin","থামান":"Jeda","জনপ্রিয়":"Populer","সেরা অফার":"Penawaran terbaik"},
+tr:{"মোট আয়":"Toplam kazanç","রেফারেল":"Davetler","প্রমোশন চালান":"Tanıtım başlat","লিংক বা ইউজারনেম":"Bağlantı veya kullanıcı adı","পরিমাণ":"Miktar","মোট খরচ":"Toplam maliyet","প্রমোশন শুরু করুন":"Tanıtımı başlat","চ্যানেল যাচাই":"Kanal doğrulama","বর্তমান ব্যালান্স":"Güncel bakiye","লেভেল":"Seviye","সেটিংস":"Ayarlar","নোটিফিকেশন":"Bildirimler","সাহায্য":"Yardım","সম্পন্ন টাস্ক":"Tamamlanan görevler","ব্যবহারকারী":"Kullanıcılar","মোট Joy Coin":"Toplam jeton","বাকি":"kaldı","দিন":"Gün","আজ":"Bugün","গতকাল":"Dün","কয়েন":"jeton","থামান":"Duraklat","জনপ্রিয়":"Popüler","সেরা অফার":"En iyi teklif"},
+fa:{"মোট আয়":"کل درآمد","রেফারেল":"دعوت‌ها","প্রমোশন চালান":"شروع تبلیغ","লিংক বা ইউজারনেম":"لینک یا نام کاربری","পরিমাণ":"تعداد","মোট খরচ":"هزینه کل","প্রমোশন শুরু করুন":"شروع تبلیغ","চ্যানেল যাচাই":"تأیید کانال","বর্তমান ব্যালান্স":"موجودی فعلی","লেভেল":"سطح","সেটিংস":"تنظیمات","নোটিফিকেশন":"اعلان‌ها","সাহায্য":"راهنما","সম্পন্ন টাস্ক":"وظایف انجام‌شده","ব্যবহারকারী":"کاربران","মোট Joy Coin":"کل سکه","বাকি":"باقی","দিন":"روز","আজ":"امروز","গতকাল":"دیروز","কয়েন":"سکه","থামান":"توقف","জনপ্রিয়":"محبوب","সেরা অফার":"بهترین پیشنهاد"},
+pt:{"মোট আয়":"Total ganho","রেফারেল":"Indicações","প্রমোশন চালান":"Promover","লিংক বা ইউজারনেম":"Link ou usuário","পরিমাণ":"Quantidade","মোট খরচ":"Custo total","প্রমোশন শুরু করুন":"Iniciar promoção","চ্যানেল যাচাই":"Verificar canal","বর্তমান ব্যালান্স":"Saldo atual","লেভেল":"Nível","সেটিংস":"Configurações","নোটিফিকেশন":"Notificações","সাহায্য":"Ajuda","সম্পন্ন টাস্ক":"Tarefas feitas","ব্যবহারকারী":"Usuários","মোট Joy Coin":"Moedas","বাকি":"restam","দিন":"Dia","আজ":"Hoje","গতকাল":"Ontem","কয়েন":"moedas","থামান":"Pausar","জনপ্রিয়":"Popular","সেরা অফার":"Melhor oferta"},
+fr:{"মোট আয়":"Total gagné","রেফারেল":"Parrainages","প্রমোশন চালান":"Promouvoir","লিংক বা ইউজারনেম":"Lien ou pseudo","পরিমাণ":"Quantité","মোট খরচ":"Coût total","প্রমোশন শুরু করুন":"Lancer la promotion","চ্যানেল যাচাই":"Vérifier la chaîne","বর্তমান ব্যালান্স":"Solde actuel","লেভেল":"Niveau","সেটিংস":"Paramètres","নোটিফিকেশন":"Notifications","সাহায্য":"Aide","সম্পন্ন টাস্ক":"Tâches faites","ব্যবহারকারী":"Utilisateurs","মোট Joy Coin":"Pièces","বাকি":"restants","দিন":"Jour","আজ":"Aujourd'hui","গতকাল":"Hier","কয়েন":"pièces","থামান":"Pause","জনপ্রিয়":"Populaire","সেরা অফার":"Meilleure offre"}};
+Object.keys(EXTRA).forEach(function(l){ Object.assign(DICT[l], EXTRA[l]); });
+Object.assign(DICT.en,{"জন সাবস্ক্রাইবার প্রমোশনের সমান":"subscriber promotion","র্থ দিন":"th day",
+"Joy Coin চালু হয়েছে":"Joy Coin is live","সব আয় আর খরচ এখন Joy Coin-এ হবে":"All earnings and spending are now in Joy Coin",
+"প্রো প্রমোটার":"Pro promoter","কমপক্ষে ৫ দিন":"At least 5 days",
+"এই চ্যানেলে থাকতে হবে। ৫ দিনের আগে লিভ নিলে এই টাস্কের Joy Coin কেটে নেওয়া হবে; ৫ দিন পার হলে ইচ্ছামতো লিভ নিতে পারবেন।":"Stay in this channel. Leaving before 5 days deducts this task's points; after 5 days you may leave freely.",
+"সম্পন্ন হলে":"on completion","নিচের বোতামে":"Tap the button below","যাচাই সফল হলেই Joy Coin ব্যালান্সে যোগ হবে":"Points are added after successful verification",
+"Telegram Mini App কোন প্রযুক্তিতে তৈরি হয়?":"What technology are Telegram Mini Apps built with?",
+"শুধু Python দিয়ে":"Only Python","HTML, CSS ও JavaScript দিয়ে":"HTML, CSS and JavaScript","শুধু C++ দিয়ে":"Only C++",
+"এটি এখন অন্য ব্যবহারকারীদের টাস্ক তালিকায় দেখাচ্ছে।":"It now appears in other users' task lists.",
+"কোনো চলমান প্রমোশন নেই":"No active promotions","যাচাইকৃত · অটো-যাচাই চালু":"Verified · auto-check on",
+"পেমেন্ট Telegram-এর নিজস্ব Stars পেমেন্ট স্ক্রিনে সম্পন্ন হবে।":"Payment completes on Telegram's Stars payment screen.",
+"যোগ দিয়েছে":"joined","এই সপ্তাহের আয়":"This week's earnings","এখন":"now",
+"অনুমোদনের অপেক্ষায় কোনো ক্যাম্পেইন নেই।":"No campaigns awaiting approval.",
+"তুমি অ্যাডমিন হিসেবে যাচাই হয়েছো।":"You are verified as admin.","Stars আয়":"Stars income",
+"ব্যান":"Ban","আনব্যান":"Unban","অপেক্ষমাণ অর্ডার":"Pending orders","আজকের টাস্ক":"Today's tasks",
+"অনুমোদনের অপেক্ষায় কোনো অর্ডার নেই।":"No orders awaiting approval.","সে":"s","জয়":"Joy"});
+/* যেকোনো ভাষায় বাংলা লেখা যেন বাকি না থাকে: ইংরেজি ভিত্তি + নিজের ভাষা */
+Object.keys(DICT).forEach(function(l){ if(l!=="en") DICT[l]=Object.assign({},DICT.en,DICT[l]); });
+
+var CUR_LANG = "bn";
+function trText(t){
+  if (CUR_LANG === "bn" || !t) return t;
+  var d = DICT[CUR_LANG] || {};
+  var out = t, keys = Object.keys(d).sort(function(a,b){return b.length-a.length;});
+  keys.forEach(function(k){ if (out.indexOf(k) > -1) out = out.split(k).join(d[k]); });
+  out = out.replace(/[০-৯]/g, function(c){ return "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(c)]; });
+  return out;
+}
+function translatePage(){
+  document.documentElement.lang = CUR_LANG;
+  document.documentElement.dir = ["ar","ur","fa"].indexOf(CUR_LANG) > -1 ? "rtl" : "ltr";
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  var nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(function(n){
+    if (!n._bn) n._bn = n.nodeValue;
+    n.nodeValue = trText(n._bn);
+  });
+  document.querySelectorAll("[placeholder]").forEach(function(el){
+    if (!el._bnPh) el._bnPh = el.placeholder;
+    el.placeholder = trText(el._bnPh);
+  });
+}
+function setLang(code){
+  CUR_LANG = code;
+  try { localStorage.setItem("joygram_lang", code); } catch(e){}
+  translatePage(); closeSheet();
+  var name = (LANGS.find(function(l){return l[0]===code;}) || [])[1] || code;
+  toast("🌐 " + name);
+}
+function openLangPicker(){
+  openSheet("<h3>🌐 ভাষা বেছে নাও</h3><p>পুরো অ্যাপ এই ভাষায় দেখাবে।</p>"
+    + LANGS.map(function(l){
+        return '<button class="btn ' + (CUR_LANG===l[0] ? "btn-blue" : "btn-soft")
+          + '" style="margin:0 0 8px;text-align:left" onclick="setLang(\'' + l[0] + '\')">'
+          + l[2] + " " + l[1] + (CUR_LANG===l[0] ? " ✓" : "") + "</button>";
+      }).join("")
+    + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
+}
+
+/* ── init ── */
+(function init(){
+  if (location.search.indexOf('admin=1') > -1) setTimeout(openAdmin, 400);
+  var gc=$('growth-card'); if(gc){ gc.style.display='block'; $('v-home').appendChild(gc); }
+  renderMilestones();
+  var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  if (dark) $('sw-theme').classList.add('on');
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    var u = tg.initDataUnsafe.user;
+    var name = u.first_name || 'জয়';
+    $('prof-name').textContent = name;
+    $('prof-user').innerHTML = (u.username ? '@'+esc(u.username) : '') + ' · ID <span class="num">'+u.id+'</span>';
+    $('head-avatar').textContent = name[0];
+    $('prof-avatar').textContent = name[0];
+    $('ref-link').value = 'https://t.me/joygrom_bot?start=ref_' + u.id;
+  }
+  renderStreak(); renderTasks(); renderPromoTypes(); calcPromo();
+  renderPromos(); renderVerified(); renderPacks(); renderTx();
+  renderRefs(); renderLeaders(); renderBalance();
+})();
+</script>
+</body>
+</html>
