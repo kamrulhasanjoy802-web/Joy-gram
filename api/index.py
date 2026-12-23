@@ -47,6 +47,108 @@ WEEKLY_PRIZES = [1000, 700, 500, 300, 200, 150, 100, 100, 50, 50]  # সের�
 REFERRAL_BONUS = 50
 DAILY_BONUS = 20
 
+# ── অ্যাডমিন সেটিংস (DB meta টেবিলে থাকে, অ্যাডমিন প্যানেল থেকে বদলানো যায়) ──
+DEFAULT_SETTINGS = {
+    "daily_bonus": 20, "daily_streak_bonus": 100,
+    "spin_min": 5, "spin_max": 20,
+    "ref_join_bonus": 50,        # রেফারেল লিংকে এলে নতুন ইউজার পাবে
+    "ref_first_task_bonus": 50,  # বন্ধুর প্রথম টাস্কে রেফারার পাবে
+    "commission_pct": 10, "commission_days": 9,  # দিন সংখ্যা ইউজারকে দেখানো হয় না
+    "daily_fee": 1, "hold_days": 5,
+    "qty_min": 5, "qty_max": 20000,
+    "promo_min_coins": 20, "promo_max_coins": 50, "promo_max_uses": 1000,
+    "announcement": "",
+    "rewards": {"sub": 10, "join": 10, "view": 2, "react": 3, "bot": 30},
+    "margins": {"sub": 2, "join": 2, "view": 1, "react": 2, "bot": 6},
+    "milestones": [[5, 200], [20, 1000], [50, 3000], [100, 8000]],
+    "stars_packs": [[50, 500], [100, 1100], [250, 3000], [500, 6500]],
+    "weekly_prizes": [1000, 700, 500, 300, 200, 150, 100, 100, 50, 50],
+}
+_SETTINGS_CACHE = {"at": 0, "data": None}
+
+def get_settings():
+    """DB থেকে সেটিংস (৫ সেকেন্ড ক্যাশ)। DB না থাকলে ডিফল্ট।"""
+    now = time.time()
+    if _SETTINGS_CACHE["data"] is not None and now - _SETTINGS_CACHE["at"] < 5:
+        return _SETTINGS_CACHE["data"]
+    data = json.loads(json.dumps(DEFAULT_SETTINGS))
+    if DATABASE_URL:
+        try:
+            init_db()
+            with db() as c:
+                row = c.execute("SELECT value FROM meta WHERE key='settings'").fetchone()
+            if row:
+                saved = json.loads(row["value"])
+                for k, v in saved.items():
+                    if isinstance(v, dict) and isinstance(data.get(k), dict):
+                        data[k].update(v)
+                    else:
+                        data[k] = v
+        except Exception:
+            pass
+    _SETTINGS_CACHE.update(at=now, data=data)
+    return data
+
+def save_settings(new):
+    """যাচাই করে সেটিংস সেভ। ভুল মান বাদ/সীমার মধ্যে আনা হয়।"""
+    cur = json.loads(json.dumps(get_settings()))
+    def num(key, lo, hi):
+        if key in new:
+            try: cur[key] = max(lo, min(hi, int(new[key])))
+            except (TypeError, ValueError): pass
+    for k, lo, hi in [("daily_bonus",0,100000),("daily_streak_bonus",0,100000),
+                      ("spin_min",0,100000),("spin_max",0,100000),
+                      ("ref_join_bonus",0,100000),("ref_first_task_bonus",0,100000),
+                      ("commission_pct",0,100),("commission_days",0,3650),
+                      ("daily_fee",0,1000),("hold_days",0,365),
+                      ("qty_min",1,20000),("qty_max",1,1000000),
+                      ("promo_min_coins",0,100000),("promo_max_coins",0,100000),
+                      ("promo_max_uses",1,1000000)]:
+        num(k, lo, hi)
+    if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
+    if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
+    if "announcement" in new:
+        cur["announcement"] = str(new["announcement"])[:500]
+    for group in ("rewards", "margins"):
+        if isinstance(new.get(group), dict):
+            for t in ("sub", "join", "view", "react", "bot"):
+                if t in new[group]:
+                    try: cur[group][t] = max(0, min(100000, int(new[group][t])))
+                    except (TypeError, ValueError): pass
+    def pairs(key, maxlen=20):
+        if isinstance(new.get(key), list):
+            out = []
+            for it in new[key][:maxlen]:
+                try:
+                    a, b = int(it[0]), int(it[1])
+                    if a > 0 and b >= 0: out.append([a, b])
+                except (TypeError, ValueError, IndexError): pass
+            if out: cur[key] = sorted(out)
+    pairs("milestones"); pairs("stars_packs")
+    if isinstance(new.get("weekly_prizes"), list):
+        out = []
+        for it in new["weekly_prizes"][:50]:
+            try: out.append(max(0, min(1000000, int(it))))
+            except (TypeError, ValueError): pass
+        if out: cur["weekly_prizes"] = out
+    with db() as c:
+        c.execute("INSERT INTO meta(key,value) VALUES('settings',?)"
+                  " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                  (json.dumps(cur),))
+    _SETTINGS_CACHE.update(at=0, data=None)
+    return get_settings()
+
+def public_settings(st=None):
+    """ইউজারকে দেখানোর মতো সেটিংস — কমিশনের দিন/দৈনিক ফি গোপন থাকে।"""
+    st = st or get_settings()
+    out = {k: v for k, v in st.items() if k not in ("commission_days", "daily_fee")}
+    out["prices"] = {t: st["rewards"][t] + st["margins"][t] for t in st["rewards"]}
+    return out
+
+def chat_id_from_link(link):
+    name = link.rstrip("/").split("/")[-1].split("?")[0]
+    return "@" + name if name and not name.isdigit() else name
+
 SEED_TASKS = [
     # type, title, link, chat_id (for getChatMember verify), reward
     ("sub", "Telegram চ্যানেলে সাবস্ক্রাইব করো", "https://t.me/telegram", "@telegram", 10),
@@ -234,19 +336,33 @@ def get_or_create_user(tg_user):
     with db() as c:
         row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
         if row:
+            if name and (row["name"] != name or row["username"] != tg_user.get("username", "")):
+                c.execute("UPDATE users SET name=?,username=? WHERE id=?",
+                          (name, tg_user.get("username", ""), uid))
+                row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
             return dict(row), False
         referrer = None
         sp = str(tg_user.get("_start_param", ""))
         if sp.startswith("ref_") and sp[4:].isdigit() and int(sp[4:]) != uid:
-            referrer = int(sp[4:])
+            cand = int(sp[4:])
+            if c.execute("SELECT 1 AS n FROM users WHERE id=?", (cand,)).fetchone():
+                referrer = cand
         c.execute(
             "INSERT INTO users(id,name,username,balance,referrer,created) VALUES(?,?,?,?,?,?)",
             (uid, name, tg_user.get("username", ""), 0, referrer, int(time.time())),
         )
-        # রেফারেল বোনাস এখনই নয় — বন্ধু প্রথম টাস্ক শেষ করলে তবেই
-        # (ভুয়া অ্যাকাউন্ট বানিয়ে বোনাস নেওয়া আটকাতে)
-        return dict(c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()), True
-
+        user = dict(c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone())
+    # রেফারেল লিংকে এলে নতুন ইউজার সঙ্গে সঙ্গে জয়েন বোনাস পাবে (সার্ভার থেকে)
+    if referrer:
+        bonus = get_settings()["ref_join_bonus"]
+        if bonus > 0:
+            credit(uid, bonus, "রেফারেল জয়েন বোনাস")
+            user["balance"] += bonus; user["earned"] += bonus
+            tg_api("sendMessage", {"chat_id": uid, "text":
+                   f"🎁 রেফারেল বোনাস 🪙 {bonus} Joy Coin তোমার ব্যালান্সে যোগ হয়েছে!"})
+        tg_api("sendMessage", {"chat_id": referrer, "text":
+               f"🎉 তোমার রেফারেল লিংকে {name or 'একজন বন্ধু'} যোগ দিয়েছে!"})
+    return user, True
 
 def credit(uid, amount, text):
     with db() as c:
@@ -303,16 +419,18 @@ def weekly_payout():
                          (week,)).fetchone()
         if done or now.weekday() != 0:  # সোমবার নয় / হয়ে গেছে
             return
+        prizes = get_settings()["weekly_prizes"]
         top = [dict(r) for r in c.execute(
-            "SELECT id FROM users WHERE banned=0 ORDER BY earned DESC LIMIT 10")]
+            "SELECT id FROM users WHERE banned=0 ORDER BY earned DESC LIMIT ?",
+            (len(prizes),))]
         c.execute("INSERT INTO weekly_payouts(week,at) VALUES(?,?)"
                   " ON CONFLICT (week) DO NOTHING", (week, int(time.time())))
     for i, u in enumerate(top):
-        credit(u["id"], WEEKLY_PRIZES[i],
+        credit(u["id"], prizes[i],
                f"সাপ্তাহিক লিডারবোর্ড পুরস্কার (#{i+1})")
         tg_api("sendMessage", {"chat_id": u["id"], "text":
                f"🏆 অভিনন্দন! সাপ্তাহিক লিডারবোর্ডে #{i+1} হয়ে "
-               f"🪙 {WEEKLY_PRIZES[i]} কয়েন পেয়েছো!"})
+               f"🪙 {prizes[i]} কয়েন পেয়েছো!"})
 
 
 REWARDS = {"sub": 10, "join": 10, "view": 2, "react": 3, "bot": 30}
@@ -329,27 +447,29 @@ def credit_admin(amount, text):
 
 
 def daily_fee_job():
-    """প্রতিদিন সব ইউজারের ব্যালান্স থেকে ১ কয়েন কেটে অ্যাডমিন অ্যাকাউন্টে।"""
+    """প্রতিদিন সব ইউজারের ব্যালান্স থেকে ফি কেটে অ্যাডমিন অ্যাকাউন্টে।"""
+    fee = get_settings()["daily_fee"]
+    if fee <= 0:
+        return
     today = today_str()
     aid = admin_id()
     with db() as c:
         rows = [r["id"] for r in c.execute(
-            "SELECT id FROM users WHERE banned=0 AND balance>0"
+            "SELECT id FROM users WHERE banned=0 AND balance>=?"
             " AND (last_fee IS NULL OR last_fee!=?) AND id!=?",
-            (today, aid or -1))]
+            (fee, today, aid or -1))]
         for uid in rows:
-            c.execute("UPDATE users SET balance=balance-1,last_fee=? WHERE id=?",
-                      (today, uid))
+            c.execute("UPDATE users SET balance=balance-?,last_fee=? WHERE id=?",
+                      (fee, today, uid))
             c.execute("INSERT INTO history(user_id,text,amount,at) VALUES(?,?,?,?)",
-                      (uid, "দৈনিক ফি", -1, int(time.time())))
+                      (uid, "দৈনিক ফি", -fee, int(time.time())))
     if rows:
-        credit_admin(len(rows), f"দৈনিক ফি ({len(rows)} ইউজার × ১ কয়েন)")
-
+        credit_admin(len(rows) * fee, f"দৈনিক ফি ({len(rows)} ইউজার × {fee} কয়েন)")
 
 def reward_for(ctype):
     """যেমন ১০০ সাবস্ক্রাইবার: কেনা ইউজারের কাটা ১২০০, টাস্ক-করা ইউজাররা পাবে ১০০০,
     মাঝখানের ২০০ কোম্পানির লাভ।"""
-    return REWARDS[ctype]
+    return get_settings()["rewards"][ctype]
 
 
 def clawback(user_id, task, reason):
@@ -369,10 +489,11 @@ def clawback(user_id, task, reason):
         if task.get("campaign_id"):
             c.execute("UPDATE campaigns SET done=max(0,done-1) WHERE id=?",
                       (task["campaign_id"],))
+    hold = get_settings()["hold_days"]
     tg_api("sendMessage", {"chat_id": user_id, "text":
-           f"⚠️ তুমি {HOLD_DAYS} দিন পূর্ণ হওয়ার আগেই চ্যানেল/গ্রুপ ছেড়ে দিয়েছ, "
+           f"⚠️ তুমি {hold} দিন পূর্ণ হওয়ার আগেই চ্যানেল/গ্রুপ ছেড়ে দিয়েছ, "
            f"তাই 🪙 {task['reward']} কয়েন কেটে নেওয়া হলো।\n"
-           f"আবার জয়েন করে {HOLD_DAYS} দিন থাকলে কয়েন ফেরত পাবে।"})
+           f"আবার জয়েন করে {hold} দিন থাকলে কয়েন ফেরত পাবে।"})
     return True
 
 
@@ -444,14 +565,16 @@ class handler(BaseHTTPRequestHandler):
             return None
         # দৈনিক ১ কয়েন ফি (আজ না কাটা হলে এখনই)
         today = today_str()
-        if user["id"] not in ADMIN_IDS and user.get("last_fee") != today and user["balance"] > 0:
+        fee = get_settings()["daily_fee"]
+        if (fee > 0 and user["id"] not in ADMIN_IDS
+                and user.get("last_fee") != today and user["balance"] >= fee):
             with db() as c:
-                c.execute("UPDATE users SET balance=balance-1,last_fee=? WHERE id=?",
-                          (today, user["id"]))
+                c.execute("UPDATE users SET balance=balance-?,last_fee=? WHERE id=?",
+                          (fee, today, user["id"]))
                 c.execute("INSERT INTO history(user_id,text,amount,at) VALUES(?,?,?,?)",
-                          (user["id"], "দৈনিক ফি", -1, int(time.time())))
-            credit_admin(1, "দৈনিক ফি")
-            user["balance"] -= 1
+                          (user["id"], "দৈনিক ফি", -fee, int(time.time())))
+            credit_admin(fee, "দৈনিক ফি")
+            user["balance"] -= fee
         return user
 
     def read_json(self):
@@ -498,8 +621,24 @@ class handler(BaseHTTPRequestHandler):
                     {"name": "১০ বন্ধু", "done": refs >= 10},
                     {"name": "১০,০০০ কয়েন আয়", "done": user["earned"] >= 10000},
                 ]
+                friends = [dict(r) for r in c.execute(
+                    """SELECT id,name,username,created,earned FROM users
+                       WHERE referrer=? ORDER BY created DESC LIMIT 200""",
+                    (user["id"],))]
+                ref_earned = c.execute(
+                    """SELECT COALESCE(SUM(amount),0) AS n FROM history
+                       WHERE user_id=? AND amount>0 AND text LIKE 'রেফারেল%'""",
+                    (user["id"],)).fetchone()["n"]
+                claimed = [r["milestone"] for r in c.execute(
+                    "SELECT milestone FROM milestone_claims WHERE user_id=?",
+                    (user["id"],))]
                 return self.send_json({"ok": True, "user": user, "history": hist,
-                                       "referrals": refs,
+                                       "referrals": refs, "friends": friends,
+                                       "ref_earned": int(ref_earned),
+                                       "claimed_milestones": claimed,
+                                       "tasks_done": done_tasks,
+                                       "campaigns_count": camps,
+                                       "settings": public_settings(),
                                        "level": level_of(user["earned"]),
                                        "achievements": achievements,
                                        "is_admin": user["id"] in ADMIN_IDS})
@@ -513,7 +652,17 @@ class handler(BaseHTTPRequestHandler):
             if path == "/api/campaigns":
                 rows = [dict(r) for r in c.execute(
                     "SELECT * FROM campaigns WHERE owner=? ORDER BY id DESC", (user["id"],))]
-                return self.send_json({"ok": True, "campaigns": rows, "prices": PRICES})
+                return self.send_json({"ok": True, "campaigns": rows,
+                                       "prices": public_settings()["prices"]})
+            if path == "/api/settings":
+                return self.send_json({"ok": True, "settings": public_settings()})
+            if path == "/api/friends":
+                rows = [dict(r) for r in c.execute(
+                    """SELECT id,name,username,created,earned FROM users
+                       WHERE referrer=? ORDER BY created DESC LIMIT 200""",
+                    (user["id"],))]
+                return self.send_json({"ok": True, "friends": rows,
+                                       "referrals": len(rows)})
             if path == "/api/stats":
                 today = int(time.time()) - 86400
                 return self.send_json({"ok": True,
@@ -529,20 +678,53 @@ class handler(BaseHTTPRequestHandler):
                     "SELECT name,earned FROM users ORDER BY earned DESC LIMIT 20")]
                 return self.send_json({"ok": True, "leaders": rows})
             if path == "/api/admin" and user["id"] in ADMIN_IDS:
+                today = int(time.time()) - 86400
+                by_status = {r["status"]: r["n"] for r in c.execute(
+                    "SELECT status, COUNT(*) AS n FROM campaigns GROUP BY status")}
                 stats = {
                     "users": c.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"],
                     "coins": c.execute("SELECT COALESCE(SUM(balance),0) AS n FROM users").fetchone()["n"],
                     "stars": c.execute("SELECT COALESCE(SUM(stars),0) AS n FROM payments").fetchone()["n"],
                     "campaigns": c.execute("SELECT COUNT(*) AS n FROM campaigns").fetchone()["n"],
+                    "campaigns_by_status": by_status,
+                    "tasks": c.execute("SELECT COUNT(*) AS n FROM tasks").fetchone()["n"],
+                    "tasks_active": c.execute(
+                        "SELECT COUNT(*) AS n FROM tasks WHERE active=1").fetchone()["n"],
+                    "completions": c.execute(
+                        "SELECT COUNT(*) AS n FROM completions").fetchone()["n"],
+                    "completions_today": c.execute(
+                        "SELECT COUNT(*) AS n FROM completions WHERE at>?",
+                        (today,)).fetchone()["n"],
                     "pending": [dict(r) for r in c.execute(
                         "SELECT * FROM campaigns WHERE status='pending' ORDER BY id")],
                 }
-                return self.send_json({"ok": True, "stats": stats})
+                campaigns = [dict(r) for r in c.execute(
+                    """SELECT cp.*, u.name AS owner_name, u.username AS owner_username
+                       FROM campaigns cp LEFT JOIN users u ON u.id=cp.owner
+                       ORDER BY cp.id DESC LIMIT 200""")]
+                tasks = [dict(r) for r in c.execute(
+                    """SELECT t.*, (SELECT COUNT(*) FROM completions x
+                       WHERE x.task_id=t.id) AS completions
+                       FROM tasks t ORDER BY t.id DESC LIMIT 200""")]
+                users = [dict(r) for r in c.execute(
+                    """SELECT id,name,username,balance,earned,spent,banned,created,referrer
+                       FROM users ORDER BY created DESC LIMIT 50""")]
+                payments = [dict(r) for r in c.execute(
+                    """SELECT p.*, u.name AS user_name FROM payments p
+                       LEFT JOIN users u ON u.id=p.user_id
+                       ORDER BY p.at DESC LIMIT 50""")]
+                promos = [dict(r) for r in c.execute(
+                    "SELECT * FROM promos ORDER BY code")]
+                return self.send_json({"ok": True, "stats": stats,
+                                       "campaigns": campaigns, "tasks": tasks,
+                                       "users": users, "payments": payments,
+                                       "promos": promos,
+                                       "settings": get_settings()})
             if path == "/api/admin/users" and user["id"] in ADMIN_IDS:
                 q = "%" + urllib.parse.parse_qs(
                     urllib.parse.urlparse(self.path).query).get("q", [""])[0] + "%"
                 rows = [dict(r) for r in c.execute(
-                    """SELECT id,name,username,balance,earned,banned FROM users
+                    """SELECT id,name,username,balance,earned,spent,banned,created,referrer FROM users
                        WHERE name LIKE ? OR username LIKE ? OR CAST(id AS TEXT) LIKE ?
                        ORDER BY earned DESC LIMIT 30""", (q, q, q))]
                 return self.send_json({"ok": True, "users": rows})
@@ -569,7 +751,8 @@ class handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "আজকের বোনাস নেওয়া হয়েছে"})
             yesterday = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
             streak = user["streak"] + 1 if user["last_daily"] == yesterday else 1
-            bonus = 100 if streak >= 7 else DAILY_BONUS
+            st = get_settings()
+            bonus = st["daily_streak_bonus"] if streak >= 7 else st["daily_bonus"]
             with db() as c:
                 c.execute("UPDATE users SET last_daily=?, streak=? WHERE id=?",
                           (today, streak, uid))
@@ -587,13 +770,24 @@ class handler(BaseHTTPRequestHandler):
                              (uid, task_id)).fetchone():
                     return self.send_json({"ok": False, "error": "এই টাস্ক আগেই শেষ করেছো"})
                 task = dict(task)
+                if task.get("campaign_id"):
+                    camp = c.execute("SELECT * FROM campaigns WHERE id=?",
+                                     (task["campaign_id"],)).fetchone()
+                    if camp and camp["owner"] == uid:
+                        return self.send_json({"ok": False,
+                            "error": "নিজের প্রমোশনের টাস্ক নিজে করা যাবে না"})
+                    if camp and (camp["status"] != "active" or camp["done"] >= camp["qty"]):
+                        return self.send_json({"ok": False, "error": "এই প্রমোশন শেষ/থামানো"})
             ok, err = verify_task(uid, task)
             if not ok:
                 return self.send_json({"ok": False, "error": err})
+            st = get_settings()
             with db() as c:
-                hold = int(time.time()) + HOLD_DAYS * 86400 if task["type"] in ("sub", "join") else 0
-                c.execute("INSERT INTO completions(user_id,task_id,at,hold_until) VALUES(?,?,?,?)",
-                          (uid, task_id, int(time.time()), hold))
+                hold = int(time.time()) + st["hold_days"] * 86400 if task["type"] in ("sub", "join") else 0
+                cur = c.execute("INSERT OR IGNORE INTO completions(user_id,task_id,at,hold_until)"
+                                " VALUES(?,?,?,?)", (uid, task_id, int(time.time()), hold))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False, "error": "এই টাস্ক আগেই শেষ করেছো"})
                 if task.get("campaign_id"):
                     c.execute("UPDATE campaigns SET done=done+1 WHERE id=?",
                               (task["campaign_id"],))
@@ -608,14 +802,20 @@ class handler(BaseHTTPRequestHandler):
             with db() as c:
                 cnt = c.execute("SELECT COUNT(*) AS n FROM completions WHERE user_id=?",
                                 (uid,)).fetchone()["n"]
-            if cnt == 1 and user.get("referrer"):
-                credit(user["referrer"], REFERRAL_BONUS,
+            if cnt == 1 and user.get("referrer") and st["ref_first_task_bonus"] > 0:
+                credit(user["referrer"], st["ref_first_task_bonus"],
                        "রেফারেল বোনাস (বন্ধুর প্রথম টাস্ক)")
-            # রেফারেল কমিশন ১০% — শুধু বন্ধু যোগ দেওয়ার প্রথম ৯ দিন
-            if user.get("referrer") and int(time.time()) - (user.get("created") or 0) <= 9 * 86400:
-                commission = max(1, task["reward"] // 10)
-                credit(user["referrer"], commission, "রেফারেল কমিশন 10% (৯ দিনের মধ্যে)")
-            note = (f"কমপক্ষে {HOLD_DAYS} দিন চ্যানেল/গ্রুপে থাকতে হবে, নইলে কয়েন ফেরত নেওয়া হবে"
+                tg_api("sendMessage", {"chat_id": user["referrer"], "text":
+                       f"🎉 তোমার বন্ধু প্রথম টাস্ক শেষ করেছে — বোনাস 🪙 "
+                       f"{st['ref_first_task_bonus']} Joy Coin পেয়েছো!"})
+            # রেফারেল কমিশন — শুধু বন্ধু যোগ দেওয়ার প্রথম কয়েক দিন (দিন সংখ্যা গোপন)
+            if (user.get("referrer") and st["commission_pct"] > 0
+                    and int(time.time()) - (user.get("created") or 0)
+                    <= st["commission_days"] * 86400):
+                commission = max(1, task["reward"] * st["commission_pct"] // 100)
+                credit(user["referrer"], commission,
+                       f"রেফারেল কমিশন {st['commission_pct']}%")
+            note = (f"কমপক্ষে {st['hold_days']} দিন চ্যানেল/গ্রুপে থাকতে হবে, নইলে কয়েন ফেরত নেওয়া হবে"
                     if task["type"] in ("sub", "join") else "")
             return self.send_json({"ok": True, "reward": task["reward"], "note": note})
 
@@ -623,17 +823,20 @@ class handler(BaseHTTPRequestHandler):
             ctype = data.get("type", "")
             link = str(data.get("link", "")).strip()
             qty = int(data.get("qty", 0))
-            if ctype not in PRICES or qty < 5 or qty > 20000 or not link.startswith("https://t.me/"):
-                return self.send_json({"ok": False, "error": "তথ্য ঠিকমতো দাও"})
-            # সব প্রমোশনেই নিজে ঠিক করা যায়: কমপক্ষে যেটা দেওয়া তার কম নয়, বেশি দেওয়া যাবে
-            unit_reward = int(data.get("reward", REWARDS[ctype]))
-            if unit_reward < REWARDS[ctype]:
+            st = get_settings()
+            if (ctype not in st["rewards"] or qty < st["qty_min"] or qty > st["qty_max"]
+                    or not link.startswith("https://t.me/")):
                 return self.send_json({"ok": False,
-                    "error": f"কমপক্ষে {REWARDS[ctype]} কয়েন দিতে হবে, বেশি দেওয়া যাবে"})
-            margin = PRICES[ctype] - REWARDS[ctype]  # কোম্পানির ভাগ
+                    "error": f"তথ্য ঠিকমতো দাও (পরিমাণ {st['qty_min']}–{st['qty_max']})"})
+            # সব প্রমোশনেই নিজে ঠিক করা যায়: কমপক্ষে যেটা দেওয়া তার কম নয়, বেশি দেওয়া যাবে
+            unit_reward = int(data.get("reward", st["rewards"][ctype]))
+            if unit_reward < st["rewards"][ctype]:
+                return self.send_json({"ok": False,
+                    "error": f"কমপক্ষে {st['rewards'][ctype]} কয়েন দিতে হবে, বেশি দেওয়া যাবে"})
+            margin = st["margins"][ctype]  # কোম্পানির ভাগ
             unit_price = unit_reward + margin
             total = unit_price * qty
-            chat_id = "@" + link.rstrip("/").split("/")[-1].split("?")[0]
+            chat_id = chat_id_from_link(link)
             if not credit(uid, -total, f"ক্যাম্পেইন: {ctype} x{qty}"):
                 return self.send_json({"ok": False, "error": "ব্যালান্স কম আছে"})
             credit_admin(margin * qty, f"প্রমোশনের ভাগ: {ctype} x{qty}")
@@ -662,12 +865,22 @@ class handler(BaseHTTPRequestHandler):
                     c.execute("UPDATE campaigns SET status=? WHERE id=?", (new, camp_id))
                     c.execute("UPDATE tasks SET active=? WHERE campaign_id=?",
                               (1 if new == "active" else 0, camp_id))
-                elif action == "cancel" and camp["status"] != "done":
-                    refund = (camp["qty"] - camp["done"]) * (camp.get("unit_price") or PRICES[camp["type"]])
+                elif action == "cancel" and camp["status"] not in ("done", "cancelled", "rejected"):
+                    remaining = max(0, camp["qty"] - camp["done"])
+                    refund = remaining * (camp.get("unit_price") or PRICES[camp["type"]])
+                    margin_back = remaining * get_settings()["margins"].get(camp["type"], 0)
                     c.execute("UPDATE campaigns SET status='cancelled' WHERE id=?", (camp_id,))
                     c.execute("UPDATE tasks SET active=0 WHERE campaign_id=?", (camp_id,))
                     if refund > 0:
                         credit(uid, refund, "ক্যাম্পেইন বাতিল ফেরত")
+                    if margin_back > 0 and admin_id():
+                        with db() as c2:
+                            c2.execute("UPDATE users SET balance=balance-? WHERE id=?",
+                                       (margin_back, admin_id()))
+                            c2.execute("INSERT INTO history(user_id,text,amount,at)"
+                                       " VALUES(?,?,?,?)",
+                                       (admin_id(), "বাতিল ক্যাম্পেইনের ভাগ ফেরত",
+                                        -margin_back, int(time.time())))
                     return self.send_json({"ok": True, "refund": refund})
             return self.send_json({"ok": True})
 
@@ -684,11 +897,18 @@ class handler(BaseHTTPRequestHandler):
                 titles = {"sub": "চ্যানেলে সাবস্ক্রাইব করো", "join": "গ্রুপে যোগ দাও",
                           "view": "পোস্টটা দেখো", "react": "পোস্টে রিঅ্যাকশন দাও",
                           "bot": "বট স্টার্ট করো"}
-                c.execute(
-                    "INSERT INTO tasks(type,title,link,chat_id,reward,campaign_id)"
-                    " VALUES(?,?,?,?,?,?)",
-                    (camp["type"], titles.get(camp["type"], "টাস্ক") + f" ({camp['link']})",
-                     camp["link"], camp["chat_id"], reward, camp_id))
+                title = titles.get(camp["type"], "টাস্ক") + f" ({camp['link']})"
+                existing = c.execute("SELECT id FROM tasks WHERE campaign_id=?",
+                                     (camp_id,)).fetchone()
+                if existing:
+                    c.execute("UPDATE tasks SET active=1,title=?,link=?,chat_id=?,reward=?"
+                              " WHERE id=?",
+                              (title, camp["link"], camp["chat_id"], reward, existing["id"]))
+                else:
+                    c.execute(
+                        "INSERT INTO tasks(type,title,link,chat_id,reward,campaign_id)"
+                        " VALUES(?,?,?,?,?,?)",
+                        (camp["type"], title, camp["link"], camp["chat_id"], reward, camp_id))
                 ids = [r["id"] for r in c.execute(
                     "SELECT id FROM users WHERE banned=0 AND id!=? LIMIT 500",
                     (camp["owner"],))]
@@ -701,7 +921,12 @@ class handler(BaseHTTPRequestHandler):
             today = today_str()
             if user.get("last_spin") == today:
                 return self.send_json({"ok": False, "error": "আজকের স্পিন শেষ, কাল আবার এসো"})
-            prize = random.choices(SPIN_PRIZES, weights=[35, 28, 18, 10, 6, 3])[0]  # গড় ~৯ কয়েন
+            st = get_settings()
+            lo, hi = st["spin_min"], st["spin_max"]
+            prizes = sorted({lo, lo + (hi-lo)//5, lo + 2*(hi-lo)//5,
+                             lo + 3*(hi-lo)//5, lo + 4*(hi-lo)//5, hi})
+            weights = [35, 28, 18, 10, 6, 3][:len(prizes)]
+            prize = random.choices(prizes, weights=weights)[0]
             with db() as c:
                 c.execute("UPDATE users SET last_spin=? WHERE id=?", (today, uid))
             credit(uid, prize, "লাকি স্পিন")
@@ -732,7 +957,8 @@ class handler(BaseHTTPRequestHandler):
                 claimed = {r["milestone"] for r in c.execute(
                     "SELECT milestone FROM milestone_claims WHERE user_id=?", (uid,))}
                 total = 0
-                for need, bonus in sorted(MILESTONES.items()):
+                milestones = {int(a): int(b) for a, b in get_settings()["milestones"]}
+                for need, bonus in sorted(milestones.items()):
                     if refs >= need and need not in claimed:
                         c.execute("INSERT INTO milestone_claims(user_id,milestone)"
                                   " VALUES(?,?)", (uid, need))
@@ -740,13 +966,14 @@ class handler(BaseHTTPRequestHandler):
             if total:
                 credit(uid, total, "ইনভাইট মাইলস্টোন বোনাস")
             return self.send_json({"ok": True, "refs": refs, "bonus": total,
-                                   "milestones": MILESTONES})
+                                   "milestones": milestones})
 
         if path == "/api/stars/invoice":
             stars = int(data.get("stars", 0))
-            if stars not in STARS_PACKS:
+            packs = {int(a): int(b) for a, b in get_settings()["stars_packs"]}
+            if stars not in packs:
                 return self.send_json({"ok": False, "error": "প্যাকেজ পাওয়া যায়নি"})
-            coins = STARS_PACKS[stars]
+            coins = packs[stars]
             res = tg_api("createInvoiceLink", {
                 "title": f"{coins} কয়েন", "description": "JoyGram কয়েন প্যাকেজ",
                 "payload": f"coins:{uid}:{coins}", "currency": "XTR",
@@ -756,7 +983,31 @@ class handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True, "invoice_link": res["result"],
                                    "coins": coins, "stars": stars})
 
+        if path == "/api/verify-channel":
+            uname = str(data.get("username", "")).strip()
+            if not re.match(r"^@[A-Za-z0-9_]{4,}$", uname):
+                return self.send_json({"ok": False, "error": "সঠিক ইউজারনেম দাও — যেমন @yourchannel"})
+            chat = tg_api("getChat", {"chat_id": uname})
+            if not chat.get("ok"):
+                return self.send_json({"ok": False,
+                    "error": "চ্যানেল পাওয়া যাচ্ছে না — @joygrom_bot-কে আগে অ্যাডমিন করো"})
+            me = tg_api("getMe")
+            bot_id = (me.get("result") or {}).get("id")
+            member = tg_api("getChatMember", {"chat_id": uname, "user_id": bot_id})
+            status = (member.get("result") or {}).get("status")
+            if status not in ("administrator", "creator"):
+                return self.send_json({"ok": False,
+                    "error": "বট এখনো ওই চ্যানেলের অ্যাডমিন নয় — অ্যাডমিন করে আবার চেষ্টা করো"})
+            return self.send_json({"ok": True, "channel": uname,
+                                   "title": (chat.get("result") or {}).get("title", uname)})
+
         if uid in ADMIN_IDS and path.startswith("/api/admin/"):
+            if path == "/api/admin/settings":
+                return self.send_json({"ok": True, "settings": save_settings(data)})
+            if path == "/api/admin/campaign":
+                return self.admin_campaign(data)
+            if path == "/api/admin/task":
+                return self.admin_task(data)
             if path == "/api/admin/ban":
                 target = int(data.get("user_id", 0))
                 banned = 1 if data.get("banned", True) else 0
@@ -793,21 +1044,35 @@ class handler(BaseHTTPRequestHandler):
                     return self.send_json({"ok": False, "error": "মেসেজ লেখো"})
                 with db() as c:
                     ids = [r["id"] for r in c.execute(
-                        "SELECT id FROM users WHERE banned=0")]
+                        "SELECT id FROM users WHERE banned=0 ORDER BY id LIMIT 500")]
+                    total_users = c.execute(
+                        "SELECT COUNT(*) AS n FROM users WHERE banned=0").fetchone()["n"]
                 sent = sum(1 for i in ids
                            if tg_api("sendMessage", {"chat_id": i, "text": text}).get("ok"))
-                return self.send_json({"ok": True, "sent": sent, "total": len(ids)})
+                return self.send_json({"ok": True, "sent": sent, "total": total_users,
+                                       "truncated": total_users > len(ids)})
             if path == "/api/admin/promo":
                 code = str(data.get("code", "")).strip().upper()
+                action = data.get("action", "create")
+                if action in ("toggle", "delete"):
+                    with db() as c:
+                        if action == "delete":
+                            c.execute("DELETE FROM promos WHERE code=?", (code,))
+                        else:
+                            c.execute("UPDATE promos SET active=1-active WHERE code=?",
+                                      (code,))
+                    return self.send_json({"ok": True, "code": code})
+                st = get_settings()
                 coins = int(data.get("coins", 0))
                 max_uses = int(data.get("max_uses", 100))
-                if not code or coins < 20 or coins > 50:
+                if not code or coins < st["promo_min_coins"] or coins > st["promo_max_coins"]:
                     return self.send_json({"ok": False,
-                        "error": "প্রোমো কোডে ২০–৫০ কয়েন দেওয়া যাবে"})
-                max_uses = min(max_uses, 1000)  # প্রথম সর্বোচ্চ ১০০০ জন
+                        "error": f"প্রোমো কোডে {st['promo_min_coins']}–{st['promo_max_coins']} কয়েন দেওয়া যাবে"})
+                max_uses = max(1, min(max_uses, st["promo_max_uses"]))
                 with db() as c:
                     c.execute("INSERT OR REPLACE INTO promos(code,coins,max_uses)"
                               " VALUES(?,?,?)", (code, coins, max_uses))
+                    c.execute("UPDATE promos SET active=1 WHERE code=?", (code,))
                 return self.send_json({"ok": True, "code": code})
             if path == "/api/admin/reject":
                 camp_id = int(data.get("campaign_id", 0))
@@ -818,10 +1083,140 @@ class handler(BaseHTTPRequestHandler):
                     if not camp:
                         return self.send_json({"ok": False, "error": "pending ক্যাম্পেইন নেই"}, 404)
                     c.execute("UPDATE campaigns SET status='rejected' WHERE id=?", (camp_id,))
+                    c.execute("UPDATE tasks SET active=0 WHERE campaign_id=?", (camp_id,))
                 credit(camp["owner"], camp["price"], "ক্যাম্পেইন বাতিল — ফেরত")
+                margin_back = camp["qty"] * get_settings()["margins"].get(camp["type"], 0)
+                if margin_back > 0 and admin_id():
+                    with db() as c:
+                        c.execute("UPDATE users SET balance=balance-? WHERE id=?",
+                                  (margin_back, admin_id()))
+                        c.execute("INSERT INTO history(user_id,text,amount,at) VALUES(?,?,?,?)",
+                                  (admin_id(), "বাতিল ক্যাম্পেইনের ভাগ ফেরত",
+                                   -margin_back, int(time.time())))
                 return self.send_json({"ok": True, "refund": camp["price"]})
 
         return self.send_json({"ok": False, "error": "not found"}, 404)
+
+    def admin_campaign(self, data):
+        """অ্যাডমিন: যেকোনো ক্যাম্পেইন pause/resume/cancel/edit/delete।"""
+        camp_id = int(data.get("campaign_id", 0))
+        action = data.get("action", "")
+        st = get_settings()
+        with db() as c:
+            camp = c.execute("SELECT * FROM campaigns WHERE id=?", (camp_id,)).fetchone()
+            if not camp:
+                return self.send_json({"ok": False, "error": "ক্যাম্পেইন পাওয়া যায়নি"}, 404)
+            camp = dict(camp)
+            if action in ("pause", "resume"):
+                new = "paused" if action == "pause" else "active"
+                if camp["status"] in ("done", "cancelled", "rejected"):
+                    return self.send_json({"ok": False, "error": "এই অবস্থায় বদলানো যাবে না"})
+                c.execute("UPDATE campaigns SET status=? WHERE id=?", (new, camp_id))
+                c.execute("UPDATE tasks SET active=? WHERE campaign_id=?",
+                          (1 if new == "active" else 0, camp_id))
+                return self.send_json({"ok": True, "status": new})
+            if action in ("cancel", "delete"):
+                refund = 0
+                if camp["status"] not in ("done", "cancelled", "rejected"):
+                    remaining = max(0, camp["qty"] - camp["done"])
+                    refund = remaining * (camp.get("unit_price") or PRICES[camp["type"]])
+                    margin_back = remaining * st["margins"].get(camp["type"], 0)
+                    c.execute("UPDATE tasks SET active=0 WHERE campaign_id=?", (camp_id,))
+                    if action == "delete":
+                        c.execute("DELETE FROM tasks WHERE campaign_id=?", (camp_id,))
+                        c.execute("DELETE FROM campaigns WHERE id=?", (camp_id,))
+                    else:
+                        c.execute("UPDATE campaigns SET status='cancelled' WHERE id=?",
+                                  (camp_id,))
+                    if refund > 0:
+                        credit(camp["owner"], refund, "অ্যাডমিন বাতিল — ফেরত")
+                    if margin_back > 0 and admin_id():
+                        with db() as c2:
+                            c2.execute("UPDATE users SET balance=balance-? WHERE id=?",
+                                       (margin_back, admin_id()))
+                            c2.execute("INSERT INTO history(user_id,text,amount,at)"
+                                       " VALUES(?,?,?,?)",
+                                       (admin_id(), "বাতিল ক্যাম্পেইনের ভাগ ফেরত",
+                                        -margin_back, int(time.time())))
+                elif action == "delete":
+                    c.execute("DELETE FROM tasks WHERE campaign_id=?", (camp_id,))
+                    c.execute("DELETE FROM campaigns WHERE id=?", (camp_id,))
+                return self.send_json({"ok": True, "refund": refund})
+            if action == "edit":
+                link = str(data.get("link", camp["link"])).strip()
+                qty = int(data.get("qty", camp["qty"]))
+                reward = int(data.get("reward", camp.get("unit_reward")
+                             or st["rewards"][camp["type"]]))
+                if not link.startswith("https://t.me/"):
+                    return self.send_json({"ok": False, "error": "লিংক https://t.me/ দিয়ে শুরু হতে হবে"})
+                if qty < max(st["qty_min"], camp["done"]) or qty > st["qty_max"]:
+                    return self.send_json({"ok": False,
+                        "error": f"পরিমাণ {max(st['qty_min'], camp['done'])}–{st['qty_max']} হতে হবে"})
+                if reward < st["rewards"][camp["type"]]:
+                    return self.send_json({"ok": False,
+                        "error": f"কমপক্ষে {st['rewards'][camp['type']]} কয়েন দিতে হবে"})
+                margin = st["margins"][camp["type"]]
+                unit_price = reward + margin
+                new_total = unit_price * qty
+                diff = new_total - (camp["price"] or 0)
+                if diff > 0 and not credit(camp["owner"], -diff, "ক্যাম্পেইন এডিট — বাড়তি খরচ"):
+                    return self.send_json({"ok": False,
+                        "error": "মালিকের ব্যালান্সে বাড়তি খরচের কয়েন নেই"})
+                if diff < 0:
+                    credit(camp["owner"], -diff, "ক্যাম্পেইন এডিট — ফেরত")
+                margin_diff = margin * qty - margin * camp["qty"]
+                if margin_diff > 0:
+                    credit_admin(margin_diff, "ক্যাম্পেইন এডিট — ভাগ")
+                elif margin_diff < 0 and admin_id():
+                    with db() as c2:
+                        c2.execute("UPDATE users SET balance=balance+? WHERE id=?",
+                                   (margin_diff, admin_id()))
+                chat_id = chat_id_from_link(link)
+                c.execute("""UPDATE campaigns SET link=?,chat_id=?,qty=?,price=?,
+                             unit_price=?,unit_reward=? WHERE id=?""",
+                          (link, chat_id, qty, new_total, unit_price, reward, camp_id))
+                c.execute("UPDATE tasks SET link=?,chat_id=?,reward=? WHERE campaign_id=?",
+                          (link, chat_id, reward, camp_id))
+                return self.send_json({"ok": True, "price": new_total, "diff": diff})
+        return self.send_json({"ok": False, "error": "অজানা action"})
+
+    def admin_task(self, data):
+        """অ্যাডমিন: টাস্ক তৈরি/এডিট/চালু-বন্ধ/মুছে ফেলা (seed টাস্কসহ)।"""
+        action = data.get("action", "")
+        task_id = int(data.get("task_id", 0))
+        with db() as c:
+            if action == "create":
+                ttype = data.get("type", "sub")
+                title = str(data.get("title", "")).strip()
+                link = str(data.get("link", "")).strip()
+                reward = int(data.get("reward", 0))
+                if ttype not in ("sub", "join", "view", "react", "bot", "quiz") or not title or reward < 0:
+                    return self.send_json({"ok": False, "error": "টাস্কের তথ্য ঠিকমতো দাও"})
+                chat_id = chat_id_from_link(link) if link.startswith("https://t.me/") else ""
+                cur = c.execute(
+                    "INSERT INTO tasks(type,title,link,chat_id,reward,active)"
+                    " VALUES(?,?,?,?,?,1)", (ttype, title, link, chat_id, reward))
+                return self.send_json({"ok": True, "task_id": cur.lastrowid})
+            task = c.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if not task:
+                return self.send_json({"ok": False, "error": "টাস্ক পাওয়া যায়নি"}, 404)
+            if action == "toggle":
+                c.execute("UPDATE tasks SET active=1-active WHERE id=?", (task_id,))
+                return self.send_json({"ok": True})
+            if action == "delete":
+                c.execute("DELETE FROM tasks WHERE id=?", (task_id,))
+                return self.send_json({"ok": True})
+            if action == "edit":
+                title = str(data.get("title", task["title"])).strip() or task["title"]
+                link = str(data.get("link", task["link"] or "")).strip()
+                reward = int(data.get("reward", task["reward"]))
+                if reward < 0:
+                    return self.send_json({"ok": False, "error": "রিওয়ার্ড ঋণাত্মক হতে পারে না"})
+                chat_id = chat_id_from_link(link) if link.startswith("https://t.me/") else (task["chat_id"] or "")
+                c.execute("UPDATE tasks SET title=?,link=?,chat_id=?,reward=? WHERE id=?",
+                          (title, link, chat_id, reward, task_id))
+                return self.send_json({"ok": True})
+        return self.send_json({"ok": False, "error": "অজানা action"})
 
     def handle_cron(self):
         auth = self.headers.get("Authorization", "")
