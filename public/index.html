@@ -276,6 +276,15 @@ nav svg.icn{width:23px;height:23px}
     <button onclick="go('friends')"><span class="ic green"><svg class="icn"><use href="#i-users"/></svg></span>বন্ধু ডাকুন</button>
   </div>
 
+  <div class="card" id="ad-card" style="display:none;margin-top:18px">
+    <div class="daily">
+      <span class="ic"><svg class="icn"><use href="#i-play"/></svg></span>
+      <div style="flex:1"><b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b>
+      <p id="ad-sub">ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে</p></div>
+      <button class="btn btn-soft" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
+    </div>
+  </div>
+
   <h2>দৈনিক বোনাস</h2>
   <div class="card">
     <div class="daily">
@@ -388,7 +397,7 @@ nav svg.icn{width:23px;height:23px}
 </div>
 <div class="card" id="growth-card" style="display:none">
   <b>🎡 লাকি স্পিন</b>
-  <p class="note">প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!</p>
+  <p class="note" id="spin-note">প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!</p>
   <button class="btn btn-blue" onclick="spin()">স্পিন করো</button>
   <label class="f">🎟 প্রোমো কোড</label>
   <div class="ref-link">
@@ -410,8 +419,8 @@ nav svg.icn{width:23px;height:23px}
     </div>
     <button class="btn btn-blue" style="margin-top:12px" onclick="shareRef()"><svg class="icn"><use href="#i-send"/></svg>Telegram-এ শেয়ার করুন</button>
     <div class="tiers">
-      <div class="tier"><b class="num">10%</b><span>বন্ধুর আয়ের ১০%</span></div>
-      <div class="tier"><b class="num">+50 Joy Coin</b><span>বন্ধুর প্রথম টাস্কে বোনাস</span></div>
+      <div class="tier"><b class="num" id="ref-commission">10%</b><span>বন্ধুর আয়ের ১০%</span></div>
+      <div class="tier"><b class="num" id="ref-join-bonus">+50 Joy Coin</b><span>বন্ধু যোগ দিলেই সে পাবে, প্রথম টাস্কে তুমিও বোনাস পাবে</span></div>
     </div>
   </div>
 
@@ -442,7 +451,7 @@ nav svg.icn{width:23px;height:23px}
   <div class="stats">
     <div class="stat"><b class="num" id="pf-tasks">47</b><span>সম্পন্ন টাস্ক</span></div>
     <div class="stat"><b class="num" id="pf-promos">2</b><span>প্রমোশন</span></div>
-    <div class="stat"><b class="num">18</b><span>দিনের স্ট্রিক</span></div>
+    <div class="stat"><b class="num" id="pf-streak">0</b><span>দিনের স্ট্রিক</span></div>
   </div>
 
   <h2>অ্যাকাউন্ট</h2>
@@ -503,7 +512,7 @@ function haptic(kind){
 /* ── state (in-memory session) ── */
 var S = {
   balance:0, earned:0, spent:0, xp:0, level:1, tasksDone:0,
-  dailyClaimed:false, streakDay:0, refEarned:0,
+  dailyClaimed:false, streakDay:0, refEarned:0, refCount:0, refToday:0,
   verified:[]
 };
 /* প্রতিটি ইউজারের ব্যালান্স আলাদা সেভ থাকে (সার্ভার লাইভ হলে সার্ভারই আসল) */
@@ -554,6 +563,8 @@ var PACKS = [
   {pts:6500, stars:500, tag:''}
 ];
 var promoType = PROMO_TYPES[0], taskFilter = 'all';
+/* লাইভ মোডে (Telegram-এর ভেতরে) ডেমো ডেটা দেখানো হবে না — সার্ভার থেকে আসবে */
+if (tg && tg.initData) { TASKS = []; promos = []; txs = []; leaders = []; pending = []; }
 var pending = [
   {target:'@bdtechdaily', label:'সাবস্ক্রাইবার · ৫০০ জন · ৭,৫০০ Joy Coin'},
   {target:'@foodiebd', label:'পোস্ট ভিউ · ৫,০০০ ভিউ · ২৫,০০০ Joy Coin'}
@@ -568,6 +579,7 @@ function go(v){
   document.querySelectorAll('#bottom-nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
   window.scrollTo({top:0});
   haptic('success');
+  maybeShowInterstitial();  // অটো বিজ্ঞাপন শুধু স্ক্রিন বদলালে, কখনো লোডে নয়
 }
 var toastTimer;
 function toast(msg){
@@ -583,10 +595,12 @@ function renderBalance(){ saveState();
   $('approx').textContent = fmt(Math.floor(S.balance/12));
   $('st-earned').textContent = fmt(S.earned);
   $('st-spent').textContent = fmt(S.spent);
-  $('st-refs').textContent = refs.length;
-  $('ref-count').textContent = refs.length;
+  $('st-refs').textContent = S.refCount;
+  $('ref-count').textContent = S.refCount;
+  var rt = $('ref-today'); if (rt) rt.textContent = S.refToday || 0;
   $('ref-earned').textContent = fmt(S.refEarned);
   $('pf-tasks').textContent = S.tasksDone;
+  var ps = $('pf-streak'); if (ps) ps.textContent = S.streakDay || 0;
   var active = promos.filter(function(p){return p.status==='active';}).length;
   $('pf-promos').textContent = promos.length;
   $('pf-promo-end').textContent = active + 'টি চলমান';
@@ -611,7 +625,7 @@ function addPoints(n, title, icon, color){
 
 /* ── daily streak ── */
 function renderStreak(){
-  var rewards = [20,20,20,20,20,20,100], html = '';
+  var d = (typeof SETTINGS!=='undefined'?SETTINGS.daily:20), rewards = [d,d,d,d,d,d,(typeof SETTINGS!=='undefined'?SETTINGS.dailyStreak:100)], html = '';
   for (var i=0;i<7;i++){
     var cls = i < S.streakDay-1 || (i === S.streakDay-1 && S.dailyClaimed) ? 'done'
             : i === S.streakDay-1 ? 'today' : '';
@@ -620,7 +634,7 @@ function renderStreak(){
   $('streak').innerHTML = html;
   var b = $('daily-btn');
   b.disabled = S.dailyClaimed;
-  b.innerHTML = S.dailyClaimed ? '✓ নেওয়া হয়েছে' : '+<span class="num">20</span> নিন';
+  b.innerHTML = S.dailyClaimed ? '✓ নেওয়া হয়েছে' : '+<span class="num">' + (typeof SETTINGS!=='undefined'?SETTINGS.daily:20) + '</span> নিন';
 }
 function claimDaily(){
   if (LIVE) {
@@ -711,7 +725,7 @@ function verifyTask(id){
       syncFromServer(); renderTasks(); haptic('success');
       openSheet('<div style="text-align:center;padding:8px 0"><h3>🎉 +' + d.reward + ' Joy Coin!</h3><p>ব্যালান্সে যোগ হয়েছে।</p></div>'
         + sheetBtns('ঠিক আছে', 'closeSheet()'));
-    }).catch(function(){ renderAdminDemo(); });
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); closeSheet(); });
     return;
   }
   setTimeout(function(){
@@ -735,7 +749,16 @@ function openQuiz(t){
 function answerQuiz(btn, i, id){
   var t = TASKS.find(function(x){return x.id===id;});
   if (i !== 1) { btn.classList.add('wrong'); haptic('error'); toast('ভুল উত্তর — আবার চেষ্টা করুন'); return; }
-  btn.classList.add('right'); t.done = true; S.tasksDone++;
+  btn.classList.add('right');
+  if (LIVE) {  // লাইভে সার্ভারেই কয়েন যোগ হবে
+    apiCall("/api/tasks/complete", {task_id:id}).then(function(d){
+      if (!d.ok) { toast(d.error || "হয়নি"); closeSheet(); return; }
+      t.done = true; S.tasksDone++; renderTasks(); haptic('success'); closeSheet();
+      toast('সঠিক! +' + d.reward + ' Joy Coin যোগ হয়েছে'); syncFromServer();
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    return;
+  }
+  t.done = true; S.tasksDone++;
   setTimeout(function(){
     addPoints(t.reward, 'দৈনিক কুইজ — সঠিক উত্তর', 'i-star', '#f5a623');
     renderTasks(); haptic('success'); closeSheet();
@@ -847,6 +870,16 @@ function renderPromos(){
 }
 function promoAction(id, act){
   var p = promos.find(function(x){return x.id===id;}); if(!p) return;
+  if (LIVE) {  // লাইভে সার্ভারেই pause/resume/cancel হবে
+    var serverAct = act === 'cancel' ? 'cancel' : 'pause';  // pause টগল করে
+    apiCall("/api/campaigns/action", {campaign_id:id, action:serverAct}).then(function(d){
+      if (!d.ok) { toast(d.error || "হয়নি"); return; }
+      toast(act==='cancel' ? (fmt(d.refund||0) + ' Joy Coin ফেরত পেয়েছেন')
+            : act==='pause' ? 'প্রমোশন থামানো হয়েছে' : 'প্রমোশন আবার চালু হয়েছে');
+      haptic('success'); syncFromServer();
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    return;
+  }
   if (act==='pause') { p.status='paused'; toast('প্রমোশন থামানো হয়েছে'); }
   if (act==='resume') { p.status='active'; toast('প্রমোশন আবার চালু হয়েছে'); }
   if (act==='cancel') {
@@ -859,6 +892,7 @@ function promoAction(id, act){
 }
 /* live progress simulation */
 setInterval(function(){
+  if (typeof LIVE !== 'undefined' && LIVE) return;  // লাইভে আসল অগ্রগতি সার্ভার থেকে
   var changed = false;
   promos.forEach(function(p){
     if (p.status !== 'active') return;
@@ -881,6 +915,15 @@ function verifyChannel(){
   if (!/^@[\w]{4,}$/.test(v)) { toast('সঠিক ইউজারনেম দিন — যেমন @yourchannel'); haptic('error'); return; }
   if (S.verified.indexOf(v) > -1) { toast('এই চ্যানেল ইতিমধ্যে যাচাইকৃত'); return; }
   toast('বট অ্যাডমিন আছে কিনা যাচাই হচ্ছে…');
+  if (LIVE) {
+    apiCall("/api/verify-channel", {username:v}).then(function(d){
+      if (!d.ok) { toast(d.error || "যাচাই হয়নি"); haptic('error'); return; }
+      S.verified.push(v); $('verify-input').value = '';
+      renderVerified(); haptic('success');
+      toast(v + ' যাচাই সম্পন্ন হয়েছে ✅');
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    return;
+  }
   setTimeout(function(){
     S.verified.push(v); $('verify-input').value = '';
     renderVerified(); haptic('success');
@@ -916,7 +959,7 @@ function confirmPack(i){
           setTimeout(syncFromServer, 1500); }
         else if (status === "cancelled") toast("পেমেন্ট বাতিল হয়েছে");
       });
-    }).catch(function(){ renderAdminDemo(); });
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     return;
   }
   addPoints(p.pts, 'টপ-আপ — ' + fmt(p.pts) + ' Joy Coin', 'i-star', '#f5a623');
@@ -934,10 +977,11 @@ function renderTx(){
 
 /* ── friends / referral ── */
 function renderRefs(){
+  if (!refs.length) { $('ref-list').innerHTML = '<div class="empty">এখনো কোনো বন্ধু যোগ দেয়নি — লিংকটা শেয়ার করো</div>'; return; }
   $('ref-list').innerHTML = refs.map(function(r){
     return '<div class="row-card"><span class="ic" style="background:'+r.color+'">'+esc(r.name[0])+'</span>'
       + '<div class="grow"><b>'+esc(r.name)+'</b><p>'+esc(r.user)+' · '+r.when+' যোগ দিয়েছে</p></div>'
-      + '<div style="text-align:right"><span class="note">আপনি পেয়েছেন</span><div class="reward num">+'+r.earned+' Joy Coin</div></div></div>';
+      + '<div style="text-align:right"><span class="note">বন্ধুর মোট আয়</span><div class="reward num">'+fmt(r.earned)+' Joy Coin</div></div></div>';
   }).join('');
 }
 function copyRef(){
@@ -953,6 +997,7 @@ function shareRef(){
   window.open(url, '_blank');
 }
 function renderLeaders(){
+  if (!leaders.length) { $('leaderboard').innerHTML = '<div class="empty">এখনো কেউ নেই</div>'; return; }
   var medals = ['🥇','🥈','🥉',''];
   $('leaderboard').innerHTML = leaders.map(function(l,i){
     return '<div class="row-card"'+(l.me?' style="border-color:var(--blue)"':'')+'>'
@@ -977,21 +1022,14 @@ function renderMilestones(){
   }).join("");
 }
 function claimMilestone(need, bonus){
-  if (tg && tg.initData) {
+  if (LIVE) {
     apiCall("/api/milestones/claim", {}).then(function(d){
-      toast(d.bonus ? ("মাইলস্টোন বোনাস 🪙 " + d.bonus) : "এখনো হয়নি");
-      if (d.bonus) addBalance(d.bonus);
-    });
-    claimedMs[need] = 1; renderMilestones(); renderAchievements(); loadLiveStats(); syncFromServer();
-  try {
-    var saved = localStorage.getItem("joygram_lang");
-    var tgLang = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code;
-    CUR_LANG = saved || (tgLang && DICT[tgLang] ? tgLang : "bn");
-  } catch(e){}
-  if (CUR_LANG !== "bn") translatePage();
-  new MutationObserver(function(){ if (CUR_LANG !== "bn") translatePage(); })
-    .observe(document.body, {childList:true, subtree:true});
-  var ls=$('live-stats'); if(ls) $('v-home').appendChild(ls); return;
+      if (d.bonus) { claimedMs[need] = 1; haptic("success");
+        toast("মাইলস্টোন বোনাস 🪙 " + fmt(d.bonus) + " Joy Coin!"); }
+      else toast("এখনো হয়নি");
+      renderMilestones(); syncFromServer();
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    return;
   }
   claimedMs[need] = 1; addBalance(bonus); haptic("success");
   toast("মাইলস্টোন বোনাস 🪙 " + fmt(bonus)); renderMilestones();
@@ -1001,7 +1039,7 @@ function spin(){
   spunToday = true; haptic("medium");
   if (tg && tg.initData) {
     apiCall("/api/spin", {}).then(function(d){
-      if (d.ok) { addBalance(d.prize); toast("🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin!"); }
+      if (d.ok) { toast("🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin!"); syncFromServer(); }
       else toast(d.error || "হয়নি");
     });
     return;
@@ -1016,7 +1054,7 @@ function redeemPromo(){
   if (!code) { toast("আগে কোড লিখো"); return; }
   if (tg && tg.initData) {
     apiCall("/api/promo/redeem", {code:code}).then(function(d){
-      if (d.ok) { addBalance(d.coins); toast("প্রোমো কোডে 🪙 " + d.coins + " Joy Coin!"); }
+      if (d.ok) { toast("প্রোমো কোডে 🪙 " + d.coins + " Joy Coin!"); syncFromServer(); }
       else toast(d.error || "কোডটা ঠিক নয়");
     });
     return;
@@ -1028,10 +1066,8 @@ function redeemPromo(){
   else toast("কোডটা ঠিক নয়");
 }
 function addBalance(n){
-  if (typeof state !== "undefined" && state.balance != null) state.balance += n;
-  document.querySelectorAll(".bal-num").forEach(function(el){
-    el.textContent = fmt((parseInt(el.textContent.replace(/[^0-9]/g,""))||0) + n);
-  });
+  S.balance += n; if (n > 0) S.earned += n;
+  renderBalance();
 }
 
 /* ── levels, achievements, stats, language, support ── */
@@ -1054,7 +1090,7 @@ function loadLiveStats(){
         + " · আজকের টাস্ক " + fmt(d.tasks_today) + " · চালু প্রমোশন " + fmt(d.active_campaigns);
     }).catch(function(){});
   } else {
-    $("ls-text").textContent = "📊 মোট ইউজার ৪৮,২১০ · আজকের টাস্ক ৩,৪৫০ · চালু প্রমোশন ১২৭";
+    $("ls-text").textContent = "📊 ডেমো মোড — Telegram-এ বট থেকে খুললে আসল সংখ্যা দেখাবে";
   }
 }
 var LANG = "bn";
@@ -1098,95 +1134,390 @@ function myTgId(){ return (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && 
 function openAdmin(){
   if (myTgId() !== ADMIN_ID) { toast("⛔ এই প্যানেল শুধু মালিকের জন্য"); return; }
   if (tg && tg.initData) {           // লাইভ: সার্ভার যাচাই করবে অ্যাডমিন কিনা
+    openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হচ্ছে…</p>');
     apiCall("/api/admin").then(function(d){
-      if (!d.ok) { IS_ADMIN = false; toast("⛔ তুমি অ্যাডমিন নও"); return; }
-      IS_ADMIN = true; renderAdminLive(d.stats);
-    }).catch(function(){ renderAdminDemo(); });
+      if (!d.ok) { IS_ADMIN = false; toast("⛔ তুমি অ্যাডমিন নও"); closeSheet(); return; }
+      IS_ADMIN = true; SERVER_SETTINGS = d.settings;
+      applyServerSettings(d.settings);
+      renderAdminLive(d);
+    }).catch(function(){
+      openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>সার্ভারে পৌঁছানো যাচ্ছে না। '
+        + 'ইন্টারনেট দেখে আবার চেষ্টা করো।</p>'
+        + '<button class="btn btn-blue" onclick="openAdmin()">আবার চেষ্টা</button>'
+        + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
+    });
     return;
   }
   renderAdminDemo();                  // ব্রাউজারে খুললে ডেমো
 }
-function renderAdminLive(st){
-  var list = st.pending.length ? st.pending.map(function(c){
+var ADM = null;  // সর্বশেষ অ্যাডমিন ডেটা
+function admBtn(label, onclick, soft){
+  return '<button class="btn ' + (soft ? 'btn-soft' : '')
+    + '" style="min-height:36px;padding:5px 10px;font-size:13px" onclick="'
+    + onclick + '">' + label + '</button>';
+}
+function renderAdminLive(d){
+  ADM = d;
+  var st = d.stats;
+  var statusNames = {pending:"⏳ অপেক্ষমাণ", active:"▶️ চলমান", paused:"⏸ থামানো",
+                     done:"✅ সম্পন্ন", cancelled:"❌ বাতিল", rejected:"❌ প্রত্যাখ্যাত"};
+  var typeNames = {sub:"সাবস্ক্রাইবার", join:"গ্রুপ মেম্বার", view:"পোস্ট ভিউ",
+                   react:"রিঅ্যাকশন", bot:"বট স্টার্ট", quiz:"কুইজ"};
+  function campRow(c){
+    var btns = "";
+    if (c.status === "pending")
+      btns += admBtn("অনুমোদন", "adminDecide(" + c.id + ",1)", 1)
+            + admBtn("বাতিল", "adminDecide(" + c.id + ",0)");
+    if (c.status === "active")
+      btns += admBtn("থামাও", "adminCampaign(" + c.id + ",'pause')", 1);
+    if (c.status === "paused")
+      btns += admBtn("চালু করো", "adminCampaign(" + c.id + ",'resume')", 1);
+    if (["pending","active","paused"].indexOf(c.status) > -1)
+      btns += admBtn("বাতিল+ফেরত", "adminCampaign(" + c.id + ",'cancel')");
+    btns += admBtn("✏️ এডিট", "adminEditCampaign(" + c.id + ")", 1)
+          + admBtn("🗑 মুছো", "adminCampaign(" + c.id + ",'delete')");
+    return '<div class="row-card" style="box-shadow:none;margin-bottom:9px;align-items:flex-start">'
+      + '<div class="grow"><b>' + esc(c.link) + '</b>'
+      + '<p>' + (typeNames[c.type] || c.type) + ' · ' + (statusNames[c.status] || c.status)
+      + '<br>অগ্রগতি ' + c.done + '/' + c.qty + ' · প্রতি জনে পাবে 🪙 ' + (c.unit_reward || "-")
+      + ' · মোট দাম 🪙 ' + fmt(c.price)
+      + '<br>মালিক: ' + esc(c.owner_name || "") + ' (ID ' + c.owner + ')</p>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + btns + '</div></div></div>';
+  }
+  function taskRowAdm(t){
+    return '<div class="row-card" style="box-shadow:none;margin-bottom:9px;align-items:flex-start">'
+      + '<div class="grow"><b>' + esc(t.title) + '</b>'
+      + '<p>' + (typeNames[t.type] || t.type) + ' · 🪙 ' + t.reward
+      + ' · ' + (t.active ? "▶️ চালু" : "⏸ বন্ধ")
+      + ' · সম্পন্ন করেছে ' + t.completions + ' জন'
+      + (t.campaign_id ? ' · ক্যাম্পেইন #' + t.campaign_id : ' · নিজের টাস্ক')
+      + (t.link ? '<br>' + esc(t.link) : '') + '</p>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
+      + admBtn(t.active ? "বন্ধ করো" : "চালু করো", "adminTask(" + t.id + ",'toggle')", 1)
+      + admBtn("✏️ এডিট", "adminEditTask(" + t.id + ")", 1)
+      + admBtn("🗑 মুছো", "adminTask(" + t.id + ",'delete')")
+      + '</div></div></div>';
+  }
+  function userRow(u){
+    return '<div class="row-card" style="box-shadow:none;margin-bottom:9px;align-items:flex-start">'
+      + '<div class="grow"><b>' + esc(u.name || "—") + '</b>'
+      + '<p>ID ' + u.id + (u.username ? ' · @' + esc(u.username) : '')
+      + '<br>ব্যালান্স 🪙 ' + fmt(u.balance) + ' · মোট আয় 🪙 ' + fmt(u.earned)
+      + (u.banned ? ' · ⛔ ব্যান' : '')
+      + (u.created ? '<br>যোগ দিয়েছে: ' + new Date(u.created*1000).toLocaleString("bn-BD") : '')
+      + '</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
+      + admBtn("+১০০", "adminAdjust(" + u.id + ",100)", 1)
+      + admBtn("−১০০", "adminAdjust(" + u.id + ",-100)", 1)
+      + admBtn("পরিমাণ দাও", "adminAdjustPrompt(" + u.id + ")", 1)
+      + admBtn("ট্রান্সফার", "adminTransfer(" + u.id + ")", 1)
+      + admBtn(u.banned ? "আনব্যান" : "ব্যান", "adminBan(" + u.id + "," + (u.banned?0:1) + ")")
+      + '</div></div></div>';
+  }
+  var byStatus = Object.keys(st.campaigns_by_status || {}).map(function(k){
+    return (statusNames[k] || k) + " " + st.campaigns_by_status[k];
+  }).join(" · ");
+  var payments = (d.payments || []).length ? d.payments.map(function(pay){
       return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
-        + esc(c.link) + '</b><p>' + c.type + ' × ' + c.qty + ' · 🪙 ' + c.price + '</p></div>'
-        + '<button class="btn btn-soft" style="min-height:38px;padding:6px 13px" onclick="adminDecide(' + c.id + ',1)">অনুমোদন</button>'
-        + '<button class="btn" style="min-height:38px;padding:6px 13px;color:var(--red)" onclick="adminDecide(' + c.id + ',0)">বাতিল</button></div>';
-    }).join("") : '<p class="note">অনুমোদনের অপেক্ষায় কোনো ক্যাম্পেইন নেই।</p>';
-  openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>তুমি অ্যাডমিন হিসেবে যাচাই হয়েছো।</p>'
+        + esc(pay.user_name || ("ID " + pay.user_id)) + '</b><p>⭐ ' + pay.stars
+        + ' Stars → 🪙 ' + fmt(pay.coins) + ' · '
+        + new Date(pay.at*1000).toLocaleString("bn-BD") + '</p></div></div>';
+    }).join("") : '<p class="note">এখনো কোনো Stars পেমেন্ট হয়নি।</p>';
+  var promosHtml = (d.promos || []).length ? d.promos.map(function(pr){
+      return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
+        + esc(pr.code) + '</b><p>🪙 ' + pr.coins + ' · ব্যবহৃত ' + pr.used + '/' + pr.max_uses
+        + ' · ' + (pr.active ? "▶️ চালু" : "⏸ বন্ধ") + '</p>'
+        + '<div style="display:flex;gap:6px;margin-top:6px">'
+        + admBtn(pr.active ? "বন্ধ করো" : "চালু করো", "adminPromo('" + esc(pr.code) + "','toggle')", 1)
+        + admBtn("🗑 মুছো", "adminPromo('" + esc(pr.code) + "','delete')")
+        + '</div></div></div>';
+    }).join("") : '<p class="note">কোনো প্রোমো কোড নেই।</p>';
+
+  openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>তুমি অ্যাডমিন হিসেবে যাচাই হয়েছো। '
+    + 'সব সংখ্যা সার্ভার থেকে সরাসরি আসে।</p>'
+    + '<button class="btn btn-blue" onclick="openAdmin()">🔄 রিফ্রেশ</button>'
     + '<div class="stats" style="margin:14px 0">'
-    + '<div class="stat"><b class="num">' + st.users + '</b><span>ব্যবহারকারী</span></div>'
-    + '<div class="stat"><b class="num">' + st.coins + '</b><span>মোট Joy Coin</span></div>'
-    + '<div class="stat"><b class="num">⭐ ' + st.stars + '</b><span>Stars আয়</span></div></div>'
-    + '<div id="adm-list">' + list + '</div>'
+    + '<div class="stat"><b class="num">' + fmt(st.users) + '</b><span>ব্যবহারকারী</span></div>'
+    + '<div class="stat"><b class="num">' + fmt(st.coins) + '</b><span>মোট Joy Coin</span></div>'
+    + '<div class="stat"><b class="num">⭐ ' + fmt(st.stars) + '</b><span>Stars আয়</span></div></div>'
+    + '<p class="note">ক্যাম্পেইন: ' + (byStatus || "নেই")
+    + '<br>টাস্ক: চালু ' + st.tasks_active + ' / মোট ' + st.tasks
+    + ' · টাস্ক সম্পন্ন: আজ ' + st.completions_today + ' / মোট ' + st.completions
+    + '<br>📺 বিজ্ঞাপন দেখেছে আজ: ' + (st.ad_today || 0) + ' বার · কয়েন গেছে 🪙 ' + (st.ad_coins_today || 0) + '</p>'
+
+    + '<h3 style="margin-top:18px">📣 সব ক্যাম্পেইন (' + d.campaigns.length + ')</h3>'
+    + (d.campaigns.length ? d.campaigns.map(campRow).join("")
+       : '<p class="note">এখনো কোনো ক্যাম্পেইন নেই। কেউ প্রমোশন কিনলে এখানে দেখাবে।</p>')
+
+    + '<h3 style="margin-top:18px">✅ সব টাস্ক (' + d.tasks.length + ')</h3>'
+    + '<p class="note">তোমার চ্যানেলের টাস্কসহ সব টাস্ক এখানে — এডিট/বন্ধ/মুছতে পারো।</p>'
+    + d.tasks.map(taskRowAdm).join("")
+    + '<label class="f">নতুন টাস্ক যোগ করো (নিজের চ্যানেলের জন্য ফ্রি)</label>'
+    + '<input class="inp" id="new-task-title" placeholder="টাস্কের নাম, যেমন: আমার চ্যানেলে যোগ দাও">'
+    + '<input class="inp" id="new-task-link" placeholder="লিংক https://t.me/yourchannel" style="margin-top:8px">'
+    + '<div style="display:flex;gap:8px;margin-top:8px">'
+    + '<select class="inp" id="new-task-type" style="flex:1">'
+    + '<option value="sub">সাবস্ক্রাইবার</option><option value="join">গ্রুপ মেম্বার</option>'
+    + '<option value="view">পোস্ট ভিউ</option><option value="react">রিঅ্যাকশন</option>'
+    + '<option value="bot">বট স্টার্ট</option></select>'
+    + '<input class="inp num" id="new-task-reward" type="number" value="10" style="flex:1" placeholder="কয়েন"></div>'
+    + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminCreateTask()">টাস্ক যোগ করো</button>'
+
+    + '<h3 style="margin-top:18px">👥 সাম্প্রতিক ইউজার</h3>'
+    + '<div id="adm-users">' + d.users.map(userRow).join("") + '</div>'
     + '<label class="f">ইউজার খোঁজো (নাম / username / ID)</label>'
     + '<input class="inp" id="adm-q" placeholder="খুঁজতে লিখো…">'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminSearch()">খোঁজো</button>'
-    + '<div id="adm-users" style="margin-top:10px"></div>'
+
+    + '<h3 style="margin-top:18px">⭐ Stars পেমেন্ট</h3>'
+    + '<p class="note">Stars তোমার বটের Telegram ব্যালান্সে জমা হয় (BotFather থেকে দেখা/তোলা যায়)।</p>'
+    + payments
+
+    + '<h3 style="margin-top:18px">🎟 প্রোমো কোড</h3>' + promosHtml
+    + '<input class="inp" id="new-promo-code" placeholder="নতুন কোড, যেমন JOY100">'
+    + '<div style="display:flex;gap:8px;margin-top:8px">'
+    + '<input class="inp num" id="new-promo-coins" type="number" value="50" style="flex:1" placeholder="কয়েন">'
+    + '<input class="inp num" id="new-promo-uses" type="number" value="1000" style="flex:1" placeholder="কতজন"></div>'
+    + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminCreatePromo()">প্রোমো কোড বানাও</button>'
+
     + '<label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
     + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
     + '<button class="btn btn-blue" style="margin-top:12px" onclick="broadcast()">বট দিয়ে পাঠান</button>'
     + settingsForm()
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
+  window._admUserRow = userRow;
 }
 function adminDecide(id, approve){
   apiCall(approve ? "/api/admin/approve" : "/api/admin/reject", {campaign_id:id})
     .then(function(d){ toast(d.ok ? (approve ? "অনুমোদিত হয়েছে ✅" : "বাতিল, Joy Coin ফেরত গেছে") : (d.error || "হয়নি")); openAdmin(); });
 }
+function adminCampaign(id, action){
+  if ((action === "cancel" || action === "delete")
+      && !confirm(action === "delete" ? "ক্যাম্পেইন মুছে ফেলবে? বাকি কয়েন মালিক ফেরত পাবে।"
+                                      : "বাতিল করে বাকি কয়েন মালিককে ফেরত দেবে?")) return;
+  apiCall("/api/admin/campaign", {campaign_id:id, action:action})
+    .then(function(d){ toast(d.ok ? "হয়ে গেছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminEditCampaign(id){
+  var c = (ADM.campaigns || []).find(function(x){ return x.id === id; }); if (!c) return;
+  var link = prompt("নতুন লিংক:", c.link); if (link === null) return;
+  var qty = parseInt(prompt("মোট পরিমাণ (এখন " + c.qty + ", সম্পন্ন " + c.done + "):", c.qty));
+  if (!qty) return;
+  var reward = parseInt(prompt("প্রতি জনে ইউজার পাবে (কয়েন):", c.unit_reward || 10));
+  if (!reward) return;
+  apiCall("/api/admin/campaign", {campaign_id:id, action:"edit",
+    link:link.trim(), qty:qty, reward:reward})
+    .then(function(d){ toast(d.ok ? "এডিট হয়েছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminTask(id, action){
+  if (action === "delete" && !confirm("টাস্কটা মুছে ফেলবে?")) return;
+  apiCall("/api/admin/task", {task_id:id, action:action})
+    .then(function(d){ toast(d.ok ? "হয়ে গেছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminEditTask(id){
+  var t = (ADM.tasks || []).find(function(x){ return x.id === id; }); if (!t) return;
+  var title = prompt("টাস্কের নাম:", t.title); if (title === null) return;
+  var link = prompt("লিংক:", t.link || ""); if (link === null) return;
+  var reward = parseInt(prompt("রিওয়ার্ড (কয়েন):", t.reward));
+  if (isNaN(reward)) return;
+  apiCall("/api/admin/task", {task_id:id, action:"edit",
+    title:title.trim(), link:link.trim(), reward:reward})
+    .then(function(d){ toast(d.ok ? "এডিট হয়েছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminCreateTask(){
+  apiCall("/api/admin/task", {action:"create",
+    title:$("new-task-title").value.trim(), link:$("new-task-link").value.trim(),
+    type:$("new-task-type").value, reward:parseInt($("new-task-reward").value) || 0})
+    .then(function(d){ toast(d.ok ? "টাস্ক যোগ হয়েছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminPromo(code, action){
+  if (action === "delete" && !confirm("প্রোমো কোড মুছে ফেলবে?")) return;
+  apiCall("/api/admin/promo", {code:code, action:action})
+    .then(function(d){ toast(d.ok ? "হয়ে গেছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminCreatePromo(){
+  apiCall("/api/admin/promo", {code:$("new-promo-code").value.trim(),
+    coins:parseInt($("new-promo-coins").value) || 0,
+    max_uses:parseInt($("new-promo-uses").value) || 1000})
+    .then(function(d){ toast(d.ok ? "প্রোমো কোড তৈরি ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
 function adminSearch(){
   apiCall("/api/admin/users?q=" + encodeURIComponent($("adm-q").value.trim()))
     .then(function(d){
-      $("adm-users").innerHTML = (d.users && d.users.length) ? d.users.map(function(u){
-        return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
-          + esc(u.name || "—") + '</b><p>ID ' + u.id + ' · 🪙 ' + u.balance + (u.banned ? ' · ⛔ ব্যান' : '') + '</p></div>'
-          + '<button class="btn btn-soft" style="min-height:38px;padding:6px 11px" onclick="adminAdjust(' + u.id + ',100)">+১০০</button>'
-           + '<button class="btn btn-soft" style="min-height:38px;padding:6px 11px" onclick="adminAdjust(' + u.id + ',-100)">−১০০</button>'
-          + '<button class="btn btn-blue" style="min-height:38px;padding:6px 11px" onclick="adminTransfer(' + u.id + ')">ট্রান্সফার</button>'
-          + '<button class="btn" style="min-height:38px;padding:6px 11px;color:var(--red)" onclick="adminBan(' + u.id + ',' + (u.banned?0:1) + ')">'
-          + (u.banned ? "আনব্যান" : "ব্যান") + '</button></div>';
-      }).join("") : '<p class="note">কাউকে পাওয়া যায়নি।</p>';
+      $("adm-users").innerHTML = (d.users && d.users.length)
+        ? d.users.map(window._admUserRow).join("")
+        : '<p class="note">কাউকে পাওয়া যায়নি।</p>';
     });
 }
 function adminAdjust(id, amount){
   apiCall("/api/admin/adjust", {user_id:id, amount:amount})
-    .then(function(d){ toast(d.ok ? "হয়ে গেছে ✅" : (d.error || "হয়নি")); adminSearch(); });
+    .then(function(d){ toast(d.ok ? "হয়ে গেছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+function adminAdjustPrompt(id){
+  var amt = parseInt(prompt("কত কয়েন যোগ (+) বা কাটবে (−)? যেমন 50 বা -50", "50"));
+  if (!amt) return;
+  adminAdjust(id, amt);
 }
 function adminTransfer(id){
   var amt = parseInt(prompt("কত Joy Coin পাঠাবে? (তোমার অ্যাডমিন ব্যালান্স থেকে যাবে)", "100"));
   if (!amt || amt <= 0) return;
   apiCall("/api/admin/transfer", {user_id:id, amount:amt})
-    .then(function(d){ toast(d.ok ? "ট্রান্সফার হয়েছে ✅" : (d.error || "হয়নি")); adminSearch(); });
+    .then(function(d){ toast(d.ok ? "ট্রান্সফার হয়েছে ✅" : (d.error || "হয়নি")); openAdmin(); });
 }
 function adminBan(id, banned){
   apiCall("/api/admin/ban", {user_id:id, banned:!!banned})
-    .then(function(d){ toast(d.ok ? (banned ? "ব্যান করা হয়েছে" : "আনব্যান করা হয়েছে") : (d.error || "হয়নি")); adminSearch(); });
+    .then(function(d){ toast(d.ok ? (banned ? "ব্যান করা হয়েছে" : "আনব্যান করা হয়েছে") : (d.error || "হয়নি")); openAdmin(); });
 }
-/* ── অ্যাডমিন সেটিংস: ইউজার প্যানেলের সব নিয়ন্ত্রণ ── */
-var SETTINGS = {daily:20, spinMax:20, refBonus:50, subReward:10, viewReward:2, reactReward:3, botReward:30, fee:1, announce:""};
-try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem("joygram_settings") || "{}")); } catch(e){}
+/* ── অ্যাডমিন সেটিংস: সার্ভারে থাকে, সব ইউজারের জন্য প্রযোজ্য ── */
+var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
+  refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
+  adRewardBlock:"", adInterBlock:"", adCoins:10, adLimit:20,
+  adCooldown:60, adIntervalMin:2,
+  rewards:{sub:10,join:10,view:2,react:3,bot:30},
+  margins:{sub:2,join:2,view:1,react:2,bot:6}};
+var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
+function applyServerSettings(st){
+  if (!st) return;
+  SETTINGS.daily = st.daily_bonus; SETTINGS.dailyStreak = st.daily_streak_bonus;
+  SETTINGS.spinMin = st.spin_min; SETTINGS.spinMax = st.spin_max;
+  SETTINGS.refBonus = st.ref_join_bonus; SETTINGS.refFirstTask = st.ref_first_task_bonus;
+  SETTINGS.commissionPct = st.commission_pct; SETTINGS.holdDays = st.hold_days;
+  SETTINGS.announce = st.announcement || "";
+  SETTINGS.adRewardBlock = st.adsgram_reward_block_id || "";
+  SETTINGS.adInterBlock = st.adsgram_interstitial_block_id || "";
+  if (st.ad_reward_coins != null) SETTINGS.adCoins = st.ad_reward_coins;
+  if (st.ad_daily_limit != null) SETTINGS.adLimit = st.ad_daily_limit;
+  if (st.ad_cooldown_sec != null) SETTINGS.adCooldown = st.ad_cooldown_sec;
+  if (st.interstitial_interval_min != null) SETTINGS.adIntervalMin = st.interstitial_interval_min;
+  if (st.rewards) SETTINGS.rewards = st.rewards;
+  if (st.margins) SETTINGS.margins = st.margins;
+  if (st.milestones) MILESTONES = st.milestones.map(function(m){ return [m[0], m[1]]; });
+  if (st.stars_packs) PACKS = st.stars_packs.map(function(pk){
+    return {stars:pk[0], pts:pk[1], tag:""}; });
+  applySettings();
+}
 function applySettings(){
-  var map = {sub:SETTINGS.subReward, group:SETTINGS.subReward, view:SETTINGS.viewReward, react:SETTINGS.reactReward, bot:SETTINGS.botReward};
-  PROMO_TYPES.forEach(function(t){ if (map[t.id]) { t.reward = map[t.id]; t.price = t.reward + t.margin; } });
+  var map = {sub:'sub', group:'join', view:'view', react:'react', bot:'bot'};
+  PROMO_TYPES.forEach(function(t){
+    var k = map[t.id];
+    if (SETTINGS.rewards[k] != null) t.reward = SETTINGS.rewards[k];
+    if (SETTINGS.margins[k] != null) t.margin = SETTINGS.margins[k];
+    t.price = t.reward + t.margin;
+  });
   var b = document.getElementById("announce-banner");
-  if (b) { b.style.display = SETTINGS.announce ? "" : "none"; b.textContent = SETTINGS.announce ? "📢 " + SETTINGS.announce : ""; }
+  if (b) { b.style.display = SETTINGS.announce ? "" : "none";
+           b.textContent = SETTINGS.announce ? "📢 " + SETTINGS.announce : ""; }
+  var rc = $("ref-commission"); if (rc) rc.textContent = SETTINGS.commissionPct + "%";
+  var rj = $("ref-join-bonus"); if (rj) rj.textContent = "+" + SETTINGS.refBonus + " Joy Coin";
+  var sn = $("spin-note");
+  if (sn) sn.textContent = "প্রতিদিন একবার ফ্রি স্পিন — " + SETTINGS.spinMin + " থেকে "
+    + SETTINGS.spinMax + " Joy Coin পর্যন্ত জিততে পারো!";
+  renderPromoTypes(); calcPromo(); renderPacks(); renderStreak(); renderMilestones();
+  renderAdCard(); initAdsgram();
 }
 function saveSettings(){
-  ["daily","spinMax","refBonus","subReward","viewReward","reactReward","botReward","fee"].forEach(function(k){
-    var el = document.getElementById("set-" + k); if (el) SETTINGS[k] = Math.max(0, parseInt(el.value) || 0);
+  if (!SERVER_SETTINGS) { toast("আগে অ্যাডমিন প্যানেল রিফ্রেশ করো"); return; }
+  var st = JSON.parse(JSON.stringify(SERVER_SETTINGS));
+  var fields = {daily_bonus:"set-daily", daily_streak_bonus:"set-dailyStreak",
+    spin_min:"set-spinMin", spin_max:"set-spinMax", ref_join_bonus:"set-refBonus",
+    ref_first_task_bonus:"set-refFirstTask", commission_pct:"set-commissionPct",
+    commission_days:"set-commissionDays", daily_fee:"set-fee", hold_days:"set-holdDays",
+    qty_min:"set-qtyMin", qty_max:"set-qtyMax", promo_min_coins:"set-promoMin",
+    promo_max_coins:"set-promoMax", promo_max_uses:"set-promoUses",
+    ad_reward_coins:"set-adCoins", ad_daily_limit:"set-adLimit",
+    ad_cooldown_sec:"set-adCooldown",
+    interstitial_interval_min:"set-adInterval"};
+  Object.keys(fields).forEach(function(k){
+    var el = document.getElementById(fields[k]);
+    if (el) st[k] = Math.max(0, parseInt(el.value) || 0);
   });
-  var a = document.getElementById("set-announce"); if (a) SETTINGS.announce = a.value.trim();
-  try { localStorage.setItem("joygram_settings", JSON.stringify(SETTINGS)); } catch(e){}
-  applySettings(); toast("সেটিংস সেভ হয়েছে ✅");
+  ["sub","join","view","react","bot"].forEach(function(t){
+    var r = document.getElementById("set-reward-" + t);
+    var m = document.getElementById("set-margin-" + t);
+    if (r) st.rewards[t] = Math.max(0, parseInt(r.value) || 0);
+    if (m) st.margins[t] = Math.max(0, parseInt(m.value) || 0);
+  });
+  function parsePairs(id){
+    var el = document.getElementById(id); if (!el) return null;
+    var out = [];
+    el.value.split("\n").forEach(function(line){
+      var parts = line.split(/[=,:\s]+/).filter(Boolean);
+      if (parts.length >= 2) out.push([parseInt(parts[0])||0, parseInt(parts[1])||0]);
+    });
+    return out.length ? out : null;
+  }
+  var ms = parsePairs("set-milestones"); if (ms) st.milestones = ms;
+  var pk = parsePairs("set-packs"); if (pk) st.stars_packs = pk;
+  var wp = document.getElementById("set-weekly");
+  if (wp) st.weekly_prizes = wp.value.split(/[,\s]+/).filter(Boolean)
+    .map(function(x){ return parseInt(x) || 0; });
+  var a = document.getElementById("set-announce");
+  if (a) st.announcement = a.value.trim();
+  var arb = document.getElementById("set-adRewardBlock");
+  if (arb) st.adsgram_reward_block_id = arb.value.trim();
+  var aib = document.getElementById("set-adInterBlock");
+  if (aib) st.adsgram_interstitial_block_id = aib.value.trim();
+  apiCall("/api/admin/settings", st).then(function(d){
+    if (!d.ok) { toast(d.error || "সেভ হয়নি"); return; }
+    SERVER_SETTINGS = d.settings; applyServerSettings(d.settings);
+    haptic("success"); toast("সেটিংস সার্ভারে সেভ হয়েছে ✅ সবার জন্য প্রযোজ্য");
+  }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
 }
 function settingsForm(){
-  function row(k, label){ return '<label class="f">' + label + '</label><input class="inp num" id="set-' + k + '" type="number" value="' + SETTINGS[k] + '">'; }
-  return '<h3 style="margin-top:18px">⚙️ অ্যাপের সেটিংস</h3>'
-    + row("daily","দৈনিক বোনাস (Joy Coin)") + row("spinMax","স্পিনে সর্বোচ্চ কয়েন")
-    + row("refBonus","রেফারেল বোনাস (নতুন ইউজার পাবে)") + row("fee","দৈনিক ফি (সবার থেকে কাটবে)")
-    + row("subReward","সাবস্ক্রাইবার টাস্কে ইউজার পাবে") + row("viewReward","পোস্ট ভিউতে ইউজার পাবে")
-    + row("reactReward","রিঅ্যাকশনে ইউজার পাবে") + row("botReward","বট স্টার্টে ইউজার পাবে")
-    + '<label class="f">হোমে ঘোষণা (খালি রাখলে দেখাবে না)</label><input class="inp" id="set-announce" value="' + esc(SETTINGS.announce) + '" placeholder="ঘোষণা লিখুন…">'
-    + '<button class="btn btn-blue" style="margin-top:12px" onclick="saveSettings()">সেটিংস সেভ করুন</button>';
+  var st = SERVER_SETTINGS;
+  if (!st) return '<p class="note">সেটিংস লোড হয়নি — রিফ্রেশ করো।</p>';
+  function row(id, label, val){
+    return '<label class="f">' + label + '</label>'
+      + '<input class="inp num" id="' + id + '" type="number" value="' + val + '">';
+  }
+  var typeNames = {sub:"সাবস্ক্রাইবার", join:"গ্রুপ মেম্বার", view:"পোস্ট ভিউ",
+                   react:"রিঅ্যাকশন", bot:"বট স্টার্ট"};
+  var html = '<h3 style="margin-top:18px">⚙️ অ্যাপের সেটিংস (সার্ভার)</h3>'
+    + '<p class="note">এখানে বদলালে সব ইউজারের জন্য সঙ্গে সঙ্গে প্রযোজ্য হবে।</p>'
+    + row("set-daily","দৈনিক বোনাস (Joy Coin)", st.daily_bonus)
+    + row("set-dailyStreak","৭ দিনের স্ট্রিক বোনাস", st.daily_streak_bonus)
+    + row("set-spinMin","স্পিনে সর্বনিম্ন কয়েন", st.spin_min)
+    + row("set-spinMax","স্পিনে সর্বোচ্চ কয়েন", st.spin_max)
+    + row("set-refBonus","রেফারেলে নতুন ইউজার পাবে (জয়েন বোনাস)", st.ref_join_bonus)
+    + row("set-refFirstTask","বন্ধুর প্রথম টাস্কে রেফারার পাবে", st.ref_first_task_bonus)
+    + row("set-commissionPct","রেফারেল কমিশন (%)", st.commission_pct)
+    + row("set-commissionDays","কমিশন কত দিন চলবে (শুধু তুমি জানবে, ইউজার দেখবে না)", st.commission_days)
+    + row("set-fee","দৈনিক ফি (সবার ব্যালান্স থেকে তোমার অ্যাকাউন্টে)", st.daily_fee)
+    + row("set-holdDays","চ্যানেল/গ্রুপে কমপক্ষে থাকার দিন", st.hold_days)
+    + row("set-qtyMin","প্রমোশনের সর্বনিম্ন পরিমাণ", st.qty_min)
+    + row("set-qtyMax","প্রমোশনের সর্বোচ্চ পরিমাণ", st.qty_max)
+    + row("set-promoMin","প্রোমো কোডে সর্বনিম্ন কয়েন", st.promo_min_coins)
+    + row("set-promoMax","প্রোমো কোডে সর্বোচ্চ কয়েন", st.promo_max_coins)
+    + row("set-promoUses","প্রোমো কোড সর্বোচ্চ কতজন নিতে পারবে", st.promo_max_uses);
+  ["sub","join","view","react","bot"].forEach(function(t){
+    html += row("set-reward-" + t, typeNames[t] + " — ইউজার কমপক্ষে পাবে", st.rewards[t])
+          + row("set-margin-" + t, typeNames[t] + " — তোমার (কোম্পানির) ভাগ", st.margins[t]);
+  });
+  html += '<h3 style="margin-top:18px">📺 Adsgram বিজ্ঞাপন</h3>'
+    + '<p class="note">Adsgram অ্যাকাউন্ট থেকে block ID বসালেই বিজ্ঞাপন চালু হবে। '
+    + 'খালি রাখলে পুরোপুরি বন্ধ থাকবে, ইউজার কিছুই দেখবে না।</p>'
+    + '<label class="f">Rewarded block ID (ক্লিক করে দেখে কয়েন)</label>'
+    + '<input class="inp" id="set-adRewardBlock" value="' + esc(st.adsgram_reward_block_id || "")
+    + '" placeholder="যেমন int-1234">'
+    + '<label class="f">Interstitial block ID (অটো বিজ্ঞাপন)</label>'
+    + '<input class="inp" id="set-adInterBlock" value="' + esc(st.adsgram_interstitial_block_id || "")
+    + '" placeholder="যেমন int-5678">'
+    + row("set-adCoins","একটা বিজ্ঞাপন দেখলে ইউজার পাবে (Joy Coin)", st.ad_reward_coins)
+    + row("set-adLimit","দিনে সর্বোচ্চ কয়টা বিজ্ঞাপন দেখতে পারবে", st.ad_daily_limit)
+    + row("set-adCooldown","দুই বিজ্ঞাপনের মাঝে অপেক্ষা (সেকেন্ড)", st.ad_cooldown_sec)
+    + row("set-adInterval","অটো বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (শুধু স্ক্রিন বদলালে)", st.interstitial_interval_min);
+  html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
+    + '<textarea class="inp num" id="set-milestones" rows="4">'
+    + st.milestones.map(function(m){ return m[0] + "=" + m[1]; }).join("\n") + '</textarea>'
+    + '<label class="f">Stars প্যাকেজ (প্রতি লাইনে: Stars=কয়েন)</label>'
+    + '<textarea class="inp num" id="set-packs" rows="4">'
+    + st.stars_packs.map(function(pk){ return pk[0] + "=" + pk[1]; }).join("\n") + '</textarea>'
+    + '<label class="f">সাপ্তাহিক লিডারবোর্ড পুরস্কার (কমা দিয়ে, ১ম থেকে)</label>'
+    + '<input class="inp num" id="set-weekly" value="' + st.weekly_prizes.join(",") + '">'
+    + '<label class="f">হোমে ঘোষণা (খালি রাখলে দেখাবে না)</label>'
+    + '<input class="inp" id="set-announce" value="' + esc(st.announcement || "")
+    + '" placeholder="ঘোষণা লিখুন…">'
+    + '<button class="btn btn-blue" style="margin-top:12px" onclick="saveSettings()">সেটিংস সার্ভারে সেভ করুন</button>';
+  return html;
 }
 
 function renderAdminDemo(){
@@ -1214,9 +1545,111 @@ function broadcast(){
   if (!m) { toast("আগে বার্তা লিখুন"); return; }
   if (tg && tg.initData) {
     apiCall("/api/admin/broadcast", {text:m}).then(function(d){
-      toast(d.ok ? ("ঘোষণা গেছে " + d.sent + "/" + d.total + " জনকে 📣") : (d.error || "হয়নি"));
+      toast(d.ok ? ("ঘোষণা গেছে " + d.sent + "/" + d.total + " জনকে 📣" + (d.truncated ? " (একবারে সর্বোচ্চ ৫০০)" : "")) : (d.error || "হয়নি"));
     });
   } else { closeSheet(); haptic("success"); toast("ঘোষণা পাঠানো হয়েছে: “" + m.slice(0,40) + "”"); }
+}
+
+
+/* ── Adsgram বিজ্ঞাপন (rewarded + interstitial) ──
+   block ID অ্যাডমিন সেটিংসে না বসালে পুরোপুরি বন্ধ/অদৃশ্য।
+   rewarded: ইউজার নিজে চাপ দিয়ে দেখে কয়েন পায়।
+   interstitial: অটো, শুধু স্ক্রিন বদলালে, নির্দিষ্ট মিনিটে সর্বোচ্চ একবার,
+   টাস্ক যাচাইয়ের শিট খোলা থাকলে কখনো নয়। */
+var AD_REMAINING = null;      // আজ আর কয়টা rewarded বাকি (সার্ভার থেকে)
+var _adRewardCtl = null, _adInterCtl = null;
+var _adRewardBlock = "", _adInterBlock = "", _adSdkLoading = false, _adBusy = false;
+var _adLastMem = 0;  // sessionStorage না চললেও interval মানা হবে
+function adsEnabled(){ return !!(LIVE && (SETTINGS.adRewardBlock || SETTINGS.adInterBlock)); }
+function renderAdCard(){
+  var card = document.getElementById("ad-card"); if (!card) return;
+  var show = !!(LIVE && SETTINGS.adRewardBlock && SETTINGS.adCoins > 0 && SETTINGS.adLimit > 0);
+  card.style.display = show ? "" : "none";
+  if (!show) return;
+  var t = $("ad-title"), sub = $("ad-sub"), btn = $("ad-btn");
+  if (t) t.textContent = trText("📺 বিজ্ঞাপন দেখে") + " " + SETTINGS.adCoins + " " + trText("কয়েন নাও");
+  if (sub) sub.textContent = (AD_REMAINING != null)
+    ? trText("আজ আর") + " " + AD_REMAINING + " " + trText("বার দেখতে পারবে")
+    : trText("ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে");
+  if (btn) {
+    btn.disabled = _adBusy || AD_REMAINING === 0;
+    btn.textContent = AD_REMAINING === 0 ? trText("আজ শেষ") : trText("দেখো");
+  }
+}
+function initAdsgram(){
+  if (!adsEnabled()) return;
+  if (window.Adsgram) { _adsgramReady(); return; }
+  if (_adSdkLoading) return;
+  _adSdkLoading = true;
+  var sc = document.createElement("script");
+  sc.src = "https://sad.adsgram.ai/js/sad.min.js";
+  sc.onload = function(){ _adSdkLoading = false; _adsgramReady(); };
+  sc.onerror = function(){ _adSdkLoading = false; };  // SDK না এলে চুপচাপ বন্ধ
+  document.head.appendChild(sc);
+}
+function _adsgramReady(){
+  if (!window.Adsgram) return;
+  try {
+    if (SETTINGS.adRewardBlock && SETTINGS.adRewardBlock !== _adRewardBlock) {
+      _adRewardCtl = window.Adsgram.init({blockId: SETTINGS.adRewardBlock});
+      _adRewardBlock = SETTINGS.adRewardBlock;
+    }
+    if (SETTINGS.adInterBlock && SETTINGS.adInterBlock !== _adInterBlock) {
+      _adInterCtl = window.Adsgram.init({blockId: SETTINGS.adInterBlock});
+      _adInterBlock = SETTINGS.adInterBlock;
+      // সেশনের শুরু থেকে হিসাব: প্রথম অটো বিজ্ঞাপনও interval পরেই আসবে
+      try {
+        if (!sessionStorage.getItem("joygram_ad_last"))
+          sessionStorage.setItem("joygram_ad_last", String(Date.now()));
+      } catch(e){}
+      if (!_adLastMem) _adLastMem = Date.now();
+    }
+  } catch(e){}
+}
+function watchRewardAd(){
+  if (_adBusy || !LIVE || !SETTINGS.adRewardBlock) return;
+  if (AD_REMAINING === 0) { toast(trText("আজকের বিজ্ঞাপনের সীমা শেষ, কাল আবার এসো")); return; }
+  if (!_adRewardCtl) { initAdsgram(); toast(trText("বিজ্ঞাপন তৈরি হচ্ছে, একটু পরে আবার চেষ্টা করো")); return; }
+  _adBusy = true; renderAdCard();
+  _adRewardCtl.show().then(function(result){
+    _adBusy = false;
+    if (result && result.done) {
+      apiCall("/api/ad/reward", {}).then(function(d){
+        if (d.ok) {
+          if (d.remaining != null) AD_REMAINING = d.remaining;
+          haptic("success");
+          toast("📺 +" + d.reward + " Joy Coin " + trText("যোগ হয়েছে"));
+          syncFromServer();
+        } else {
+          if (d.remaining != null) AD_REMAINING = d.remaining;
+          toast(d.error || trText("হয়নি"));
+        }
+        renderAdCard();
+      }).catch(function(){ toast(trText("সার্ভারে পৌঁছানো যাচ্ছে না")); renderAdCard(); });
+    } else {
+      toast(trText("বিজ্ঞাপন শেষ করলেই কয়েন পাবে"));
+      renderAdCard();
+    }
+  }).catch(function(){
+    _adBusy = false;
+    toast(trText("এখন বিজ্ঞাপন নেই, পরে আবার চেষ্টা করো"));
+    renderAdCard();
+  });
+}
+function maybeShowInterstitial(){
+  if (!LIVE || !_adInterCtl || _adBusy) return;
+  var mins = SETTINGS.adIntervalMin;
+  if (!mins || mins <= 0) return;
+  var overlay = document.getElementById("overlay");
+  if (overlay && overlay.classList.contains("on")) return;  // টাস্ক যাচাই/শিটে নয়
+  var last = _adLastMem;
+  try { last = Math.max(last, parseInt(sessionStorage.getItem("joygram_ad_last") || "0") || 0); } catch(e){}
+  if (last && Date.now() - last < mins * 60000) return;
+  _adLastMem = Date.now();
+  try { sessionStorage.setItem("joygram_ad_last", String(_adLastMem)); } catch(e){}
+  _adBusy = true;
+  _adInterCtl.show().then(function(){ _adBusy = false; })
+    .catch(function(){ _adBusy = false; });  // না থাকলে চুপচাপ
 }
 
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
@@ -1226,9 +1659,23 @@ function syncFromServer(){
   apiCall("/api/me").then(function(d){
     if (!d.ok) return;
     S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent;
-    S.refEarned = 0;
-    $("ref-count").textContent = d.referrals;
-    $("st-refs").textContent = d.referrals;
+    S.refEarned = d.ref_earned || 0;
+    S.refCount = d.referrals || 0;
+    S.tasksDone = d.tasks_done || 0;
+    S.streakDay = d.user.streak || 0;
+    S.dailyClaimed = d.user.last_daily === new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Dhaka"});
+    if (d.claimed_milestones) d.claimed_milestones.forEach(function(m){ claimedMs[m] = 1; });
+    if (d.ad && d.ad.remaining != null) AD_REMAINING = d.ad.remaining;
+    if (d.settings) applyServerSettings(d.settings);
+    renderAdCard();
+    var todayStart = new Date(); todayStart.setHours(0,0,0,0);
+    refs = (d.friends || []).map(function(f){
+      return {name:f.name || "বন্ধু", user:f.username ? "@"+f.username : "ID "+f.id,
+              when:new Date(f.created*1000).toLocaleDateString("bn-BD"),
+              earned:f.earned || 0, color:"#22b573", created:f.created};
+    });
+    S.refToday = refs.filter(function(r){ return r.created*1000 >= todayStart.getTime(); }).length;
+    renderRefs(); renderStreak();
     if (d.level) { var ml = $("my-level"); if (ml) ml.textContent = d.level.level; }
     if (d.achievements) {
       var el = $("achievements");
@@ -1244,7 +1691,7 @@ function syncFromServer(){
     renderBalance(); renderTx(); renderMilestones();
   }).catch(function(){});
   apiCall("/api/tasks").then(function(d){
-    if (!d.ok || !d.tasks.length) return;
+    if (!d.ok) return;
     var icons = {sub:["i-send","#229ed9","channel"], join:["i-send","#0ea5a4","channel"],
                  bot:["i-bot","#7c5cff","bot"], view:["i-eye","#22b573","post"],
                  react:["i-heart","#e5484d","post"], boost:["i-boost","#f5a623","special"],
@@ -1260,12 +1707,22 @@ function syncFromServer(){
   apiCall("/api/campaigns").then(function(d){
     if (!d.ok) return;
     promos = d.campaigns.map(function(c){
-      return {id:c.id, type:c.type, target:c.link.replace("https://",""),
+      return {id:c.id, type:c.type === "join" ? "group" : c.type,
+              target:c.link.replace("https://",""),
               qty:c.qty, done:c.done, price:Math.round(c.price/Math.max(1,c.qty)),
               status:c.status};
     });
     renderPromos(); renderBalance();
   }).catch(function(){});
+  apiCall("/api/leaderboard").then(function(d){
+    if (!d.ok) return;
+    var colors = ["#f5a623","#229ed9","#e5484d","#7c5cff","#22b573"];
+    leaders = d.leaders.map(function(l,i){
+      return {name:l.name || "ইউজার", pts:l.earned, color:colors[i % colors.length]};
+    });
+    renderLeaders();
+  }).catch(function(){});
+  loadLiveStats();
 }
 
 /* ── multi-language: পুরো অ্যাপ নির্বাচিত ভাষায় ── */
@@ -1297,7 +1754,15 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "আজকের সব টাস্ক শেষ — কাল আবার আসুন":"All tasks done today — come back tomorrow",
 "রেফারেল লিংক কপি হয়েছে":"Referral link copied","Joy Coin যোগ হয়েছে":"Joy Coin added",
 "আগে বার্তা লিখুন":"Write a message first","কাউকে পাওয়া যায়নি।":"No one found.",
-"সঠিক লিংক দিন":"Enter a correct link","ব্যালান্স কম আছে":"Insufficient balance"},
+"সঠিক লিংক দিন":"Enter a correct link","ব্যালান্স কম আছে":"Insufficient balance",
+"📺 বিজ্ঞাপন দেখে":"📺 Watch an ad, earn","কয়েন নাও":"coins","দেখো":"Watch","আজ শেষ":"Done today",
+"আজ আর":"You can watch","বার দেখতে পারবে":"more times today",
+"ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে":"Watch a short ad and Joy Coin lands in your balance",
+"আজকের বিজ্ঞাপনের সীমা শেষ, কাল আবার এসো":"Today's ad limit is over, come back tomorrow",
+"বিজ্ঞাপন তৈরি হচ্ছে, একটু পরে আবার চেষ্টা করো":"Ad is loading, try again in a moment",
+"বিজ্ঞাপন শেষ করলেই কয়েন পাবে":"Finish the ad to get your coins",
+"এখন বিজ্ঞাপন নেই, পরে আবার চেষ্টা করো":"No ad available now, try again later",
+"যোগ হয়েছে":"added","হয়নি":"It didn't work","সার্ভারে পৌঁছানো যাচ্ছে না":"Can't reach the server"},
 hi:{"হোম":"होम","টাস্ক":"टास्क","প্রমোশন":"प्रमोशन","বন্ধু":"दोस्त","প্রোফাইল":"प्रोफ़ाइल","ওয়ালেট":"वॉलेट",
 "আমার ব্যালান্স":"मेरा बैलेंस","টাস্ক করে আয় করুন":"टास्क करके कमाएँ","দৈনিক বোনাস":"रोज़ का बोनस","নিন":"लें",
 "করুন":"करें","সম্পন্ন":"पूरा","চলমান":"चालू","বাতিল":"रद्द","অনুমোদন":"मंज़ूर","ঠিক আছে":"ठीक है","বন্ধ করুন":"बंद करें",
@@ -1372,8 +1837,8 @@ Object.assign(DICT.en,{
 "Joy Coin কিনুন, খরচ ও আয়ের হিসাব দেখুন।":"Buy Joy Coin, see your spending and earnings.","বর্তমান ব্যালান্স":"Current balance",
 "লেভেল":"Level","পরের লেভেলে আরও":"to next level","পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।":"Payment is via Telegram Stars inside the bot — no card needed.",
 "আজ অনেকেই টাস্ক করেছে":"Many people did tasks today","প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!":"One free spin daily — win 5 to 20 Joy Coin!",
-"আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন।":"You get 10% of your invited friend's earnings — for the first 9 days.",
-"বন্ধুর আয়ের ১০%":"10% of friend's earnings (first 9 days)","বন্ধুর প্রথম টাস্কে বোনাস":"Bonus when friend joins",
+"আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন।":"You get 10% of your invited friend's earnings.",
+"বন্ধুর আয়ের ১০%":"10% of friend's earnings","বন্ধুর প্রথম টাস্কে বোনাস":"Bonus when friend joins",
 "দিনের স্ট্রিক":"day streak","টি চলমান":"running","সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।":"Top 10 on the weekly leaderboard win Joy Coin every Monday.",
 "ভাষা / Language":"Language","সেটিংস":"Settings","নোটিফিকেশন":"Notifications","হ্যাপটিক ফিডব্যাক":"Haptic feedback",
 "সাহায্য":"Help","Joy Coin কীভাবে আয় করব?":"How do I earn Joy Coin?","প্রমোশন কীভাবে কাজ করে?":"How does promotion work?",
@@ -1465,7 +1930,7 @@ function translatePage(){
 function setLang(code){
   CUR_LANG = code;
   try { localStorage.setItem("joygram_lang", code); } catch(e){}
-  translatePage(); closeSheet();
+  translatePage(); closeSheet(); renderAdCard();
   var name = (LANGS.find(function(l){return l[0]===code;}) || [])[1] || code;
   toast("🌐 " + name);
 }
@@ -1501,10 +1966,11 @@ function openLangPicker(){
   renderStreak(); renderTasks(); renderPromoTypes(); calcPromo();
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
-  renderRefs(); renderLeaders(); renderBalance();
+  renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
+  if (LIVE) syncFromServer();
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
-  if (_sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
+  if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
     S.refBonusClaimed = true; S.balance += SETTINGS.refBonus; S.earned += SETTINGS.refBonus; saveState(); renderBalance();
     setTimeout(function(){ toast("🎁 রেফারেল বোনাস +" + SETTINGS.refBonus + " Joy Coin!"); }, 600);
   }

@@ -64,8 +64,8 @@ DEFAULT_SETTINGS = {
     "stars_packs": [[50, 500], [100, 1100], [250, 3000], [500, 6500]],
     "weekly_prizes": [1000, 700, 500, 300, 200, 150, 100, 100, 50, 50],
     # Adsgram বিজ্ঞাপন — block ID খালি থাকলে বিজ্ঞাপন পুরোপুরি বন্ধ
-    "adsgram_reward_block_id": "",        # rewarded (ক্লিক করে দেখে কয়েন)
-    "adsgram_interstitial_block_id": "",  # interstitial (অটো, মাঝে মাঝে)
+    "adsgram_reward_block_id": "67631",        # rewarded (ক্লিক করে দেখে কয়েন)
+    "adsgram_interstitial_block_id": "int-67630",  # interstitial (অটো, মাঝে মাঝে)
     "ad_reward_coins": 10,                # একটা rewarded বিজ্ঞাপনে কয়েন
     "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
     "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
