@@ -63,6 +63,13 @@ DEFAULT_SETTINGS = {
     "milestones": [[5, 200], [20, 1000], [50, 3000], [100, 8000]],
     "stars_packs": [[50, 500], [100, 1100], [250, 3000], [500, 6500]],
     "weekly_prizes": [1000, 700, 500, 300, 200, 150, 100, 100, 50, 50],
+    # Adsgram বিজ্ঞাপন — block ID খালি থাকলে বিজ্ঞাপন পুরোপুরি বন্ধ
+    "adsgram_reward_block_id": "",        # rewarded (ক্লিক করে দেখে কয়েন)
+    "adsgram_interstitial_block_id": "",  # interstitial (অটো, মাঝে মাঝে)
+    "ad_reward_coins": 10,                # একটা rewarded বিজ্ঞাপনে কয়েন
+    "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
+    "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
+    "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -103,12 +110,19 @@ def save_settings(new):
                       ("daily_fee",0,1000),("hold_days",0,365),
                       ("qty_min",1,20000),("qty_max",1,1000000),
                       ("promo_min_coins",0,100000),("promo_max_coins",0,100000),
-                      ("promo_max_uses",1,1000000)]:
+                      ("promo_max_uses",1,1000000),
+                      ("ad_reward_coins",0,100000),("ad_daily_limit",0,1000),
+                      ("ad_cooldown_sec",0,86400),
+                      ("interstitial_interval_min",0,1440)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
     if "announcement" in new:
         cur["announcement"] = str(new["announcement"])[:500]
+    for k in ("adsgram_reward_block_id", "adsgram_interstitial_block_id"):
+        if k in new:
+            # Adsgram block ID: অক্ষর/সংখ্যা/ড্যাশ/আন্ডারস্কোর (যেমন int-1234)
+            cur[k] = re.sub(r"[^A-Za-z0-9_-]", "", str(new[k] or ""))[:100]
     for group in ("rewards", "margins"):
         if isinstance(new.get(group), dict):
             for t in ("sub", "join", "view", "react", "bot"):
@@ -282,6 +296,12 @@ def init_db():
               id SERIAL PRIMARY KEY, user_id BIGINT,
               text TEXT, amount BIGINT, at BIGINT)""",
             "CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT)",
+            """CREATE TABLE IF NOT EXISTS ad_rewards(
+              id SERIAL PRIMARY KEY, user_id BIGINT,
+              coins INTEGER, day TEXT, at BIGINT)""",
+            "CREATE INDEX IF NOT EXISTS ad_rewards_user_day"
+            " ON ad_rewards(user_id, day)",
+            "ALTER TABLE history ADD COLUMN IF NOT EXISTS type TEXT DEFAULT ''",
         ]:
             c.execute(stmt)
         c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',50,1000)"
@@ -364,7 +384,7 @@ def get_or_create_user(tg_user):
                f"🎉 তোমার রেফারেল লিংকে {name or 'একজন বন্ধু'} যোগ দিয়েছে!"})
     return user, True
 
-def credit(uid, amount, text):
+def credit(uid, amount, text, type=""):
     with db() as c:
         if amount >= 0:
             c.execute(
@@ -379,8 +399,8 @@ def credit(uid, amount, text):
             if cur.rowcount == 0:
                 return False
         c.execute(
-            "INSERT INTO history(user_id,text,amount,at) VALUES(?,?,?,?)",
-            (uid, text, amount, int(time.time())),
+            "INSERT INTO history(user_id,text,amount,at,type) VALUES(?,?,?,?,?)",
+            (uid, text, amount, int(time.time()), type),
         )
     return True
 
@@ -632,10 +652,17 @@ class handler(BaseHTTPRequestHandler):
                 claimed = [r["milestone"] for r in c.execute(
                     "SELECT milestone FROM milestone_claims WHERE user_id=?",
                     (user["id"],))]
+                ad_used = c.execute(
+                    "SELECT COUNT(*) AS n FROM ad_rewards"
+                    " WHERE user_id=? AND day=?",
+                    (user["id"], today_str())).fetchone()["n"]
+                ad_limit = get_settings()["ad_daily_limit"]
                 return self.send_json({"ok": True, "user": user, "history": hist,
                                        "referrals": refs, "friends": friends,
                                        "ref_earned": int(ref_earned),
                                        "claimed_milestones": claimed,
+                                       "ad": {"used_today": ad_used,
+                                              "remaining": max(0, ad_limit - ad_used)},
                                        "tasks_done": done_tasks,
                                        "campaigns_count": camps,
                                        "settings": public_settings(),
@@ -695,6 +722,12 @@ class handler(BaseHTTPRequestHandler):
                     "completions_today": c.execute(
                         "SELECT COUNT(*) AS n FROM completions WHERE at>?",
                         (today,)).fetchone()["n"],
+                    "ad_today": c.execute(
+                        "SELECT COUNT(*) AS n FROM ad_rewards WHERE day=?",
+                        (today_str(),)).fetchone()["n"],
+                    "ad_coins_today": c.execute(
+                        "SELECT COALESCE(SUM(coins),0) AS n FROM ad_rewards"
+                        " WHERE day=?", (today_str(),)).fetchone()["n"],
                     "pending": [dict(r) for r in c.execute(
                         "SELECT * FROM campaigns WHERE status='pending' ORDER BY id")],
                 }
@@ -916,6 +949,49 @@ class handler(BaseHTTPRequestHandler):
                 tg_api("sendMessage", {"chat_id": i, "text":
                        f"🆕 নতুন টাস্ক এসেছে! 🪙 {reward} কয়েন আয় করো — অ্যাপ খুলে দেখো।"})
             return self.send_json({"ok": True, "notified": len(ids)})
+
+        if path == "/api/ad/reward":
+            # Adsgram rewarded বিজ্ঞাপন শেষ হলে ফ্রন্টএন্ড এখানে ডাকে।
+            # সুরক্ষা: দৈনিক সীমা + cooldown সার্ভারেই যাচাই হয়।
+            # (ভবিষ্যতে Adsgram server callback verification যোগ করা যাবে।)
+            st = get_settings()
+            if not st["adsgram_reward_block_id"]:
+                return self.send_json({"ok": False,
+                    "error": "বিজ্ঞাপন এখনো চালু হয়নি"})
+            coins = st["ad_reward_coins"]
+            limit = st["ad_daily_limit"]
+            if coins <= 0 or limit <= 0:
+                return self.send_json({"ok": False,
+                    "error": "বিজ্ঞাপন এখনো চালু হয়নি"})
+            now = int(time.time())
+            today = today_str()
+            with db() as c:
+                used = c.execute(
+                    "SELECT COUNT(*) AS n, MAX(at) AS last FROM ad_rewards"
+                    " WHERE user_id=? AND day=?", (uid, today)).fetchone()
+                used_today = used["n"]
+                if used_today >= limit:
+                    return self.send_json({"ok": False, "remaining": 0,
+                        "error": "আজকের বিজ্ঞাপনের সীমা শেষ, কাল আবার এসো"})
+                last = used["last"] or 0
+                wait = st["ad_cooldown_sec"] - (now - last)
+                if last and wait > 0:
+                    return self.send_json({"ok": False,
+                        "remaining": limit - used_today, "wait_sec": wait,
+                        "error": f"একটু অপেক্ষা করো — {wait} সেকেন্ড পর আবার"})
+                c.execute("INSERT INTO ad_rewards(user_id,coins,day,at)"
+                          " VALUES(?,?,?,?)", (uid, coins, today, now))
+                c.execute("UPDATE users SET balance=balance+?,"
+                          " earned=earned+? WHERE id=?", (coins, coins, uid))
+                c.execute("INSERT INTO history(user_id,text,amount,at,type)"
+                          " VALUES(?,?,?,?,?)",
+                          (uid, "📺 বিজ্ঞাপন দেখার পুরস্কার", coins, now, "ad"))
+                balance = c.execute("SELECT balance FROM users WHERE id=?",
+                                    (uid,)).fetchone()["balance"]
+            return self.send_json({"ok": True, "reward": coins,
+                                   "balance": balance,
+                                   "used_today": used_today + 1,
+                                   "remaining": limit - used_today - 1})
 
         if path == "/api/spin":
             today = today_str()
