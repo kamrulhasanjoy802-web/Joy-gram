@@ -579,7 +579,6 @@ function go(v){
   document.querySelectorAll('#bottom-nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
   window.scrollTo({top:0});
   haptic('success');
-  maybeShowInterstitial();  // অটো বিজ্ঞাপন শুধু স্ক্রিন বদলালে, কখনো লোডে নয়
 }
 var toastTimer;
 function toast(msg){
@@ -1636,21 +1635,19 @@ function watchRewardAd(){
     renderAdCard();
   });
 }
+var _interShownThisSession = false;
 function maybeShowInterstitial(){
-  if (!LIVE || !_adInterCtl || _adBusy) return;
-  var mins = SETTINGS.adIntervalMin;
-  if (!mins || mins <= 0) return;
+  // অ্যাপে ঢোকার ১ মিনিট পর, প্রতি সেশনে মাত্র একবার
+  if (!LIVE || _interShownThisSession || _adBusy) return;
+  if (!_adInterCtl) { initAdsgram(); setTimeout(maybeShowInterstitial, 5000); return; }
   var overlay = document.getElementById("overlay");
-  if (overlay && overlay.classList.contains("on")) return;  // টাস্ক যাচাই/শিটে নয়
-  var last = _adLastMem;
-  try { last = Math.max(last, parseInt(sessionStorage.getItem("joygram_ad_last") || "0") || 0); } catch(e){}
-  if (last && Date.now() - last < mins * 60000) return;
-  _adLastMem = Date.now();
-  try { sessionStorage.setItem("joygram_ad_last", String(_adLastMem)); } catch(e){}
+  if (overlay && overlay.classList.contains("on")) { setTimeout(maybeShowInterstitial, 10000); return; }
+  _interShownThisSession = true;
   _adBusy = true;
   _adInterCtl.show().then(function(){ _adBusy = false; })
-    .catch(function(){ _adBusy = false; });  // না থাকলে চুপচাপ
+    .catch(function(){ _adBusy = false; });
 }
+setTimeout(maybeShowInterstitial, 60000);
 
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
 var LIVE = !!(tg && tg.initData);
@@ -1658,7 +1655,7 @@ function syncFromServer(){
   if (!LIVE) return;
   apiCall("/api/me").then(function(d){
     if (!d.ok) return;
-    S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent;
+    S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent; renderBalance();
     S.refEarned = d.ref_earned || 0;
     S.refCount = d.referrals || 0;
     S.tasksDone = d.tasks_done || 0;
