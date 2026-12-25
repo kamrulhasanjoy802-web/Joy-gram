@@ -328,6 +328,91 @@ nav button.on svg.icn{filter:drop-shadow(0 4px 8px rgba(34,158,217,.55))}
   .btn-blue::after,.btn-gold::after,.wd-card::before{animation:none}
   .row-card:hover{transform:none}
 }
+
+/* ═══ premium upgrade v3 — বিজ্ঞাপন কার্ড সবার উপরে ═══ */
+.ad-hero{position:relative;overflow:hidden;border-radius:26px;padding:20px 18px 18px;margin:2px 0 16px;color:#fff;
+  background:linear-gradient(135deg,#4a2c00 0%,#8a5a00 34%,#d98309 68%,#f5a623 100%);
+  border:1.5px solid rgba(255,217,122,.85);
+  box-shadow:0 20px 46px rgba(217,131,9,.5),0 0 0 4px rgba(245,166,35,.14),
+    inset 0 1px 0 rgba(255,255,255,.55),inset 0 -14px 28px rgba(90,56,0,.35);
+  animation:adGlow 2.8s ease-in-out infinite}
+@keyframes adGlow{
+  0%,100%{box-shadow:0 20px 46px rgba(217,131,9,.45),0 0 0 4px rgba(245,166,35,.12),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -14px 28px rgba(90,56,0,.35)}
+  50%{box-shadow:0 24px 56px rgba(245,166,35,.68),0 0 34px rgba(255,201,77,.55),0 0 0 6px rgba(245,166,35,.2),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -14px 28px rgba(90,56,0,.35)}}
+.ad-hero::before{content:"";position:absolute;top:0;bottom:0;width:55%;left:-70%;transform:skewX(-20deg);
+  pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);
+  animation:shine 3.8s ease-in-out infinite}
+.ad-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(300px 190px at 88% -18%,rgba(255,233,168,.75),transparent 65%),
+             radial-gradient(260px 210px at -12% 118%,rgba(255,201,77,.45),transparent 65%)}
+.ad-main{position:relative;z-index:1;display:flex;align-items:center;gap:14px}
+.ad-play{width:60px;height:60px;border-radius:50%;flex:none;display:grid;place-items:center;color:#5a3800;
+  background:radial-gradient(circle at 32% 28%,#fff3cf,#ffc94d 58%,#e8890c);
+  border:2px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 -4px 8px rgba(90,56,0,.3),inset 0 2px 4px rgba(255,255,255,.8);
+  animation:adPulse 1.9s ease-out infinite}
+.ad-play svg.icn{width:30px;height:30px}
+@keyframes adPulse{
+  0%{box-shadow:0 0 0 0 rgba(255,233,168,.75),inset 0 -4px 8px rgba(90,56,0,.3)}
+  70%{box-shadow:0 0 0 17px rgba(255,233,168,0),inset 0 -4px 8px rgba(90,56,0,.3)}
+  100%{box-shadow:0 0 0 0 rgba(255,233,168,0),inset 0 -4px 8px rgba(90,56,0,.3)}}
+.ad-text{flex:1;min-width:0}
+.ad-badge{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.3px;color:#4a2c00;
+  background:linear-gradient(145deg,#ffe9a8,#ffc94d);padding:3px 10px;border-radius:999px;
+  box-shadow:0 4px 12px rgba(90,56,0,.35),inset 0 1px 0 rgba(255,255,255,.8);margin-bottom:6px}
+.ad-text b{display:block;font-size:20px;line-height:1.25;text-shadow:0 2px 12px rgba(90,56,0,.55)}
+.ad-text p{margin:3px 0 0;font-size:13.5px;line-height:1.45;color:rgba(255,248,230,.94)}
+.ad-btn{position:relative;z-index:1;width:100%;margin-top:15px;padding:14px 16px;border-radius:16px;
+  font-size:16.5px;font-weight:800;color:#4a2c00;
+  background:linear-gradient(145deg,#ffffff,#ffe9a8 60%,#ffc94d);
+  box-shadow:0 12px 28px rgba(90,56,0,.45),inset 0 1px 0 #fff}
+.ad-btn:active{transform:scale(.97)}
+.ad-coin{position:absolute;z-index:0;border-radius:50%;display:grid;place-items:center;
+  font-family:"Manrope",sans-serif;font-weight:800;color:rgba(90,56,0,.55);pointer-events:none;
+  background:radial-gradient(circle at 32% 28%,rgba(255,243,207,.95),rgba(255,201,77,.85) 58%,rgba(217,131,9,.85));
+  box-shadow:inset 0 -3px 6px rgba(90,56,0,.3),0 6px 16px rgba(90,56,0,.3);
+  animation:coinFloat 3.6s ease-in-out infinite}
+.ad-coin.c1{width:40px;height:40px;font-size:17px;right:20px;top:14px;opacity:.85}
+.ad-coin.c2{width:26px;height:26px;font-size:11px;right:74px;top:52px;opacity:.6;animation-delay:.7s}
+.ad-coin.c3{width:20px;height:20px;font-size:9px;right:34px;bottom:64px;opacity:.5;animation-delay:1.3s}
+
+/* graphics আরও premium */
+.logo .mark{background:linear-gradient(145deg,#ffc94d,#e8890c 55%,#7c5cff);
+  box-shadow:0 9px 22px rgba(232,137,12,.5),inset 0 1px 0 rgba(255,255,255,.55)}
+.logo{background:linear-gradient(100deg,var(--ink) 30%,#b97a06 72%,#229ed9);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{-webkit-text-fill-color:var(--muted)}
+.head-bal{box-shadow:0 8px 22px rgba(245,166,35,.3),inset 0 1px 0 rgba(255,255,255,.6)}
+.avatar{box-shadow:0 8px 20px rgba(124,92,255,.45),0 0 0 2.5px rgba(255,201,77,.65)}
+.hero{border:1px solid rgba(255,255,255,.28)}
+.hero .bal .coin{width:38px;height:38px;font-size:17px;
+  box-shadow:inset 0 -3px 6px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.65),0 0 24px rgba(255,201,77,.75)}
+.btn-white{box-shadow:0 10px 24px rgba(0,0,0,.28),inset 0 1px 0 #fff}
+.quick .ic{color:#fff;box-shadow:0 9px 20px rgba(18,50,80,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+.quick .ic.blue{background:linear-gradient(145deg,#3db9f5,#1668a8)}
+.quick .ic.violet{background:linear-gradient(145deg,#9a7bff,#5a38e0)}
+.quick .ic.gold{background:linear-gradient(145deg,#ffc94d,#d98309)}
+.quick .ic.green{background:linear-gradient(145deg,#3ddc97,#12805a)}
+.daily .ic{color:#fff;background:linear-gradient(145deg,#ffc94d,#d98309);
+  box-shadow:0 9px 20px rgba(217,131,9,.45),inset 0 1px 0 rgba(255,255,255,.55)}
+.stat{position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;right:0;top:0;height:3.5px;
+  background:linear-gradient(90deg,#ffc94d,#229ed9,#7c5cff)}
+.streak i.today{background:linear-gradient(145deg,#ffe9a8,#ffc94d);color:#5a3800;border-color:transparent}
+nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185,245,.28));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.view.on>*{animation:riseIn .45s ease both}
+.view.on>*:nth-child(2){animation-delay:.04s}
+.view.on>*:nth-child(3){animation-delay:.08s}
+.view.on>*:nth-child(4){animation-delay:.12s}
+.view.on>*:nth-child(5){animation-delay:.16s}
+.view.on>*:nth-child(6){animation-delay:.2s}
+.view.on>*:nth-child(7){animation-delay:.24s}
+.view.on>*:nth-child(8){animation-delay:.28s}
+@keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .ad-hero,.ad-hero::before,.ad-play,.ad-coin,.view.on>*{animation:none}
+}
 </style>
 </head>
 <body>
@@ -366,6 +451,20 @@ nav button.on svg.icn{filter:drop-shadow(0 4px 8px rgba(34,158,217,.55))}
 
 <!-- ═══ HOME ═══ -->
 <section class="view on" id="v-home">
+  <div class="ad-hero" id="ad-card" style="display:none">
+    <span class="ad-coin c1" aria-hidden="true">J</span>
+    <span class="ad-coin c2" aria-hidden="true">J</span>
+    <span class="ad-coin c3" aria-hidden="true">J</span>
+    <div class="ad-main">
+      <span class="ad-play"><svg class="icn"><use href="#i-play"/></svg></span>
+      <div class="ad-text">
+        <span class="ad-badge">🎁 ফ্রি কয়েন · প্রতিদিন</span>
+        <b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b>
+        <p id="ad-sub">ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে</p>
+      </div>
+    </div>
+    <button class="btn ad-btn" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
+  </div>
   <div class="hero">
     <div class="lbl">আমার ব্যালান্স</div>
     <div class="bal"><span class="coin">J</span><span class="num bal-num">0</span></div>
@@ -397,14 +496,6 @@ nav button.on svg.icn{filter:drop-shadow(0 4px 8px rgba(34,158,217,.55))}
   </div>
 
 
-  <div class="card" id="ad-card" style="display:none;margin-top:18px">
-    <div class="daily">
-      <span class="ic"><svg class="icn"><use href="#i-play"/></svg></span>
-      <div style="flex:1"><b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b>
-      <p id="ad-sub">ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে</p></div>
-      <button class="btn btn-soft" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
-    </div>
-  </div>
 
   <h2>দৈনিক বোনাস</h2>
   <div class="card">
@@ -2074,7 +2165,7 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "রেফারেল লিংক কপি হয়েছে":"Referral link copied","Joy Coin যোগ হয়েছে":"Joy Coin added",
 "আগে বার্তা লিখুন":"Write a message first","কাউকে পাওয়া যায়নি।":"No one found.",
 "সঠিক লিংক দিন":"Enter a correct link","ব্যালান্স কম আছে":"Insufficient balance",
-"📺 বিজ্ঞাপন দেখে":"📺 Watch an ad, earn","কয়েন নাও":"coins","দেখো":"Watch","আজ শেষ":"Done today",
+"🎁 ফ্রি কয়েন · প্রতিদিন":"🎁 Free coins · Daily","📺 বিজ্ঞাপন দেখে":"📺 Watch an ad, earn","কয়েন নাও":"coins","দেখো":"Watch","আজ শেষ":"Done today",
 "আজ আর":"You can watch","বার দেখতে পারবে":"more times today",
 "ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে":"Watch a short ad and Joy Coin lands in your balance",
 "আজকের বিজ্ঞাপনের সীমা শেষ, কাল আবার এসো":"Today's ad limit is over, come back tomorrow",
