@@ -347,7 +347,7 @@ nav svg.icn{width:23px;height:23px}
       <input class="inp num" id="bot-reward" type="number" min="30" value="30">
     </div>
     <label class="f">পরিমাণ: <span class="num" id="qty-num">100</span> <span id="qty-unit">জন</span></label>
-    <input type="range" id="promo-qty" min="5" max="20000" step="5" value="100">
+    <input type="range" id="promo-qty" min="5" max="20000" step="1" value="100">
     <div style="display:flex;justify-content:space-between" class="note"><span class="num" id="qty-min">5</span><span class="num">20,000</span></div>
 
     <div class="calc"><span>মোট খরচ<br><small class="note" id="per-unit">প্রতি জনে 12 Joy Coin</small></span>
@@ -665,8 +665,16 @@ function taskRow(t){
 }
 function renderTasks(){
   var list = TASKS.filter(function(t){ return taskFilter==='all' || t.cat===taskFilter; });
-  $('task-list').innerHTML = list.length ? list.map(taskRow).join('')
-    : '<div class="empty">এই ধরনের টাস্ক এখন নেই</div>';
+  if (taskFilter==='all' && list.length) {
+    var groups = [['channel','📣 চ্যানেল / গ্রুপ জয়েন'],['post','👀 পোস্ট ভিউ / রিঅ্যাকশন'],['bot','🤖 বট স্টার্ট'],['special','🎁 বিশেষ']];
+    $('task-list').innerHTML = groups.map(function(g){
+      var items = list.filter(function(t){ return t.cat===g[0]; });
+      return items.length ? '<h3 style="margin:16px 0 8px">'+g[1]+' ('+items.length+')</h3>' + items.map(taskRow).join('') : '';
+    }).join('') || list.map(taskRow).join('');
+  } else {
+    $('task-list').innerHTML = list.length ? list.map(taskRow).join('')
+      : '<div class="empty">এই ধরনের টাস্ক এখন নেই</div>';
+  }
   $('home-tasks').innerHTML = TASKS.filter(function(t){return !t.done;}).slice(0,3).map(taskRow).join('')
     || '<div class="empty">আজকের সব টাস্ক শেষ — কাল আবার আসুন</div>';
   renderBalance();

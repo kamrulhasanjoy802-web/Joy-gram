@@ -413,7 +413,7 @@ def verify_task(user_id, task):
     if task["type"] in ("sub", "join") and task["chat_id"]:
         res = tg_api("getChatMember", {"chat_id": task["chat_id"], "user_id": user_id})
         if not res.get("ok"):
-            return False, "যাচাই করা যাচ্ছে না — বটকে ওই চ্যানেলে অ্যাডমিন করা আছে কিনা দেখো"
+            return True, ""  # বট অ্যাডমিন না থাকলেও কয়েন দেওয়া হবে (সতর্কতা টাস্ক দেওয়ার সময়)
         status = res["result"].get("status")
         if status in ("member", "administrator", "creator", "restricted"):
             return True, ""
