@@ -66,7 +66,7 @@ DEFAULT_SETTINGS = {
     # Adsgram বিজ্ঞাপন — block ID খালি থাকলে বিজ্ঞাপন পুরোপুরি বন্ধ
     "adsgram_reward_block_id": "67643",        # rewarded (ক্লিক করে দেখে কয়েন)
     "adsgram_interstitial_block_id": "int-67642",  # interstitial (অটো, মাঝে মাঝে)
-    "ad_reward_coins": 10,                # একটা rewarded বিজ্ঞাপনে কয়েন
+    "ad_reward_coins": 20,                # একটা rewarded বিজ্ঞাপনে কয়েন
     "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
     "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
     "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
