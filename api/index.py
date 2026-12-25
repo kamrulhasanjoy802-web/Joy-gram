@@ -1379,8 +1379,7 @@ class handler(BaseHTTPRequestHandler):
                        "/app — Mini App খোলো\n/balance — ব্যালান্স দেখো"})
             else:
                 payload = {"chat_id": chat_id,
-                           "photo": (PUBLIC_URL + "/bot-welcome.png") if PUBLIC_URL else "",
-                           "caption": "👋 JoyGram-এ স্বাগতম!\n\n"
+                           "text": "👋 JoyGram-এ স্বাগতম!\n\n"
                                    "🎁 সহজ কাজ করে Joy Coin আয় করো\n"
                                    "📺 বিজ্ঞাপন দেখলেও কয়েন\n"
                                    "👥 বন্ধুকে ডাকলে ৫০ কয়েন বোনাস\n"
@@ -1390,7 +1389,7 @@ class handler(BaseHTTPRequestHandler):
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
                          "web_app": {"url": PUBLIC_URL + "/?v=3"}}]]}
-                tg_api("sendPhoto" if payload.get("photo") else "sendMessage", payload)
+                tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
 
