@@ -1654,7 +1654,7 @@ var LIVE = !!(tg && tg.initData);
 function syncFromServer(){
   if (!LIVE) return;
   apiCall("/api/me").then(function(d){
-    if (!d.ok) { toast("ব্যালান্স লোড হয়নি: " + (d.error || "আবার চেষ্টা করো")); return; }
+    if (!d.ok) return;
     S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent; renderBalance();
     S.refEarned = d.ref_earned || 0;
     S.refCount = d.referrals || 0;
@@ -1686,7 +1686,7 @@ function syncFromServer(){
               title: h.text, amt: h.amount, when: new Date(h.at*1000).toLocaleString("bn-BD")};
     });
     renderBalance(); renderTx(); renderMilestones(); saveState();
-  }).catch(function(e){ toast("সার্ভারে পৌঁছানো যাচ্ছে না, ইন্টারনেট দেখো"); });
+  }).catch(function(e){});
   apiCall("/api/tasks").then(function(d){
     if (!d.ok) return;
     var icons = {sub:["i-send","#229ed9","channel"], join:["i-send","#0ea5a4","channel"],
