@@ -87,6 +87,9 @@ def get_settings():
             if row:
                 saved = json.loads(row["value"])
                 for k, v in saved.items():
+                    # খালি Adsgram ID পুরনো সেভ থেকে ডিফল্ট মুছবে না
+                    if k in ("adsgram_reward_block_id", "adsgram_interstitial_block_id") and not v:
+                        continue
                     if isinstance(v, dict) and isinstance(data.get(k), dict):
                         data[k].update(v)
                     else:

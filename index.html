@@ -720,7 +720,7 @@ function verifyTask(id){
   if (LIVE) {
     apiCall("/api/tasks/complete", {task_id:id}).then(function(d){
       if (!d.ok) { toast(d.error || "যাচাই হয়নি"); closeSheet(); return; }
-      t.done = true; S.tasksDone++;
+      t.done = true; S.tasksDone++; S.balance += d.reward; S.earned += d.reward; renderBalance(); saveState();
       if (d.note) toast(d.note);
       syncFromServer(); renderTasks(); haptic('success');
       openSheet('<div style="text-align:center;padding:8px 0"><h3>🎉 +' + d.reward + ' Joy Coin!</h3><p>ব্যালান্সে যোগ হয়েছে।</p></div>'
@@ -1688,7 +1688,7 @@ function syncFromServer(){
       return {icon:"i-task", color: h.amount >= 0 ? "#22b573" : "#e5484d",
               title: h.text, amt: h.amount, when: new Date(h.at*1000).toLocaleString("bn-BD")};
     });
-    renderBalance(); renderTx(); renderMilestones();
+    renderBalance(); renderTx(); renderMilestones(); saveState();
   }).catch(function(){});
   apiCall("/api/tasks").then(function(d){
     if (!d.ok) return;
@@ -1967,7 +1967,7 @@ function openLangPicker(){
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
   renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) syncFromServer();
+  if (LIVE) { syncFromServer(); setInterval(syncFromServer, 10000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
