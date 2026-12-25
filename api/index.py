@@ -584,6 +584,10 @@ class handler(BaseHTTPRequestHandler):
         if tg_user is None:
             return None
         user, _ = get_or_create_user(tg_user)
+        if user["banned"] and user["id"] in ADMIN_IDS:
+            with db() as c:
+                c.execute("UPDATE users SET banned=0 WHERE id=?", (user["id"],))
+            user["banned"] = 0
         if user["banned"]:
             return None
         # দৈনিক ১ কয়েন ফি (আজ না কাটা হলে এখনই)
