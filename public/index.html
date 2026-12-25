@@ -1369,7 +1369,7 @@ function adminBan(id, banned){
 /* ── অ্যাডমিন সেটিংস: সার্ভারে থাকে, সব ইউজারের জন্য প্রযোজ্য ── */
 var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
   refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
-  adRewardBlock:"", adInterBlock:"", adCoins:10, adLimit:20,
+  adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:10, adLimit:20,
   adCooldown:60, adIntervalMin:2,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
@@ -1381,8 +1381,8 @@ function applyServerSettings(st){
   SETTINGS.refBonus = st.ref_join_bonus; SETTINGS.refFirstTask = st.ref_first_task_bonus;
   SETTINGS.commissionPct = st.commission_pct; SETTINGS.holdDays = st.hold_days;
   SETTINGS.announce = st.announcement || "";
-  SETTINGS.adRewardBlock = st.adsgram_reward_block_id || "";
-  SETTINGS.adInterBlock = st.adsgram_interstitial_block_id || "";
+  if (st.adsgram_reward_block_id) SETTINGS.adRewardBlock = st.adsgram_reward_block_id;
+  if (st.adsgram_interstitial_block_id) SETTINGS.adInterBlock = st.adsgram_interstitial_block_id;
   if (st.ad_reward_coins != null) SETTINGS.adCoins = st.ad_reward_coins;
   if (st.ad_daily_limit != null) SETTINGS.adLimit = st.ad_daily_limit;
   if (st.ad_cooldown_sec != null) SETTINGS.adCooldown = st.ad_cooldown_sec;
