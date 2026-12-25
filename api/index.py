@@ -1218,7 +1218,7 @@ class handler(BaseHTTPRequestHandler):
             if not st.get("sell_enabled", 1):
                 return self.send_json({"ok": False,
                     "error": "Withdrawals are currently closed. Please try again later."})
-            rate = max(1, int(st.get("sell_coins_per_usd", 5000)))
+            rate = max(1, int(st.get("sell_coins_per_usd", 3333)))
             min_coins = max(1, int(st.get("sell_min_coins", 10000)))
             try:
                 coins = int(data.get("coins", 0))

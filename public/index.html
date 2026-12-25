@@ -695,7 +695,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <h2>অ্যাকাউন্ট</h2>
   <div class="menu">
     <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">0 Joy Coin</span></button>
-    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end">10,000 = $2</span></button>
+    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end">10,000 = $3</span></button>
     <button onclick="go('promote')"><span class="ic violet"><svg class="icn"><use href="#i-mega"/></svg></span>আমার প্রমোশন<span class="end" id="pf-promo-end">2টি চলমান</span></button>
     <div class="card"><b>🏅 আমার অর্জন</b><div id="achievements" style="margin-top:10px"></div>
     <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
@@ -1253,7 +1253,7 @@ function renderTx(){
 var SELL = {wallet:{provider:"",network:"",address:"",saved:false}, sales:[],
   providers:["Binance","Bybit","OKX","KuCoin","MEXC","Bitget","Trust Wallet","MetaMask"],
   provider:"Binance"};
-function sellRate(){ return Math.max(1, SETTINGS.sellRate || 5000); }
+function sellRate(){ return Math.max(1, SETTINGS.sellRate || 3333); }
 function renderSell(){
   var card = $("sell-card"); if (!card) return;
   var rate = sellRate(), min = SETTINGS.sellMin || 10000;
@@ -1762,7 +1762,7 @@ var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
   refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2,
-  sellEnabled:1, sellRate:5000, sellMin:10000,
+  sellEnabled:1, sellRate:3333, sellMin:10000,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -1906,7 +1906,7 @@ function settingsForm(){
     + '<p class="note">ইউজার ওয়ালেট থেকে উত্তোলনের আবেদন করবে, কয়েন hold থাকবে। '
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
     + row("set-sellEnabled","উত্তোলন চালু (১) / বন্ধ (০)", st.sell_enabled == null ? 1 : st.sell_enabled)
-    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 5000)
+    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 3333)
     + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 10000);
   html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
     + '<textarea class="inp num" id="set-milestones" rows="4">'
