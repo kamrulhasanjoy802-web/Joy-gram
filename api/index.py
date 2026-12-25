@@ -71,6 +71,10 @@ DEFAULT_SETTINGS = {
     "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
     "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
     "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
+    # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ১ ডলার
+    "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
+    "sell_coins_per_usd": 10000,          # কত কয়েনে ১ ডলার
+    "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -117,7 +121,10 @@ def save_settings(new):
                       ("promo_max_uses",1,1000000),
                       ("ad_reward_coins",0,100000),("ad_daily_limit",0,1000),
                       ("ad_cooldown_sec",0,86400),
-                      ("interstitial_interval_min",0,1440)]:
+                      ("interstitial_interval_min",0,1440),
+                      ("sell_enabled",0,1),
+                      ("sell_coins_per_usd",1,100000000),
+                      ("sell_min_coins",1,100000000)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
@@ -162,6 +169,20 @@ def public_settings(st=None):
     out = {k: v for k, v in st.items() if k not in ("commission_days", "daily_fee")}
     out["prices"] = {t: st["rewards"][t] + st["margins"][t] for t in st["rewards"]}
     return out
+
+WALLET_PROVIDERS = ["Binance", "Bybit", "OKX", "KuCoin", "MEXC", "Bitget",
+                    "Trust Wallet", "MetaMask"]
+WALLET_NETWORKS = ["USDT (BEP20)", "USDT (TRC20)", "USDT (TON)"]
+
+def valid_wallet_address(network, address):
+    a = (address or "").strip()
+    if network == "USDT (BEP20)":
+        return bool(re.fullmatch(r"0x[0-9a-fA-F]{40}", a))
+    if network == "USDT (TRC20)":
+        return bool(re.fullmatch(r"T[1-9A-HJ-NP-Za-km-z]{33}", a))
+    if network == "USDT (TON)":
+        return bool(re.fullmatch(r"(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}", a))
+    return False
 
 def chat_id_from_link(link):
     name = link.rstrip("/").split("/")[-1].split("?")[0]
@@ -235,7 +256,7 @@ class _Conn:
         s = s.replace("CAST(id AS TEXT) LIKE ?", "CAST(id AS TEXT) LIKE %s")
         s = s.replace("?", "%s")
         # psycopg3: literal % in LIKE patterns from params is fine; SQL has none
-        want_id = bool(re.match(r"INSERT INTO (campaigns|tasks|history)\b", s)) \
+        want_id = bool(re.match(r"INSERT INTO (campaigns|tasks|history|coin_sales)\b", s)) \
             and "RETURNING" not in s.upper()
         if want_id:
             s += " RETURNING id"
@@ -306,6 +327,17 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS ad_rewards_user_day"
             " ON ad_rewards(user_id, day)",
             "ALTER TABLE history ADD COLUMN IF NOT EXISTS type TEXT DEFAULT ''",
+            """CREATE TABLE IF NOT EXISTS coin_sales(
+              id SERIAL PRIMARY KEY, user_id BIGINT, coins BIGINT,
+              usd_cents BIGINT, rate BIGINT, provider TEXT, network TEXT,
+              address TEXT, status TEXT DEFAULT 'pending',
+              created BIGINT, decided_at BIGINT DEFAULT 0)""",
+            "CREATE INDEX IF NOT EXISTS coin_sales_user"
+            " ON coin_sales(user_id, id DESC)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_provider TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_network TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_address TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_saved_at BIGINT DEFAULT 0",
         ]:
             c.execute(stmt)
         c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',50,1000)"
@@ -687,12 +719,24 @@ class handler(BaseHTTPRequestHandler):
                     " WHERE user_id=? AND day=?",
                     (user["id"], today_str())).fetchone()["n"]
                 ad_limit = get_settings()["ad_daily_limit"]
+                sales = [dict(r) for r in c.execute(
+                    """SELECT id,coins,usd_cents,rate,provider,network,address,
+                              status,created,decided_at FROM coin_sales
+                       WHERE user_id=? ORDER BY id DESC LIMIT 20""",
+                    (user["id"],))]
+                wallet = {"provider": user.get("wallet_provider") or "",
+                          "network": user.get("wallet_network") or "",
+                          "address": user.get("wallet_address") or "",
+                          "saved": bool(user.get("wallet_address"))}
                 return self.send_json({"ok": True, "user": user, "history": hist,
                                        "referrals": refs, "friends": friends,
                                        "ref_earned": int(ref_earned),
                                        "claimed_milestones": claimed,
                                        "ad": {"used_today": ad_used,
                                               "remaining": max(0, ad_limit - ad_used)},
+                                       "wallet": wallet, "sales": sales,
+                                       "wallet_providers": WALLET_PROVIDERS,
+                                       "wallet_networks": WALLET_NETWORKS,
                                        "tasks_done": done_tasks,
                                        "campaigns_count": camps,
                                        "settings": public_settings(),
@@ -760,6 +804,15 @@ class handler(BaseHTTPRequestHandler):
                         " WHERE day=?", (today_str(),)).fetchone()["n"],
                     "pending": [dict(r) for r in c.execute(
                         "SELECT * FROM campaigns WHERE status='pending' ORDER BY id")],
+                    "sales_pending": c.execute(
+                        "SELECT COUNT(*) AS n FROM coin_sales WHERE status='pending'"
+                    ).fetchone()["n"],
+                    "sales_pending_usd_cents": c.execute(
+                        """SELECT COALESCE(SUM(usd_cents),0) AS n FROM coin_sales
+                           WHERE status='pending'""").fetchone()["n"],
+                    "sales_paid_usd_cents": c.execute(
+                        """SELECT COALESCE(SUM(usd_cents),0) AS n FROM coin_sales
+                           WHERE status='paid'""").fetchone()["n"],
                 }
                 campaigns = [dict(r) for r in c.execute(
                     """SELECT cp.*, u.name AS owner_name, u.username AS owner_username
@@ -778,10 +831,14 @@ class handler(BaseHTTPRequestHandler):
                        ORDER BY p.at DESC LIMIT 50""")]
                 promos = [dict(r) for r in c.execute(
                     "SELECT * FROM promos ORDER BY code")]
+                sales = [dict(r) for r in c.execute(
+                    """SELECT s.*, u.name AS user_name, u.username AS user_username
+                       FROM coin_sales s LEFT JOIN users u ON u.id=s.user_id
+                       ORDER BY s.id DESC LIMIT 100""")]
                 return self.send_json({"ok": True, "stats": stats,
                                        "campaigns": campaigns, "tasks": tasks,
                                        "users": users, "payments": payments,
-                                       "promos": promos,
+                                       "promos": promos, "sales": sales,
                                        "settings": get_settings()})
             if path == "/api/admin/users" and user["id"] in ADMIN_IDS:
                 q = "%" + urllib.parse.parse_qs(
@@ -1114,6 +1171,91 @@ class handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True, "channel": uname,
                                    "title": (chat.get("result") or {}).get("title", uname)})
 
+        if path == "/api/wallet/save":
+            provider = str(data.get("provider", "")).strip()
+            network = str(data.get("network", "")).strip()
+            address = str(data.get("address", "")).strip()
+            if provider not in WALLET_PROVIDERS:
+                return self.send_json({"ok": False,
+                    "error": "Please choose a wallet (Binance, Bybit, OKX, KuCoin, MEXC, Bitget, Trust Wallet or MetaMask)."})
+            if network not in WALLET_NETWORKS:
+                return self.send_json({"ok": False,
+                    "error": "Please choose a network: USDT (BEP20), USDT (TRC20) or USDT (TON)."})
+            if not valid_wallet_address(network, address):
+                return self.send_json({"ok": False,
+                    "error": f"This does not look like a valid {network} address. Please check and try again."})
+            with db() as c:
+                c.execute(
+                    "UPDATE users SET wallet_provider=?, wallet_network=?,"
+                    " wallet_address=?, wallet_saved_at=? WHERE id=?",
+                    (provider, network, address, int(time.time()), uid))
+            return self.send_json({"ok": True, "wallet": {
+                "provider": provider, "network": network,
+                "address": address, "saved": True}})
+
+        if path == "/api/sell":
+            st = get_settings()
+            if not st.get("sell_enabled", 1):
+                return self.send_json({"ok": False,
+                    "error": "Withdrawals are currently closed. Please try again later."})
+            rate = max(1, int(st.get("sell_coins_per_usd", 10000)))
+            min_coins = max(1, int(st.get("sell_min_coins", 10000)))
+            try:
+                coins = int(data.get("coins", 0))
+            except (TypeError, ValueError):
+                coins = 0
+            if coins < min_coins:
+                return self.send_json({"ok": False,
+                    "error": f"Minimum withdrawal is {min_coins:,} Joy Coin."})
+            usd_cents = coins * 100 // rate
+            if usd_cents <= 0:
+                return self.send_json({"ok": False,
+                    "error": "Amount is too small."})
+            now = int(time.time())
+            with db() as c:
+                row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+                row = dict(row) if row else None
+                if not row or not row.get("wallet_address"):
+                    return self.send_json({"ok": False,
+                        "error": "Please save your payout wallet first."})
+                provider = row.get("wallet_provider") or ""
+                network = row.get("wallet_network") or ""
+                address = row.get("wallet_address") or ""
+                if not valid_wallet_address(network, address):
+                    return self.send_json({"ok": False,
+                        "error": "Your saved wallet address looks invalid. Please save it again."})
+                # কয়েন hold: একই UPDATE-এ ব্যালান্স যাচাই + কাটা (race-safe)
+                cur = c.execute(
+                    "UPDATE users SET balance=balance-?, spent=spent+?"
+                    " WHERE id=? AND balance>=?",
+                    (coins, coins, uid, coins))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False,
+                        "error": "Not enough Joy Coin balance."})
+                sale_id = c.execute(
+                    "INSERT INTO coin_sales(user_id,coins,usd_cents,rate,"
+                    "provider,network,address,status,created)"
+                    " VALUES(?,?,?,?,?,?,?,'pending',?)",
+                    (uid, coins, usd_cents, rate, provider, network,
+                     address, now)).lastrowid
+                c.execute(
+                    "INSERT INTO history(user_id,text,amount,at,type)"
+                    " VALUES(?,?,?,?,?)",
+                    (uid, f"💸 Withdrawal request #{sale_id} (hold)",
+                     -coins, now, "sell"))
+                balance = c.execute("SELECT balance FROM users WHERE id=?",
+                                    (uid,)).fetchone()["balance"]
+            if admin_id() and admin_id() != uid:
+                tg_api("sendMessage", {"chat_id": admin_id(), "text":
+                    f"💸 নতুন উত্তোলনের আবেদন #{sale_id}\n"
+                    f"ইউজার: {user.get('name') or ''} (ID {uid})\n"
+                    f"কয়েন: 🪙 {coins:,} = ${usd_cents/100:.2f}\n"
+                    f"ওয়ালেট: {provider} · {network}\n{address}\n"
+                    f"অ্যাডমিন প্যানেল থেকে Paid / ফেরত দাও।"})
+            return self.send_json({"ok": True, "sale_id": sale_id,
+                                   "coins": coins, "usd": usd_cents / 100,
+                                   "balance": balance, "status": "pending"})
+
         if uid in ADMIN_IDS and path.startswith("/api/admin/"):
             if path == "/api/admin/settings":
                 return self.send_json({"ok": True, "settings": save_settings(data)})
@@ -1121,6 +1263,60 @@ class handler(BaseHTTPRequestHandler):
                 return self.admin_campaign(data)
             if path == "/api/admin/task":
                 return self.admin_task(data)
+            if path == "/api/admin/sale":
+                sale_id = int(data.get("sale_id", 0))
+                action = str(data.get("action", ""))
+                if action not in ("paid", "reject"):
+                    return self.send_json({"ok": False, "error": "action দাও: paid / reject"})
+                now = int(time.time())
+                with db() as c:
+                    sale = c.execute(
+                        "SELECT * FROM coin_sales WHERE id=? AND status='pending'",
+                        (sale_id,)).fetchone()
+                    if not sale:
+                        return self.send_json({"ok": False,
+                            "error": "pending আবেদন নেই (আগেই সিদ্ধান্ত হয়েছে?)"}, 404)
+                    sale = dict(sale)
+                    new_status = "paid" if action == "paid" else "rejected"
+                    cur = c.execute(
+                        "UPDATE coin_sales SET status=?, decided_at=?"
+                        " WHERE id=? AND status='pending'",
+                        (new_status, now, sale_id))
+                    if cur.rowcount == 0:
+                        return self.send_json({"ok": False,
+                            "error": "pending আবেদন নেই"}, 404)
+                    if action == "reject":
+                        # hold করা কয়েন পুরোটা ফেরত
+                        c.execute(
+                            "UPDATE users SET balance=balance+?, spent=spent-?"
+                            " WHERE id=?",
+                            (sale["coins"], sale["coins"], sale["user_id"]))
+                        c.execute(
+                            "INSERT INTO history(user_id,text,amount,at,type)"
+                            " VALUES(?,?,?,?,?)",
+                            (sale["user_id"],
+                             f"↩️ Withdrawal request #{sale_id} refunded",
+                             sale["coins"], now, "sell"))
+                    else:
+                        c.execute(
+                            "INSERT INTO history(user_id,text,amount,at,type)"
+                            " VALUES(?,?,?,?,?)",
+                            (sale["user_id"],
+                             f"✅ Withdrawal request #{sale_id} paid "
+                             f"(${sale['usd_cents']/100:.2f})",
+                             0, now, "sell"))
+                if action == "paid":
+                    tg_api("sendMessage", {"chat_id": sale["user_id"], "text":
+                        f"✅ Your withdrawal request #{sale_id} is paid!\n"
+                        f"🪙 {sale['coins']:,} Joy Coin = ${sale['usd_cents']/100:.2f}\n"
+                        f"Sent to your {sale['provider']} · {sale['network']} wallet:\n"
+                        f"{sale['address']}"})
+                else:
+                    tg_api("sendMessage", {"chat_id": sale["user_id"], "text":
+                        f"↩️ Your withdrawal request #{sale_id} was not accepted.\n"
+                        f"🪙 {sale['coins']:,} Joy Coin has been returned to your balance."})
+                return self.send_json({"ok": True, "sale_id": sale_id,
+                                       "status": new_status})
             if path == "/api/admin/ban":
                 target = int(data.get("user_id", 0))
                 banned = 1 if data.get("banned", True) else 0

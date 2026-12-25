@@ -390,6 +390,29 @@ nav svg.icn{width:23px;height:23px}
   <div class="packs" id="packs"></div>
   <p class="note" style="margin-top:10px">পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।</p>
 
+  <h2>💸 Withdraw</h2>
+  <div class="card" id="sell-card">
+    <b id="sell-rate">10,000 Joy Coin = $1.00</b>
+    <p class="note" id="sell-note">Withdraw your Joy Coin balance as USDT. Payment is sent to your saved wallet after admin approval. Coins are held while your request is pending.</p>
+    <label class="f">Amount (Joy Coin)</label>
+    <input class="inp num" id="sell-amount" type="number" min="0" step="1" placeholder="10000" oninput="sellCalc()">
+    <p class="note" id="sell-usd" style="margin-top:8px">You will receive: <b class="num">$0.00</b></p>
+    <label class="f">Payout wallet</label>
+    <div class="chips" id="sell-providers"></div>
+    <label class="f">Network</label>
+    <select class="inp" id="sell-network">
+      <option>USDT (BEP20)</option>
+      <option>USDT (TRC20)</option>
+      <option>USDT (TON)</option>
+    </select>
+    <label class="f">Wallet address</label>
+    <input class="inp" id="sell-address" placeholder="Paste your USDT wallet address" autocomplete="off">
+    <button class="btn btn-soft" style="width:100%;margin-top:10px" onclick="savePayoutWallet()">Save wallet</button>
+    <p class="note" id="sell-saved" style="margin-top:8px"></p>
+    <button class="btn btn-blue" style="margin-top:10px" id="sell-btn" onclick="submitSell()">Withdraw</button>
+    <div id="sell-list" style="margin-top:12px"></div>
+  </div>
+
   <h2>লেনদেনের ইতিহাস</h2>
   <div class="rows" id="tx-list"></div>
 </section>
@@ -483,7 +506,7 @@ nav svg.icn{width:23px;height:23px}
   <details><summary>প্রমোশন কীভাবে কাজ করে?</summary><p>প্রমোশন ট্যাবে ধরন বেছে লিংক ও পরিমাণ দিন। আপনার চ্যানেল/পোস্ট অন্য ব্যবহারকারীদের টাস্ক তালিকায় যাবে; তারা অংশ নিলে আপনার ব্যালান্স থেকে Joy Coin কাটবে। অগ্রগতি লাইভ দেখতে পাবেন, যেকোনো সময় থামাতে বা বাতিল করে বাকি Joy Coin ফেরত নিতে পারবেন।</p></details>
   <details><summary>চ্যানেল যাচাই কেন লাগবে?</summary><p>@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।</p></details>
   <details><summary>চ্যানেলে কতদিন থাকতে হবে?</summary><p>টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।</p></details>
-  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>না — Joy Coin দিয়ে নিজের চ্যানেল/গ্রুপ/বট/পোস্টের প্রমোশন চালানো যায়। টপ-আপ হয় Telegram Stars দিয়ে, বটের ভেতরেই।</p></details>
+  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>হ্যাঁ — ওয়ালেটের "Withdraw" থেকে কয়েন উত্তোলন করা যায় (১০,০০০ Joy Coin = ১ ডলার, USDT-তে পেমেন্ট)। এছাড়া Joy Coin দিয়ে নিজের চ্যানেল/গ্রুপ/বট/পোস্টের প্রমোশনও চালানো যায়। টপ-আপ হয় Telegram Stars দিয়ে, বটের ভেতরেই।</p></details>
   <button class="btn btn-soft" style="width:100%;margin-top:14px" onclick="toast('সাপোর্ট বটে মেসেজ পাঠানো হয়েছে — শীঘ্রই উত্তর পাবেন')"><svg class="icn"><use href="#i-help"/></svg>সাপোর্টে মেসেজ করুন</button>
 </section>
 </div>
@@ -985,6 +1008,92 @@ function renderTx(){
   }).join('');
 }
 
+/* ── sell Joy Coin (English) ── */
+var SELL = {wallet:{provider:"",network:"",address:"",saved:false}, sales:[],
+  providers:["Binance","Bybit","OKX","KuCoin","MEXC","Bitget","Trust Wallet","MetaMask"],
+  provider:"Binance"};
+function sellRate(){ return Math.max(1, SETTINGS.sellRate || 10000); }
+function renderSell(){
+  var card = $("sell-card"); if (!card) return;
+  var rate = sellRate(), min = SETTINGS.sellMin || 10000;
+  $("sell-rate").textContent = fmt(rate) + " Joy Coin = $1.00";
+  $("sell-note").textContent = SETTINGS.sellEnabled
+    ? "Withdraw your Joy Coin as USDT. Minimum " + fmt(min) + " Joy Coin. Payment is sent in USDT to your saved wallet after admin approval. Coins are held while your request is pending."
+    : "Withdrawals are currently closed. Please try again later.";
+  $("sell-amount").placeholder = String(min);
+  $("sell-btn").disabled = !SETTINGS.sellEnabled;
+  var pc = $("sell-providers");
+  if (!pc.children.length) {
+    pc.innerHTML = SELL.providers.map(function(pr){
+      return '<button class="chip' + (pr === SELL.provider ? ' on' : '')
+        + '" onclick="pickSellProvider(\'' + pr + '\')">' + pr + '</button>';
+    }).join("");
+  } else {
+    Array.prototype.forEach.call(pc.children, function(ch){
+      ch.classList.toggle("on", ch.textContent === SELL.provider);
+    });
+  }
+  var sv = $("sell-saved");
+  if (SELL.wallet && SELL.wallet.saved) {
+    sv.innerHTML = "✅ Saved wallet: <b>" + esc(SELL.wallet.provider) + " · "
+      + esc(SELL.wallet.network) + "</b><br><span class=\"num\" style=\"word-break:break-all\">"
+      + esc(SELL.wallet.address) + "</span>";
+    if (!$("sell-address").value) $("sell-address").value = SELL.wallet.address;
+    if (SELL.wallet.network) $("sell-network").value = SELL.wallet.network;
+  } else {
+    sv.textContent = "No wallet saved yet — save your payout wallet first.";
+  }
+  var stNames = {pending:"⏳ Pending", paid:"✅ Paid", rejected:"↩️ Refunded"};
+  $("sell-list").innerHTML = (SELL.sales && SELL.sales.length)
+    ? '<label class="f">My withdrawal requests</label>' + SELL.sales.map(function(x){
+        return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>#'
+          + x.id + ' · ' + fmt(x.coins) + ' Joy Coin = $' + (x.usd_cents/100).toFixed(2) + '</b>'
+          + '<p>' + esc(x.provider) + ' · ' + esc(x.network) + ' · '
+          + new Date(x.created*1000).toLocaleString() + '</p></div>'
+          + '<span class="pill ' + (x.status === "paid" ? "green" : x.status === "pending" ? "gold" : "red")
+          + '">' + (stNames[x.status] || x.status) + '</span></div>';
+      }).join("")
+    : "";
+  sellCalc();
+}
+function pickSellProvider(pr){ SELL.provider = pr; renderSell(); }
+function sellCalc(){
+  var el = $("sell-usd"); if (!el) return;
+  var amt = parseInt(($("sell-amount") || {}).value) || 0;
+  el.innerHTML = "You will receive: <b class=\"num\">$"
+    + (amt / sellRate()).toFixed(2) + "</b>";
+}
+function savePayoutWallet(){
+  if (!LIVE) { toast("Open the app from the Telegram bot first."); return; }
+  var address = $("sell-address").value.trim();
+  if (!address) { toast("Paste your wallet address first."); return; }
+  apiCall("/api/wallet/save", {provider:SELL.provider,
+    network:$("sell-network").value, address:address}).then(function(d){
+    if (!d.ok) { toast(d.error || "Could not save wallet."); return; }
+    SELL.wallet = d.wallet; haptic("success");
+    toast("✅ Wallet saved"); renderSell();
+  }).catch(function(){ toast("Network error. Please try again."); });
+}
+function submitSell(){
+  if (!LIVE) { toast("Open the app from the Telegram bot first."); return; }
+  var amt = parseInt($("sell-amount").value) || 0;
+  var min = SETTINGS.sellMin || 10000;
+  if (amt < min) { toast("Minimum withdrawal is " + fmt(min) + " Joy Coin."); return; }
+  if (!SELL.wallet || !SELL.wallet.saved) { toast("Please save your payout wallet first."); return; }
+  if (!confirm("Withdraw " + fmt(amt) + " Joy Coin for $" + (amt / sellRate()).toFixed(2)
+      + "? Coins will be held until the admin pays.")) return;
+  $("sell-btn").disabled = true;
+  apiCall("/api/sell", {coins:amt}).then(function(d){
+    $("sell-btn").disabled = false;
+    if (!d.ok) { toast(d.error || "Withdrawal request failed."); return; }
+    haptic("success");
+    toast("✅ Withdrawal request #" + d.sale_id + " sent — $" + Number(d.usd).toFixed(2));
+    $("sell-amount").value = "";
+    syncFromServer();
+  }).catch(function(){ $("sell-btn").disabled = false;
+    toast("Network error. Please try again."); });
+}
+
 /* ── friends / referral ── */
 function renderRefs(){
   if (!refs.length) { $('ref-list').innerHTML = '<div class="empty">এখনো কোনো বন্ধু যোগ দেয়নি — লিংকটা শেয়ার করো</div>'; return; }
@@ -1279,6 +1388,28 @@ function renderAdminLive(d){
     + '<input class="inp" id="adm-q" placeholder="খুঁজতে লিখো…">'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminSearch()">খোঁজো</button>'
 
+    + '</details><details class="adm-sec"><summary>💸 উত্তোলনের আবেদন ('
+    + (st.sales_pending || 0) + ' pending · $'
+    + ((st.sales_pending_usd_cents || 0)/100).toFixed(2) + ')</summary>'
+    + '<p class="note">ইউজার উত্তোলন চাইলে এখানে আসবে — কয়েন hold করা থাকে। '
+    + 'USDT পাঠিয়ে "Paid" দাও, না দিলে "ফেরত" দিলে কয়েন ইউজারের কাছে ফিরে যাবে। '
+    + 'মোট Paid: $' + ((st.sales_paid_usd_cents || 0)/100).toFixed(2) + '</p>'
+    + ((d.sales || []).length ? d.sales.map(function(x){
+        var btns = x.status === "pending"
+          ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
+            + admBtn("✅ Paid", "adminSale(" + x.id + ",'paid')", 1)
+            + admBtn("↩️ ফেরত", "adminSale(" + x.id + ",'reject')")
+            + '</div>' : "";
+        return '<div class="row-card" style="box-shadow:none;margin-bottom:9px;align-items:flex-start"><div class="grow"><b>#'
+          + x.id + ' · ' + esc(x.user_name || ("ID " + x.user_id))
+          + (x.user_username ? ' @' + esc(x.user_username) : '') + '</b>'
+          + '<p>🪙 ' + fmt(x.coins) + ' = $' + (x.usd_cents/100).toFixed(2)
+          + ' · ' + (x.status === "pending" ? "⏳ pending" : x.status === "paid" ? "✅ paid" : "↩️ refunded")
+          + '<br>' + esc(x.provider) + ' · ' + esc(x.network)
+          + '<br><span class="num" style="word-break:break-all">' + esc(x.address) + '</span>'
+          + '<br>ID ' + x.user_id + ' · ' + new Date(x.created*1000).toLocaleString("bn-BD")
+          + '</p>' + btns + '</div></div>';
+      }).join("") : '<p class="note">এখনো কোনো উত্তোলনের আবেদন আসেনি।</p>')
     + '</details><details class="adm-sec"><summary>⭐ Stars পেমেন্ট</summary>'
     + '<p class="note">Stars তোমার বটের Telegram ব্যালান্সে জমা হয় (BotFather থেকে দেখা/তোলা যায়)।</p>'
     + payments
@@ -1296,6 +1427,13 @@ function renderAdminLive(d){
     + '</details><details class="adm-sec"><summary>⚙️ সেটিংস</summary>' + settingsForm() + '</details>'
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
   window._admUserRow = userRow;
+}
+function adminSale(id, action){
+  if (!confirm(action === "paid"
+      ? "USDT পাঠানো হয়ে গেছে? Paid করলে আবেদন শেষ হবে।"
+      : "আবেদন ফেরত দেবে? hold করা কয়েন ইউজারের ব্যালান্সে ফিরে যাবে।")) return;
+  apiCall("/api/admin/sale", {sale_id:id, action:action})
+    .then(function(d){ toast(d.ok ? (action === "paid" ? "Paid ✅ ইউজার মেসেজ পেয়েছে" : "ফেরত গেছে ↩️ ইউজার মেসেজ পেয়েছে") : (d.error || "হয়নি")); openAdmin(); });
 }
 function adminDecide(id, approve){
   apiCall(approve ? "/api/admin/approve" : "/api/admin/reject", {campaign_id:id})
@@ -1383,6 +1521,7 @@ var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
   refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2,
+  sellEnabled:1, sellRate:10000, sellMin:10000,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -1399,6 +1538,9 @@ function applyServerSettings(st){
   if (st.ad_daily_limit != null) SETTINGS.adLimit = st.ad_daily_limit;
   if (st.ad_cooldown_sec != null) SETTINGS.adCooldown = st.ad_cooldown_sec;
   if (st.interstitial_interval_min != null) SETTINGS.adIntervalMin = st.interstitial_interval_min;
+  if (st.sell_enabled != null) SETTINGS.sellEnabled = st.sell_enabled;
+  if (st.sell_coins_per_usd) SETTINGS.sellRate = st.sell_coins_per_usd;
+  if (st.sell_min_coins) SETTINGS.sellMin = st.sell_min_coins;
   if (st.rewards) SETTINGS.rewards = st.rewards;
   if (st.margins) SETTINGS.margins = st.margins;
   if (st.milestones) MILESTONES = st.milestones.map(function(m){ return [m[0], m[1]]; });
@@ -1423,7 +1565,7 @@ function applySettings(){
   if (sn) sn.textContent = "প্রতিদিন একবার ফ্রি স্পিন — " + SETTINGS.spinMin + " থেকে "
     + SETTINGS.spinMax + " Joy Coin পর্যন্ত জিততে পারো!";
   renderPromoTypes(); calcPromo(); renderPacks(); renderStreak(); renderMilestones();
-  renderAdCard(); initAdsgram();
+  renderAdCard(); initAdsgram(); renderSell();
 }
 function saveSettings(){
   if (!SERVER_SETTINGS) { toast("আগে অ্যাডমিন প্যানেল রিফ্রেশ করো"); return; }
@@ -1437,6 +1579,8 @@ function saveSettings(){
     ad_reward_coins:"set-adCoins", ad_daily_limit:"set-adLimit",
     ad_cooldown_sec:"set-adCooldown",
     interstitial_interval_min:"set-adInterval",
+    sell_enabled:"set-sellEnabled", sell_coins_per_usd:"set-sellRate",
+    sell_min_coins:"set-sellMin",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -1517,6 +1661,12 @@ function settingsForm(){
     + row("set-adLimit","দিনে সর্বোচ্চ কয়টা বিজ্ঞাপন দেখতে পারবে", st.ad_daily_limit)
     + row("set-adCooldown","দুই বিজ্ঞাপনের মাঝে অপেক্ষা (সেকেন্ড)", st.ad_cooldown_sec)
     + row("set-adInterval","অটো বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (শুধু স্ক্রিন বদলালে)", st.interstitial_interval_min);
+  html += '<h3 style="margin-top:18px">💸 Joy Coin উত্তোলন (Withdraw)</h3>'
+    + '<p class="note">ইউজার ওয়ালেট থেকে উত্তোলনের আবেদন করবে, কয়েন hold থাকবে। '
+    + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
+    + row("set-sellEnabled","উত্তোলন চালু (১) / বন্ধ (০)", st.sell_enabled == null ? 1 : st.sell_enabled)
+    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 10000)
+    + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 10000);
   html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
     + '<textarea class="inp num" id="set-milestones" rows="4">'
     + st.milestones.map(function(m){ return m[0] + "=" + m[1]; }).join("\n") + '</textarea>'
@@ -1681,6 +1831,10 @@ function syncFromServer(){
     S.dailyClaimed = d.user.last_daily === new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Dhaka"});
     if (d.claimed_milestones) d.claimed_milestones.forEach(function(m){ claimedMs[m] = 1; });
     if (d.ad && d.ad.remaining != null) AD_REMAINING = d.ad.remaining;
+    if (d.wallet) { SELL.wallet = d.wallet;
+      if (d.wallet.provider) SELL.provider = d.wallet.provider; }
+    if (d.sales) SELL.sales = d.sales;
+    renderSell();
     if (d.settings) applyServerSettings(d.settings);
     renderAdCard();
     var todayStart = new Date(); todayStart.setHours(0,0,0,0);
