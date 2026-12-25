@@ -1136,7 +1136,7 @@ function openAdmin(){
     openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হচ্ছে…</p>');
     apiCall("/api/admin").then(function(d){
       if (!d.ok) { IS_ADMIN = false; toast("⛔ তুমি অ্যাডমিন নও"); closeSheet(); return; }
-      IS_ADMIN = true; SERVER_SETTINGS = d.settings;
+      IS_ADMIN = true; SERVER_SETTINGS = d.settings; var _me=(d.users||[]).filter(function(u){return u.id===myTgId();})[0]; if(_me){S.balance=_me.balance;S.earned=_me.earned;renderBalance();saveState();}
       applyServerSettings(d.settings);
       renderAdminLive(d);
     }).catch(function(){
@@ -1654,7 +1654,7 @@ var LIVE = !!(tg && tg.initData);
 function syncFromServer(){
   if (!LIVE) return;
   apiCall("/api/me").then(function(d){
-    if (!d.ok) return;
+    if (!d.ok) { toast("ব্যালান্স লোড হয়নি: " + (d.error || "আবার চেষ্টা করো")); return; }
     S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent; renderBalance();
     S.refEarned = d.ref_earned || 0;
     S.refCount = d.referrals || 0;
@@ -1686,7 +1686,7 @@ function syncFromServer(){
               title: h.text, amt: h.amount, when: new Date(h.at*1000).toLocaleString("bn-BD")};
     });
     renderBalance(); renderTx(); renderMilestones(); saveState();
-  }).catch(function(){});
+  }).catch(function(e){ toast("সার্ভারে পৌঁছানো যাচ্ছে না, ইন্টারনেট দেখো"); });
   apiCall("/api/tasks").then(function(d){
     if (!d.ok) return;
     var icons = {sub:["i-send","#229ed9","channel"], join:["i-send","#0ea5a4","channel"],
