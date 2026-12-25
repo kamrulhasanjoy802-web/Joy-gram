@@ -268,6 +268,66 @@ nav button.on{background:linear-gradient(145deg,rgba(61,185,245,.22),rgba(245,16
 .qty-row{display:flex;gap:10px;align-items:stretch}
 .qty-row input[type=range]{flex:1}
 .qty-input{width:118px;flex:none;text-align:center;font-weight:800;font-size:17px}
+
+/* ═══ premium upgrade v2 ═══ */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(560px 380px at 18% 8%, rgba(245,166,35,.34), transparent 62%),
+    radial-gradient(560px 420px at 86% 14%, rgba(42,171,238,.34), transparent 62%),
+    radial-gradient(640px 460px at 50% 92%, rgba(124,92,255,.28), transparent 62%);
+  animation:aurora 16s ease-in-out infinite alternate}
+@keyframes aurora{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+h1,h2{letter-spacing:.1px}
+h2{position:relative;padding-left:12px}
+h2::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;border-radius:99px;
+  background:linear-gradient(180deg,#ffc94d,#229ed9)}
+.hero{border-radius:26px;padding:22px}
+.hero::after{animation:heroGlow 7s ease-in-out infinite alternate}
+@keyframes heroGlow{from{transform:translate(0,0) scale(1);opacity:.85}to{transform:translate(-26px,18px) scale(1.18);opacity:1}}
+.hero .bal{font-size:44px}
+.hero .bal .coin{animation:coinFloat 3.2s ease-in-out infinite}
+@keyframes coinFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+.card,.row-card,.stat,.quick button,.pack,.menu,details{border-radius:20px}
+.row-card{transition:transform .16s,box-shadow .16s}
+.row-card:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(18,50,80,.18),inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-theme="dark"] .row-card:hover{box-shadow:0 16px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+.row-card .ic{box-shadow:0 8px 18px rgba(18,50,80,.25),inset 0 1px 0 rgba(255,255,255,.45)}
+.reward{background:linear-gradient(145deg,#ffe9a8,#f5a623);color:#5a3800;
+  padding:4px 10px 4px 5px;border-radius:999px;box-shadow:0 5px 14px rgba(245,166,35,.45)}
+.reward .coin{box-shadow:inset 0 -2px 4px rgba(0,0,0,.22)}
+#leaderboard .row-card:first-child{border:1.5px solid rgba(245,166,35,.75);
+  background:linear-gradient(150deg,rgba(255,233,168,.85),rgba(255,255,255,.5))}
+html[data-theme="dark"] #leaderboard .row-card:first-child{
+  background:linear-gradient(150deg,rgba(122,84,8,.55),rgba(20,34,50,.6))}
+#leaderboard .row-card:nth-child(2){border:1.5px solid rgba(180,195,210,.8)}
+#leaderboard .row-card:nth-child(3){border:1.5px solid rgba(205,140,80,.7)}
+.chip{transition:transform .15s,background .15s,color .15s}
+.chip:active{transform:scale(.95)}
+.chip.on{background:linear-gradient(145deg,#3db9f5,#7c5cff);border-color:transparent;
+  box-shadow:0 8px 20px rgba(80,120,240,.45)}
+.btn{position:relative;overflow:hidden}
+.btn-blue::after,.btn-gold::after,.wd-card::before{content:"";position:absolute;top:0;bottom:0;width:55%;
+  left:-70%;transform:skewX(-20deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);
+  animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-70%}85%,100%{left:130%}}
+.wd-card{border-radius:24px}
+.stat b{background:linear-gradient(120deg,#b97a06,#229ed9);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.logo .mark{background:linear-gradient(145deg,#3db9f5,#7c5cff);
+  box-shadow:0 8px 20px rgba(80,120,240,.5)}
+.head-bal{border:1px solid rgba(245,166,35,.55)}
+nav button{transition:transform .15s,color .15s}
+nav button.on{transform:translateY(-2px)}
+nav button.on svg.icn{filter:drop-shadow(0 4px 8px rgba(34,158,217,.55))}
+.inp:focus{box-shadow:0 0 0 4px rgba(42,171,238,.22)}
+.bar i{background:linear-gradient(90deg,#ffc94d,#22b573,#229ed9)}
+.streak i.today{box-shadow:0 6px 16px rgba(245,166,35,.4)}
+@media(prefers-reduced-motion:reduce){
+  body::before,.hero::after,.hero .bal .coin,
+  .btn-blue::after,.btn-gold::after,.wd-card::before{animation:none}
+  .row-card:hover{transform:none}
+}
 </style>
 </head>
 <body>
@@ -318,7 +378,7 @@ nav button.on{background:linear-gradient(145deg,rgba(61,185,245,.22),rgba(245,16
 
     <button class="wd-card" onclick="goWithdraw()">
     <b>💸 Withdraw — কয়েন তুলুন</b>
-    <span>10,000 Joy Coin = $1 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
+    <span>10,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
   </button>
 
   <div id="announce-banner" class="card" style="display:none"></div>
@@ -453,7 +513,7 @@ nav button.on{background:linear-gradient(145deg,rgba(61,185,245,.22),rgba(245,16
 
   <h2 id="withdraw-anchor">💸 Withdraw</h2>
   <div class="card" id="sell-card">
-    <b id="sell-rate">10,000 Joy Coin = $1.00</b>
+    <b id="sell-rate">10,000 Joy Coin = $2.00</b>
     <p class="note" id="sell-note">Withdraw your Joy Coin balance as USDT. Payment is sent to your saved wallet after admin approval. Coins are held while your request is pending.</p>
     <label class="f">Amount (Joy Coin)</label>
     <input class="inp num" id="sell-amount" type="number" min="0" step="1" placeholder="10000" oninput="sellCalc()">
@@ -544,7 +604,7 @@ nav button.on{background:linear-gradient(145deg,rgba(61,185,245,.22),rgba(245,16
   <h2>অ্যাকাউন্ট</h2>
   <div class="menu">
     <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">0 Joy Coin</span></button>
-    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end">10,000 = $1</span></button>
+    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end">10,000 = $2</span></button>
     <button onclick="go('promote')"><span class="ic violet"><svg class="icn"><use href="#i-mega"/></svg></span>আমার প্রমোশন<span class="end" id="pf-promo-end">2টি চলমান</span></button>
     <div class="card"><b>🏅 আমার অর্জন</b><div id="achievements" style="margin-top:10px"></div>
     <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
@@ -568,7 +628,7 @@ nav button.on{background:linear-gradient(145deg,rgba(61,185,245,.22),rgba(245,16
   <details><summary>প্রমোশন কীভাবে কাজ করে?</summary><p>প্রমোশন ট্যাবে ধরন বেছে লিংক ও পরিমাণ দিন। আপনার চ্যানেল/পোস্ট অন্য ব্যবহারকারীদের টাস্ক তালিকায় যাবে; তারা অংশ নিলে আপনার ব্যালান্স থেকে Joy Coin কাটবে। অগ্রগতি লাইভ দেখতে পাবেন, যেকোনো সময় থামাতে বা বাতিল করে বাকি Joy Coin ফেরত নিতে পারবেন।</p></details>
   <details><summary>চ্যানেল যাচাই কেন লাগবে?</summary><p>@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।</p></details>
   <details><summary>চ্যানেলে কতদিন থাকতে হবে?</summary><p>টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।</p></details>
-  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>হ্যাঁ — ওয়ালেটের "Withdraw" থেকে কয়েন উত্তোলন করা যায় (১০,০০০ Joy Coin = ১ ডলার, USDT-তে পেমেন্ট)। এছাড়া Joy Coin দিয়ে নিজের চ্যানেল/গ্রুপ/বট/পোস্টের প্রমোশনও চালানো যায়। টপ-আপ হয় Telegram Stars দিয়ে, বটের ভেতরেই।</p></details>
+  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>হ্যাঁ — ওয়ালেটের "Withdraw" থেকে কয়েন উত্তোলন করা যায় (১০,০০০ Joy Coin = ২ ডলার, USDT-তে পেমেন্ট)। এছাড়া Joy Coin দিয়ে নিজের চ্যানেল/গ্রুপ/বট/পোস্টের প্রমোশনও চালানো যায়। টপ-আপ হয় Telegram Stars দিয়ে, বটের ভেতরেই।</p></details>
   <button class="btn btn-soft" style="width:100%;margin-top:14px" onclick="toast('সাপোর্ট বটে মেসেজ পাঠানো হয়েছে — শীঘ্রই উত্তর পাবেন')"><svg class="icn"><use href="#i-help"/></svg>সাপোর্টে মেসেজ করুন</button>
 </section>
 </div>
@@ -750,8 +810,13 @@ function taskRow(t){
     + '<div style="text-align:right"><div class="reward"><span class="coin" style="width:19px;height:19px;font-size:10px">J</span><span class="num">+'+t.reward+'</span></div>'
     + '<div style="margin-top:5px">'+btn+'</div></div></div>';
 }
+function sortTasks(list){
+  return list.slice().sort(function(a,b){
+    return ((a.done?1:0) - (b.done?1:0)) || (b.reward - a.reward) || (b.left - a.left);
+  });
+}
 function renderTasks(){
-  var list = TASKS.filter(function(t){ return taskFilter==='all' || t.cat===taskFilter; });
+  var list = sortTasks(TASKS.filter(function(t){ return taskFilter==='all' || t.cat===taskFilter; }));
   if (taskFilter==='all' && list.length) {
     var groups = [['channel','📣 চ্যানেল / গ্রুপ জয়েন'],['post','👀 পোস্ট ভিউ / রিঅ্যাকশন'],['bot','🤖 বট স্টার্ট'],['special','🎁 বিশেষ']];
     $('task-list').innerHTML = groups.map(function(g){
@@ -762,7 +827,7 @@ function renderTasks(){
     $('task-list').innerHTML = list.length ? list.map(taskRow).join('')
       : '<div class="empty">এই ধরনের টাস্ক এখন নেই</div>';
   }
-  $('home-tasks').innerHTML = TASKS.filter(function(t){return !t.done;}).slice(0,3).map(taskRow).join('')
+  $('home-tasks').innerHTML = sortTasks(TASKS.filter(function(t){return !t.done;})).slice(0,3).map(taskRow).join('')
     || '<div class="empty">আজকের সব টাস্ক শেষ — কাল আবার আসুন</div>';
   renderBalance();
 }
@@ -1097,11 +1162,11 @@ function renderTx(){
 var SELL = {wallet:{provider:"",network:"",address:"",saved:false}, sales:[],
   providers:["Binance","Bybit","OKX","KuCoin","MEXC","Bitget","Trust Wallet","MetaMask"],
   provider:"Binance"};
-function sellRate(){ return Math.max(1, SETTINGS.sellRate || 10000); }
+function sellRate(){ return Math.max(1, SETTINGS.sellRate || 5000); }
 function renderSell(){
   var card = $("sell-card"); if (!card) return;
   var rate = sellRate(), min = SETTINGS.sellMin || 10000;
-  $("sell-rate").textContent = fmt(rate) + " Joy Coin = $1.00";
+  $("sell-rate").textContent = "10,000 Joy Coin = $" + (10000 / rate).toFixed(2);
   $("sell-note").textContent = SETTINGS.sellEnabled
     ? "Withdraw your Joy Coin as USDT. Minimum " + fmt(min) + " Joy Coin. Payment is sent in USDT to your saved wallet after admin approval. Coins are held while your request is pending."
     : "Withdrawals are currently closed. Please try again later.";
@@ -1203,7 +1268,7 @@ function shareRef(){
 function renderLeaders(){
   if (!leaders.length) { $('leaderboard').innerHTML = '<div class="empty">এখনো কেউ নেই</div>'; return; }
   var medals = ['🥇','🥈','🥉',''];
-  $('leaderboard').innerHTML = leaders.map(function(l,i){
+  $('leaderboard').innerHTML = leaders.slice(0,5).map(function(l,i){
     return '<div class="row-card"'+(l.me?' style="border-color:var(--blue)"':'')+'>'
       + '<span class="ic" style="background:'+l.color+'">'+esc(l.name[0])+'</span>'
       + '<div class="grow"><b>'+(medals[i]?medals[i]+' ':'')+esc(l.name)+'</b><p>এই সপ্তাহের আয়</p></div>'
@@ -1606,7 +1671,7 @@ var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
   refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2,
-  sellEnabled:1, sellRate:10000, sellMin:10000,
+  sellEnabled:1, sellRate:5000, sellMin:10000,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -1750,7 +1815,7 @@ function settingsForm(){
     + '<p class="note">ইউজার ওয়ালেট থেকে উত্তোলনের আবেদন করবে, কয়েন hold থাকবে। '
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
     + row("set-sellEnabled","উত্তোলন চালু (১) / বন্ধ (০)", st.sell_enabled == null ? 1 : st.sell_enabled)
-    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 10000)
+    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 5000)
     + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 10000);
   html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
     + '<textarea class="inp num" id="set-milestones" rows="4">'
@@ -1971,7 +2036,7 @@ function syncFromServer(){
   apiCall("/api/leaderboard").then(function(d){
     if (!d.ok) return;
     var colors = ["#f5a623","#229ed9","#e5484d","#7c5cff","#22b573"];
-    leaders = d.leaders.map(function(l,i){
+    leaders = d.leaders.slice(0,5).map(function(l,i){
       return {name:l.name || "ইউজার", pts:l.earned, color:colors[i % colors.length]};
     });
     renderLeaders();
@@ -1997,7 +2062,7 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "কী প্রমোট করবেন?":"What will you promote?","সাবস্ক্রাইবার":"Subscribers","পোস্ট ভিউ":"Post views",
 "রিঅ্যাকশন":"Reactions","বট স্টার্ট":"Bot starts","চ্যানেল বুস্ট":"Channel boosts","গ্রুপ মেম্বার":"Group members",
 "আমার প্রমোশন":"My promotions","চলমান প্রমোশন":"Active promotions","এখনো কোনো প্রমোশন নেই":"No promotions yet",
-"ওয়ালেট ও টপ-আপ":"Wallet & top-up","💸 Withdraw — কয়েন তুলুন":"💸 Withdraw your coins","Withdraw — কয়েন তুলুন":"Withdraw your coins","10,000 Joy Coin = $1 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট":"10,000 Joy Coin = $1 USDT · Paid to 8 wallets incl. Binance / Bybit","(হাতে লিখেও দেওয়া যাবে)":"(or type it)","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
+"ওয়ালেট ও টপ-আপ":"Wallet & top-up","💸 Withdraw — কয়েন তুলুন":"💸 Withdraw your coins","Withdraw — কয়েন তুলুন":"Withdraw your coins","10,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট":"10,000 Joy Coin = $2 USDT · Paid to 8 wallets incl. Binance / Bybit","(হাতে লিখেও দেওয়া যাবে)":"(or type it)","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
 "অ্যাডমিন প্যানেল":"Admin panel","মালিকের জন্য":"Owner only","ডার্ক মোড":"Dark mode","অ্যাকাউন্ট":"Account",
 "সাপোর্টে মেসেজ করো":"Message support","আমার অর্জন":"My achievements","খোঁজো":"Search","নাও":"Claim",
 "স্পিন করো":"Spin now","লাকি স্পিন":"Lucky spin","প্রোমো কোড":"Promo code","ইনভাইট মাইলস্টোন":"Invite milestones",

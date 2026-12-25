@@ -71,10 +71,11 @@ DEFAULT_SETTINGS = {
     "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
     "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
     "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
-    # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ১ ডলার
+    # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
-    "sell_coins_per_usd": 10000,          # কত কয়েনে ১ ডলার
+    "sell_coins_per_usd": 5000,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
+    "settings_version": 2,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -99,6 +100,25 @@ def get_settings():
                         data[k].update(v)
                     else:
                         data[k] = v
+                # মাইগ্রেশন v2: উত্তোলনের হার ১০,০০০ কয়েন = ২ ডলার।
+                # DB-তে পুরনো হার (১০,০০০ কয়েন = ১ ডলার) সেভ থাকলেও
+                # একবার নতুন হার বসিয়ে সেভ করে দেওয়া হয়; এরপর অ্যাডমিন
+                # প্যানেল থেকে হার বদলালে সেটাই থাকবে (ভার্সন ২ হয়ে গেছে)।
+                try:
+                    _ver = int(saved.get("settings_version") or 0)
+                except (TypeError, ValueError):
+                    _ver = 0
+                if _ver < 2:
+                    data["sell_coins_per_usd"] = 5000
+                    data["settings_version"] = 2
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
         except Exception:
             pass
     _SETTINGS_CACHE.update(at=now, data=data)
@@ -747,7 +767,7 @@ class handler(BaseHTTPRequestHandler):
                 rows = [dict(r) for r in c.execute(
                     """SELECT t.*, EXISTS(SELECT 1 FROM completions x
                        WHERE x.user_id=? AND x.task_id=t.id) AS done
-                       FROM tasks t WHERE t.active=1 ORDER BY t.id DESC""",
+                       FROM tasks t WHERE t.active=1 ORDER BY done ASC, t.reward DESC, t.id DESC""",
                     (user["id"],))]
                 return self.send_json({"ok": True, "tasks": rows})
             if path == "/api/campaigns":
@@ -776,7 +796,7 @@ class handler(BaseHTTPRequestHandler):
                     ).fetchone()["n"]})
             if path == "/api/leaderboard":
                 rows = [dict(r) for r in c.execute(
-                    "SELECT name,earned FROM users ORDER BY earned DESC LIMIT 20")]
+                    "SELECT name,earned FROM users ORDER BY earned DESC LIMIT 5")]
                 return self.send_json({"ok": True, "leaders": rows})
             if path == "/api/admin" and user["id"] in ADMIN_IDS:
                 today = int(time.time()) - 86400
@@ -1198,7 +1218,7 @@ class handler(BaseHTTPRequestHandler):
             if not st.get("sell_enabled", 1):
                 return self.send_json({"ok": False,
                     "error": "Withdrawals are currently closed. Please try again later."})
-            rate = max(1, int(st.get("sell_coins_per_usd", 10000)))
+            rate = max(1, int(st.get("sell_coins_per_usd", 5000)))
             min_coins = max(1, int(st.get("sell_min_coins", 10000)))
             try:
                 coins = int(data.get("coins", 0))
