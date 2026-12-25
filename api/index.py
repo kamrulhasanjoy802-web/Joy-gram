@@ -1357,6 +1357,10 @@ class handler(BaseHTTPRequestHandler):
             if text.startswith("/start") and len(text.split()) > 1:
                 sp = text.split()[1]
             frm["_start_param"] = sp
+            if PUBLIC_URL:
+                tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
+                    "type": "web_app", "text": "Open App",
+                    "web_app": {"url": PUBLIC_URL + "/?v=4"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -1388,7 +1392,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL + "/?v=3"}}]]}
+                         "web_app": {"url": PUBLIC_URL + "/?v=4"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
