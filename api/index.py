@@ -1379,13 +1379,18 @@ class handler(BaseHTTPRequestHandler):
                        "/app — Mini App খোলো\n/balance — ব্যালান্স দেখো"})
             else:
                 payload = {"chat_id": chat_id,
-                           "text": "👋 JoyGram-এ স্বাগতম!\nটাস্ক করে পয়েন্ট আয় করো, "
-                                   "পয়েন্ট দিয়ে তোমার চ্যানেলের প্রমোশন চালাও।"}
+                           "photo": (PUBLIC_URL + "/bot-welcome.png") if PUBLIC_URL else "",
+                           "caption": "👋 JoyGram-এ স্বাগতম!\n\n"
+                                   "🎁 সহজ কাজ করে Joy Coin আয় করো\n"
+                                   "📺 বিজ্ঞাপন দেখলেও কয়েন\n"
+                                   "👥 বন্ধুকে ডাকলে ৫০ কয়েন বোনাস\n"
+                                   "📣 জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো, এক টাকাও খরচ ছাড়া\n\n"
+                                   "নিচের বাটনে চাপ দিয়ে শুরু করো 👇"}
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
                          "web_app": {"url": PUBLIC_URL + "/?v=3"}}]]}
-                tg_api("sendMessage", payload)
+                tg_api("sendPhoto" if payload.get("photo") else "sendMessage", payload)
         return self.send_json({"ok": True})
 
 
@@ -1395,6 +1400,8 @@ def setup_bot():
         return
     me = tg_api("getMe")
     print("Bot:", me.get("result", {}).get("username") or me)
+    tg_api("setMyDescription", {"description": "🎁 JoyGram — সহজ কাজ করে Joy Coin আয় করো, বিজ্ঞাপন দেখেও কয়েন, বন্ধুকে ডাকলে ৫০ বোনাস। জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো এক টাকাও খরচ ছাড়া!"})
+    tg_api("setMyShortDescription", {"short_description": "কাজ করে Joy Coin আয়, কয়েন দিয়ে চ্যানেল প্রচার 🎁"})
     tg_api("setMyCommands", {"commands": [
         {"command": "start", "description": "অ্যাপ শুরু করো"},
         {"command": "app", "description": "Mini App খোলো"},
