@@ -1407,6 +1407,14 @@ class handler(BaseHTTPRequestHandler):
                 else:
                     tg_api("sendMessage", {"chat_id": chat_id,
                            "text": "⛔ এই কমান্ড শুধু অ্যাডমিনের জন্য।"})
+            elif text and not text.startswith("/") and user["id"] not in ADMIN_IDS:
+                # সাপোর্ট মেসেজ: ইউজারের লেখা অ্যাডমিনের কাছে পাঠানো
+                tg_api("sendMessage", {"chat_id": admin_id(), "text":
+                       f"💬 সাপোর্ট মেসেজ\n"
+                       f"নাম: {frm.get('first_name','')} (@{frm.get('username','-')})\n"
+                       f"ID: {user['id']}\n\n{text}"})
+                tg_api("sendMessage", {"chat_id": chat_id, "text":
+                       "✅ তোমার মেসেজ পৌঁছেছে। শীঘ্রই উত্তর পাবে।"})
             elif text.startswith("/balance"):
                 tg_api("sendMessage", {"chat_id": chat_id,
                                        "text": f"তোমার ব্যালান্স: 🪙 {user['balance']} POINT"})
