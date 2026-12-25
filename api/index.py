@@ -509,9 +509,28 @@ def clawback(user_id, task, reason):
                   (task["reward"], task["reward"], user_id))
         c.execute("INSERT INTO history(user_id,text,amount,at) VALUES(?,?,?,?)",
                   (user_id, "আগেভাগে লিভ — কয়েন ফেরত", -task["reward"], int(time.time())))
+        owner = None
         if task.get("campaign_id"):
             c.execute("UPDATE campaigns SET done=max(0,done-1) WHERE id=?",
                       (task["campaign_id"],))
+            row2 = c.execute("SELECT owner FROM campaigns WHERE id=?",
+                             (task["campaign_id"],)).fetchone()
+            owner = row2["owner"] if row2 else None
+        bal_row = c.execute("SELECT balance FROM users WHERE id=?", (user_id,)).fetchone()
+        new_bal = bal_row["balance"] if bal_row else 0
+    # ফেরত আনা কয়েনের অর্ধেক অ্যাডমিন, অর্ধেক কাজ-দেওয়া ইউজার
+    half = task["reward"] // 2
+    credit_admin(half, "লিভ ফেরতের ভাগ")
+    if owner and task["reward"] - half > 0:
+        credit(owner, task["reward"] - half, "লিভ ফেরত (তোমার টাস্ক)")
+    if new_bal < 0 and owner:
+        loss = task["reward"]
+        comp = max(1, round(loss * 0.2))
+        tg_api("sendMessage", {"chat_id": admin_id(), "text":
+               f"⚠️ লিভ ফেরতের ঘটনা: ইউজার {user_id} আগেভাগে লিভ নিয়েছে, "
+               f"তার ব্যালান্স এখন {new_bal} (ঋণ)। কাজ-দেওয়া ইউজার {owner}-এর "
+               f"লস 🪙 {loss}। ক্ষতিপূরণ হিসেবে ২০% = 🪙 {comp} দিতে চাইলে "
+               f"অ্যাডমিন প্যানেল থেকে তাকে ট্রান্সফার করো।"})
     hold = get_settings()["hold_days"]
     tg_api("sendMessage", {"chat_id": user_id, "text":
            f"⚠️ তুমি {hold} দিন পূর্ণ হওয়ার আগেই চ্যানেল/গ্রুপ ছেড়ে দিয়েছ, "
@@ -885,14 +904,21 @@ class handler(BaseHTTPRequestHandler):
             credit_admin(margin * qty, f"প্রমোশনের ভাগ: {ctype} x{qty}")
             with db() as c:
                 cur = c.execute(
-                    "INSERT INTO campaigns(owner,type,link,chat_id,qty,price,created,unit_price,unit_reward)"
-                    " VALUES(?,?,?,?,?,?,?,?,?)",
+                    "INSERT INTO campaigns(owner,type,link,chat_id,qty,price,created,unit_price,unit_reward,status)"
+                    " VALUES(?,?,?,?,?,?,?,?,?,'active')",
                     (uid, ctype, link, chat_id, qty, total, int(time.time()),
                      unit_price, unit_reward))
                 camp_id = cur.lastrowid
+                titles = {"sub": "চ্যানেলে সাবস্ক্রাইব করো", "join": "গ্রুপে যোগ দাও",
+                          "view": "পোস্টটা দেখো", "react": "পোস্টে রিঅ্যাকশন দাও",
+                          "bot": "বট স্টার্ট করো"}
+                c.execute("INSERT INTO tasks(type,title,link,chat_id,reward,campaign_id)"
+                          " VALUES(?,?,?,?,?,?)",
+                          (ctype, titles.get(ctype, "টাস্ক") + f" ({link})", link,
+                           chat_id, unit_reward, camp_id))
             return self.send_json({"ok": True, "campaign_id": camp_id,
-                                   "status": "pending",
-                                   "note": "অ্যাডমিন অনুমোদন করলেই টাস্ক হিসেবে চালু হবে"})
+                                   "status": "active",
+                                   "note": "টাস্ক চালু হয়ে গেছে"})
 
         if path == "/api/campaigns/action":
             camp_id = int(data.get("campaign_id", 0))

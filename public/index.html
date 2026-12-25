@@ -352,7 +352,7 @@ nav svg.icn{width:23px;height:23px}
     <div class="calc"><span>মোট খরচ<br><small class="note" id="per-unit">প্রতি জনে 12 Joy Coin</small></span>
       <b class="num"><span id="promo-cost">1,200</span> Joy Coin</b></div>
     <button class="btn btn-blue" id="promo-create" onclick="createPromo()"><svg class="icn"><use href="#i-mega"/></svg>প্রমোশন শুরু করুন</button>
-    <p class="note" style="margin:10px 0 0">ব্যালান্স কম পড়লে টাস্ক করে আয় করুন অথবা ওয়ালেট থেকে টপ-আপ করুন। অর্ডার যেকোনো সময় থামানো বা বাতিল করা যায় — বাকি Joy Coin ফেরত পাবেন।</p>
+    <p class="note" style="margin:10px 0 0">⚠️ টাস্ক দেওয়ার আগে @joygrom_bot-কে তোমার চ্যানেল/গ্রুপে অ্যাডমিন করো। অ্যাডমিন না করলে কে যোগ দিল/লিভ নিল বট বুঝতে পারবে না — তখন ইউজার লিভ নিলেও কয়েন ফেরত আনা যাবে না, এর দায় JoyGram-এর থাকবে না।<br>ব্যালান্স কম পড়লে টাস্ক করে আয় করুন অথবা ওয়ালেট থেকে টপ-আপ করুন। অর্ডার যেকোনো সময় থামানো বা বাতিল করা যায় — বাকি Joy Coin ফেরত পাবেন।</p>
   </div>
 
   <h2>চ্যানেল যাচাই</h2>
@@ -821,7 +821,7 @@ function createPromo(){
         if (!d.ok) { err.textContent = d.error || "হয়নি"; haptic('error'); return; }
         $('promo-link').value = ''; syncFromServer(); haptic('success');
         openSheet('<div style="text-align:center;padding:8px 0"><h3>প্রমোশন জমা হয়েছে!</h3>'
-          + '<p>অ্যাডমিন অনুমোদন করলেই এটি টাস্ক তালিকায় চালু হবে।</p></div>'
+          + '<p>টাস্ক চালু হয়ে গেছে — এখনই টাস্ক তালিকায় দেখাচ্ছে।</p></div>'
           + sheetBtns('ঠিক আছে', 'closeSheet()'));
       }).catch(function(){ err.textContent = "সার্ভারে পৌঁছানো যাচ্ছে না"; });
     return;
