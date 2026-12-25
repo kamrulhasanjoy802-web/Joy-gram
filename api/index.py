@@ -49,8 +49,8 @@ DAILY_BONUS = 20
 
 # ── অ্যাডমিন সেটিংস (DB meta টেবিলে থাকে, অ্যাডমিন প্যানেল থেকে বদলানো যায়) ──
 DEFAULT_SETTINGS = {
-    "daily_bonus": 20, "daily_streak_bonus": 100,
-    "spin_min": 5, "spin_max": 20,
+    "daily_bonus": 5, "daily_streak_bonus": 30,
+    "spin_min": 2, "spin_max": 8,
     "ref_join_bonus": 50,        # রেফারেল লিংকে এলে নতুন ইউজার পাবে
     "ref_first_task_bonus": 50,  # বন্ধুর প্রথম টাস্কে রেফারার পাবে
     "commission_pct": 10, "commission_days": 9,  # দিন সংখ্যা ইউজারকে দেখানো হয় না
