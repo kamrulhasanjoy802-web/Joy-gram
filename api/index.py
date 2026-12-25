@@ -1365,7 +1365,7 @@ class handler(BaseHTTPRequestHandler):
                     if PUBLIC_URL:
                         payload["reply_markup"] = {"inline_keyboard": [[
                             {"text": "🛠 অ্যাডমিন প্যানেল",
-                             "web_app": {"url": PUBLIC_URL + "/?admin=1"}}]]}
+                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=3"}}]]}
                     tg_api("sendMessage", payload)
                 else:
                     tg_api("sendMessage", {"chat_id": chat_id,
@@ -1384,7 +1384,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL}}]]}
+                         "web_app": {"url": PUBLIC_URL + "/?v=3"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 

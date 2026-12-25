@@ -1964,7 +1964,7 @@ function openLangPicker(){
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
   renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) { syncFromServer(); setInterval(syncFromServer, 1000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
+  if (LIVE) { S.balance = 0; renderBalance(); syncFromServer(); setInterval(syncFromServer, 1000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
