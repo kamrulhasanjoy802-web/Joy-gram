@@ -73,9 +73,9 @@ DEFAULT_SETTINGS = {
     "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
     # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
-    "sell_coins_per_usd": 5000,           # কত কয়েনে ১ ডলার
+    "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 2,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 3,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -108,9 +108,9 @@ def get_settings():
                     _ver = int(saved.get("settings_version") or 0)
                 except (TypeError, ValueError):
                     _ver = 0
-                if _ver < 2:
-                    data["sell_coins_per_usd"] = 5000
-                    data["settings_version"] = 2
+                if _ver < 3:
+                    data["sell_coins_per_usd"] = 3333
+                    data["settings_version"] = 3
                     try:
                         with db() as c2:
                             c2.execute(
