@@ -49,7 +49,7 @@ DAILY_BONUS = 20
 
 # ── ট্যাপ মাইনিং + Swap (সৎ হিসাব, প্রথম দিন থেকেই লেখা থাকে) ──
 # হিসাব: ১০,০০০ Joy Coin = ১ ডলার; উত্তোলন ন্যূনতম ৫ ডলার (= ৫০,০০০ কয়েন)।
-# Swap চালু হবে ৩ মার্চ ২০২৭ (ঢাকার সময় রাত ১২টা থেকে) — তার আগে বাটন বন্ধ।
+# Swap চালু হবে ২৩ ফেব্রুয়ারি ২০২৭ (ঢাকার সময় রাত ১২টা থেকে) — তার আগে বাটন বন্ধ।
 MINING_TAP_REWARD = 1          # প্রতি ট্যাপে Joy Coin
 MINING_ENERGY_MAX = 1000       # সর্বোচ্চ এনার্জি
 MINING_REFILL_PER_SEC = 1      # প্রতি সেকেন্ডে এনার্জি রিফিল
@@ -93,7 +93,7 @@ DEFAULT_SETTINGS = {
     "swap_enabled": 1,                    # ১=Swap তারিখ থেকে চালু, ০=বন্ধ
     "swap_coins_per_usd": 10000,          # কত Joy Coin = ১ ডলার
     "swap_min_withdraw_usd": 5,           # উত্তোলন ন্যূনতম ডলার
-    "swap_open_date": "2027-03-03",       # Swap চালুর তারিখ (ঢাকার সময়)
+    "swap_open_date": "2027-02-23",       # Swap চালুর তারিখ (ঢাকার সময়)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -478,7 +478,7 @@ def swap_open_at(st=None):
     """অ্যাডমিন সেটিংসের তারিখ (ঢাকার সময় রাত ১২টা) থেকে timestamp।"""
     st = st or get_settings()
     try:
-        d = datetime.strptime(str(st.get("swap_open_date") or "2027-03-03"),
+        d = datetime.strptime(str(st.get("swap_open_date") or "2027-02-23"),
                               "%Y-%m-%d").replace(tzinfo=TZ)
         return int(d.timestamp())
     except ValueError:
@@ -524,7 +524,7 @@ def mining_state(user, st=None):
         "coins_per_usd": rate,
         "min_withdraw_usd": int(st["swap_min_withdraw_usd"]),
         "swap_open_at": open_at,
-        "swap_open_date": st.get("swap_open_date") or "2027-03-03",
+        "swap_open_date": st.get("swap_open_date") or "2027-02-23",
         "swap_open": bool(st["swap_enabled"]) and now >= open_at,
         "server_time": now,
     }
@@ -1051,7 +1051,7 @@ class handler(BaseHTTPRequestHandler):
             if not st["swap_enabled"] or int(time.time()) < open_at:
                 return self.send_json({"ok": False,
                     "swap_open_at": open_at,
-                    "error": "সোয়াপ চালু হবে ৩ মার্চ ২০২৭"})
+                    "error": "সোয়াপ চালু হবে ২৩ ফেব্রুয়ারি ২০২৭"})
             try:
                 coins = int(data.get("coins", 0))
             except (TypeError, ValueError):
@@ -1094,7 +1094,7 @@ class handler(BaseHTTPRequestHandler):
             if not st["swap_enabled"] or int(time.time()) < open_at:
                 return self.send_json({"ok": False,
                     "swap_open_at": open_at,
-                    "error": "উত্তোলন চালু হবে ৩ মার্চ ২০২৭"})
+                    "error": "উত্তোলন চালু হবে ২৩ ফেব্রুয়ারি ২০২৭"})
             try:
                 usd_cents = int(round(float(data.get("amount_usd", 0)) * 100))
             except (TypeError, ValueError):

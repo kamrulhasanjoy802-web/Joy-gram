@@ -402,7 +402,7 @@ select.inp{appearance:none}
 
   <h2>🔄 Swap — Joy Coin থেকে ডলার</h2>
   <div class="card">
-    <b id="swap-open-text">সোয়াপ চালু হবে ৩ মার্চ ২০২৭</b>
+    <b id="swap-open-text">সোয়াপ চালু হবে ২৩ ফেব্রুয়ারি ২০২৭</b>
     <div class="countdown" id="swap-countdown">
       <div><b class="num" id="cd-d">–</b><span>দিন</span></div>
       <div><b class="num" id="cd-h">–</b><span>ঘণ্টা</span></div>
@@ -414,7 +414,7 @@ select.inp{appearance:none}
     <label class="f" for="swap-coins">কত Joy Coin Swap করবে?</label>
     <input class="inp num" id="swap-coins" type="number" min="100" step="100" placeholder="যেমন 50000" oninput="calcSwap()">
     <div class="calc"><span>তুমি পাবে</span><b class="num" id="swap-get">$0.00</b></div>
-    <button class="btn btn-blue" id="swap-btn" onclick="doSwap()" disabled>সোয়াপ চালু হবে ৩ মার্চ ২০২৭</button>
+    <button class="btn btn-blue" id="swap-btn" onclick="doSwap()" disabled>সোয়াপ চালু হবে ২৩ ফেব্রুয়ারি ২০২৭</button>
     <div id="swap-history" style="margin-top:12px"></div>
   </div>
 
@@ -488,7 +488,7 @@ select.inp{appearance:none}
 
   <h2>💸 উত্তোলন</h2>
   <div class="card">
-    <b id="withdraw-open-text">উত্তোলন চালু হবে ৩ মার্চ ২০২৭</b>
+    <b id="withdraw-open-text">উত্তোলন চালু হবে ২৩ ফেব্রুয়ারি ২০২৭</b>
     <p class="note" style="margin:6px 0 0">Swap করে ডলার ব্যালান্সে আনো, তারপর এখান থেকে উত্তোলনের আবেদন করো। ন্যূনতম <span class="num" id="withdraw-min-note">5</span> ডলার। আবেদন গেলে মালিক যাচাই করে পাঠিয়ে দেবে, বটে মেসেজ পাবে।</p>
     <label class="f" for="wd-amount">পরিমাণ (ডলার)</label>
     <input class="inp num" id="wd-amount" type="number" min="5" step="0.01" placeholder="যেমন 5">
@@ -501,7 +501,7 @@ select.inp{appearance:none}
     </select>
     <label class="f" for="wd-address">নম্বর / অ্যাড্রেস</label>
     <input class="inp" id="wd-address" placeholder="যে নম্বর/অ্যাড্রেসে টাকা যাবে" autocomplete="off">
-    <button class="btn btn-blue" id="wd-btn" style="margin-top:14px" onclick="doWithdraw()" disabled>উত্তোলন চালু হবে ৩ মার্চ ২০২৭</button>
+    <button class="btn btn-blue" id="wd-btn" style="margin-top:14px" onclick="doWithdraw()" disabled>উত্তোলন চালু হবে ২৩ ফেব্রুয়ারি ২০২৭</button>
     <div id="wd-history" style="margin-top:12px"></div>
   </div>
 
@@ -602,7 +602,7 @@ select.inp{appearance:none}
   <details><summary>প্রমোশন কীভাবে কাজ করে?</summary><p>প্রমোশন ট্যাবে ধরন বেছে লিংক ও পরিমাণ দিন। আপনার চ্যানেল/পোস্ট অন্য ব্যবহারকারীদের টাস্ক তালিকায় যাবে; তারা অংশ নিলে আপনার ব্যালান্স থেকে Joy Coin কাটবে। অগ্রগতি লাইভ দেখতে পাবেন, যেকোনো সময় থামাতে বা বাতিল করে বাকি Joy Coin ফেরত নিতে পারবেন।</p></details>
   <details><summary>চ্যানেল যাচাই কেন লাগবে?</summary><p>@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।</p></details>
   <details><summary>চ্যানেলে কতদিন থাকতে হবে?</summary><p>টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।</p></details>
-  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>হ্যাঁ — Swap চালু হবে ৩ মার্চ ২০২৭। হিসাব প্রথম দিন থেকেই পরিষ্কার: ১০,০০০ Joy Coin = ১ ডলার, উত্তোলন ন্যূনতম ৫ ডলার। Swap করলে ডলার ওয়ালেটে যাবে, তারপর উত্তোলনের আবেদন করা যাবে। Joy Coin দিয়ে প্রমোশনও চালানো যায়, টপ-আপ হয় Telegram Stars দিয়ে।</p></details>
+  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>হ্যাঁ — Swap চালু হবে ২৩ ফেব্রুয়ারি ২০২৭। হিসাব প্রথম দিন থেকেই পরিষ্কার: ১০,০০০ Joy Coin = ১ ডলার, উত্তোলন ন্যূনতম ৫ ডলার। Swap করলে ডলার ওয়ালেটে যাবে, তারপর উত্তোলনের আবেদন করা যাবে। Joy Coin দিয়ে প্রমোশনও চালানো যায়, টপ-আপ হয় Telegram Stars দিয়ে।</p></details>
   <button class="btn btn-soft" style="width:100%;margin-top:14px" onclick="toast('সাপোর্ট বটে মেসেজ পাঠানো হয়েছে — শীঘ্রই উত্তর পাবেন')"><svg class="icn"><use href="#i-help"/></svg>সাপোর্টে মেসেজ করুন</button>
 </section>
 </div>
@@ -1538,7 +1538,7 @@ var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2,
   miningEnabled:1, tapReward:1, energyMax:1000, refillPerSec:1, dailyGoal:500,
-  swapEnabled:1, coinsPerUsd:10000, minWithdrawUsd:5, swapOpenDate:"2027-03-03",
+  swapEnabled:1, coinsPerUsd:10000, minWithdrawUsd:5, swapOpenDate:"2027-02-23",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -1688,7 +1688,7 @@ function settingsForm(){
     + row("set-minWithdraw","উত্তোলন ন্যূনতম (ডলার)", st.swap_min_withdraw_usd)
     + '<label class="f">Swap চালুর তারিখ</label>'
     + '<input class="inp num" id="set-swapOpenDate" type="date" value="'
-    + esc(st.swap_open_date || "2027-03-03") + '">';
+    + esc(st.swap_open_date || "2027-02-23") + '">';
   html += '<h3 style="margin-top:18px">📺 Adsgram বিজ্ঞাপন</h3>'
     + '<p class="note">Adsgram অ্যাকাউন্ট থেকে block ID বসালেই বিজ্ঞাপন চালু হবে। '
     + 'খালি রাখলে পুরোপুরি বন্ধ থাকবে, ইউজার কিছুই দেখবে না।</p>'
@@ -1857,7 +1857,7 @@ function mineLive(){ return typeof LIVE !== 'undefined' && LIVE; }
 function unackedTaps(){ return (window._pendingTaps || 0) + (window._inflightTaps || 0); }
 function swapOpenMs(){
   if (MINE.swapOpenAt) return MINE.swapOpenAt * 1000;
-  return Date.parse((SETTINGS.swapOpenDate || "2027-03-03") + "T00:00:00+06:00");
+  return Date.parse((SETTINGS.swapOpenDate || "2027-02-23") + "T00:00:00+06:00");
 }
 function swapIsOpen(){ return !!SETTINGS.swapEnabled && Date.now() >= swapOpenMs(); }
 function usdText(cents){ return "$" + (cents / 100).toFixed(2); }
@@ -2047,7 +2047,7 @@ function tapCoin(ev){
   });
 }
 function doSwap(){
-  if (!swapIsOpen()) { toast("সোয়াপ চালু হবে ৩ মার্চ ২০২৭"); return; }
+  if (!swapIsOpen()) { toast("সোয়াপ চালু হবে ২৩ ফেব্রুয়ারি ২০২৭"); return; }
   var coins = parseInt($("swap-coins").value) || 0;
   if (coins < 100) { toast("কমপক্ষে ১০০ Joy Coin দাও"); return; }
   if (coins > S.balance) { toast("ব্যালান্স কম আছে"); return; }
@@ -2064,7 +2064,7 @@ function doSwap(){
   }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
 }
 function doWithdraw(){
-  if (!swapIsOpen()) { toast("উত্তোলন চালু হবে ৩ মার্চ ২০২৭"); return; }
+  if (!swapIsOpen()) { toast("উত্তোলন চালু হবে ২৩ ফেব্রুয়ারি ২০২৭"); return; }
   var amount = parseFloat($("wd-amount").value) || 0;
   var method = $("wd-method").value;
   var address = $("wd-address").value.trim();
@@ -2356,8 +2356,8 @@ Object.assign(DICT.en,{
 "আজকের লক্ষ্য":"Today's goal","সেরা মাইনার":"Top miners",
 "এখনো কেউ মাইনিং শুরু করেনি — তুমিই প্রথম হও!":"No one has started mining yet — be the first!",
 "Swap — Joy Coin থেকে ডলার":"Swap — Joy Coin to dollars",
-"সোয়াপ চালু হবে ৩ মার্চ ২০২৭":"Swap opens on 3 March 2027",
-"উত্তোলন চালু হবে ৩ মার্চ ২০২৭":"Withdrawals open on 3 March 2027",
+"সোয়াপ চালু হবে ২৩ ফেব্রুয়ারি ২০২৭":"Swap opens on 3 March 2027",
+"উত্তোলন চালু হবে ২৩ ফেব্রুয়ারি ২০২৭":"Withdrawals open on 3 March 2027",
 "Swap চালু আছে":"Swap is open","উত্তোলন চালু আছে":"Withdrawals are open",
 "দিন":"Days","ঘণ্টা":"Hours","মিনিট":"Minutes","সেকেন্ড":"Seconds",
 "১ ডলার":"1 dollar","হিসাবটা প্রথম দিন থেকেই পরিষ্কার:":"The rate is clear from day one:",
