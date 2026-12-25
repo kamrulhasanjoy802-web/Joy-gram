@@ -1654,7 +1654,7 @@ var LIVE = !!(tg && tg.initData);
 function syncFromServer(){
   if (!LIVE) return;
   apiCall("/api/me").then(function(d){
-    if (!d.ok) return;
+    if (!d.ok) { if (!window._syncErrShown) { window._syncErrShown = 1; toast("ব্যালান্স আসছে না: " + (d.error || "অজানা")); } return; }
     S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent; renderBalance();
     S.refEarned = d.ref_earned || 0;
     S.refCount = d.referrals || 0;
