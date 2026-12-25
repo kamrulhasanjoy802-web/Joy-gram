@@ -625,6 +625,9 @@ class handler(BaseHTTPRequestHandler):
         if not user:
             return self.send_json({"ok": False, "error": "unauthorized"}, 401)
         with db() as c:
+            if path == "/api/balance":
+                return self.send_json({"ok": True, "balance": user["balance"],
+                                       "earned": user["earned"]})
             if path == "/api/me":
                 run_periodic()
                 hist = [dict(r) for r in c.execute(
@@ -1360,7 +1363,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL + "/?v=5"}}})
+                    "web_app": {"url": PUBLIC_URL + "/?v=6"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -1369,7 +1372,7 @@ class handler(BaseHTTPRequestHandler):
                     if PUBLIC_URL:
                         payload["reply_markup"] = {"inline_keyboard": [[
                             {"text": "🛠 অ্যাডমিন প্যানেল",
-                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=5"}}]]}
+                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=6"}}]]}
                     tg_api("sendMessage", payload)
                 else:
                     tg_api("sendMessage", {"chat_id": chat_id,
@@ -1392,7 +1395,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL + "/?v=5"}}]]}
+                         "web_app": {"url": PUBLIC_URL + "/?v=6"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
