@@ -213,6 +213,7 @@ html[data-theme="dark"] .step i{color:#7ccbf5}
 svg.icn{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .quick svg.icn,.type svg.icn{width:21px;height:21px}
 nav svg.icn{width:23px;height:23px}
+.adm-sec{background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}.adm-sec summary{font-weight:700;font-size:16px;cursor:pointer;list-style:none}.adm-sec summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -1243,11 +1244,11 @@ function renderAdminLive(d){
     + ' · টাস্ক সম্পন্ন: আজ ' + st.completions_today + ' / মোট ' + st.completions
     + '<br>📺 বিজ্ঞাপন দেখেছে আজ: ' + (st.ad_today || 0) + ' বার · কয়েন গেছে 🪙 ' + (st.ad_coins_today || 0) + '</p>'
 
-    + '<h3 style="margin-top:18px">📣 সব ক্যাম্পেইন (' + d.campaigns.length + ')</h3>'
+    + '<details class="adm-sec"><summary>📣 সব ক্যাম্পেইন (' + d.campaigns.length + ')</summary>'
     + (d.campaigns.length ? d.campaigns.map(campRow).join("")
        : '<p class="note">এখনো কোনো ক্যাম্পেইন নেই। কেউ প্রমোশন কিনলে এখানে দেখাবে।</p>')
 
-    + '<h3 style="margin-top:18px">✅ সব টাস্ক (' + d.tasks.length + ')</h3>'
+    + '</details><details class="adm-sec"><summary>✅ সব টাস্ক (' + d.tasks.length + ')</summary>'
     + '<p class="note">তোমার চ্যানেলের টাস্কসহ সব টাস্ক এখানে — এডিট/বন্ধ/মুছতে পারো।</p>'
     + d.tasks.map(taskRowAdm).join("")
     + '<label class="f">নতুন টাস্ক যোগ করো (নিজের চ্যানেলের জন্য ফ্রি)</label>'
@@ -1261,27 +1262,27 @@ function renderAdminLive(d){
     + '<input class="inp num" id="new-task-reward" type="number" value="10" style="flex:1" placeholder="কয়েন"></div>'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminCreateTask()">টাস্ক যোগ করো</button>'
 
-    + '<h3 style="margin-top:18px">👥 সাম্প্রতিক ইউজার</h3>'
+    + '</details><details class="adm-sec"><summary>👥 ইউজার</summary>'
     + '<div id="adm-users">' + d.users.map(userRow).join("") + '</div>'
     + '<label class="f">ইউজার খোঁজো (নাম / username / ID)</label>'
     + '<input class="inp" id="adm-q" placeholder="খুঁজতে লিখো…">'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminSearch()">খোঁজো</button>'
 
-    + '<h3 style="margin-top:18px">⭐ Stars পেমেন্ট</h3>'
+    + '</details><details class="adm-sec"><summary>⭐ Stars পেমেন্ট</summary>'
     + '<p class="note">Stars তোমার বটের Telegram ব্যালান্সে জমা হয় (BotFather থেকে দেখা/তোলা যায়)।</p>'
     + payments
 
-    + '<h3 style="margin-top:18px">🎟 প্রোমো কোড</h3>' + promosHtml
+    + '</details><details class="adm-sec"><summary>🎟 প্রোমো কোড</summary>' + promosHtml
     + '<input class="inp" id="new-promo-code" placeholder="নতুন কোড, যেমন JOY100">'
     + '<div style="display:flex;gap:8px;margin-top:8px">'
     + '<input class="inp num" id="new-promo-coins" type="number" value="50" style="flex:1" placeholder="কয়েন">'
     + '<input class="inp num" id="new-promo-uses" type="number" value="1000" style="flex:1" placeholder="কতজন"></div>'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminCreatePromo()">প্রোমো কোড বানাও</button>'
 
-    + '<label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
+    + '</details><details class="adm-sec"><summary>📢 ঘোষণা পাঠান</summary><label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
     + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
     + '<button class="btn btn-blue" style="margin-top:12px" onclick="broadcast()">বট দিয়ে পাঠান</button>'
-    + settingsForm()
+    + '</details><details class="adm-sec"><summary>⚙️ সেটিংস</summary>' + settingsForm() + '</details>'
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
   window._admUserRow = userRow;
 }
@@ -1531,7 +1532,7 @@ function renderAdminDemo(){
           + '<button class="btn btn-soft" style="min-height:38px;padding:6px 13px" onclick="approveOrder(' + i + ')">অনুমোদন</button></div>';
       }).join("") : '<p class="note">অনুমোদনের অপেক্ষায় কোনো অর্ডার নেই।</p>')
     + '</div>'
-    + '<label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
+    + '</details><details class="adm-sec"><summary>📢 ঘোষণা পাঠান</summary><label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
     + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
     + '<button class="btn btn-blue" style="margin-top:12px" onclick="broadcast()">বট দিয়ে পাঠান</button>'
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
