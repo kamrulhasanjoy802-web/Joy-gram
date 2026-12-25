@@ -181,9 +181,9 @@ details p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px}
 /* bottom nav */
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);z-index:40;
   background:var(--nav);backdrop-filter:blur(14px);border-top:1px solid var(--line);
-  display:grid;grid-template-columns:repeat(5,1fr);
+  display:grid;grid-template-columns:repeat(6,1fr);
   padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);padding:6px 0;border-radius:12px;position:relative}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--muted);padding:6px 0;border-radius:12px;position:relative}
 nav button.on{color:var(--blue)}
 nav .badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--red);color:#fff;font-size:10px;font-weight:800;
   min-width:17px;height:17px;border-radius:99px;display:grid;place-items:center;padding:0 4px}
@@ -213,6 +213,43 @@ html[data-theme="dark"] .step i{color:#7ccbf5}
 svg.icn{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .quick svg.icn,.type svg.icn{width:21px;height:21px}
 nav svg.icn{width:23px;height:23px}
+
+/* ── tap mining / swap / wallet ── */
+.mine-wrap{text-align:center;padding:6px 0 2px}
+.mine-bal{font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:9px;line-height:1.15}
+.mine-bal .coin{width:32px;height:32px;font-size:15px}
+.mine-usd{color:var(--muted);font-size:13.5px;margin-top:2px}
+.tap-zone{position:relative;display:grid;place-items:center;padding:22px 0 8px}
+.tap-coin{width:min(248px,68vw);aspect-ratio:1;border-radius:50%;position:relative;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background:radial-gradient(circle at 32% 26%,#ffe9a8,#f5a623 55%,#d98309 82%,#b96a04);
+  box-shadow:0 22px 44px rgba(217,131,9,.42),inset 0 -14px 28px rgba(0,0,0,.20),inset 0 10px 22px rgba(255,255,255,.45);
+  color:#fff;font-family:"Manrope",sans-serif;font-size:104px;font-weight:800;line-height:1;
+  display:grid;place-items:center;transition:transform .07s ease}
+.tap-coin::after{content:"";position:absolute;inset:14px;border-radius:50%;border:3px dashed rgba(255,255,255,.55)}
+.tap-coin:active{transform:scale(.955)}
+.tap-coin.empty{filter:grayscale(.55);opacity:.65}
+.tap-zone::before{content:"";position:absolute;width:min(300px,82vw);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,166,35,.38),transparent 68%);animation:minepulse 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes minepulse{0%,100%{transform:scale(.94);opacity:.65}50%{transform:scale(1.06);opacity:1}}
+.tap-coin::before{content:"";position:absolute;inset:-9px;border-radius:50%;
+  border:3px solid rgba(245,166,35,.35);border-top-color:rgba(245,166,35,.95);animation:minespin 7s linear infinite;pointer-events:none}
+@keyframes minespin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.tap-zone::before,.tap-coin::before{animation:none}}
+.tap-float{position:absolute;z-index:3;font-family:"Manrope",sans-serif;font-weight:800;font-size:24px;color:#b97a06;
+  pointer-events:none;animation:tapfloat .85s ease-out forwards;text-shadow:0 2px 8px rgba(255,255,255,.8)}
+html[data-theme="dark"] .tap-float{color:#ffcf6b;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+@keyframes tapfloat{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-92px) scale(1.18)}}
+.energy-row{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700}
+.energy-bar{flex:1;height:14px;border-radius:99px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+.energy-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f5a623,#22b573);transition:width .35s ease}
+.countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.countdown div{background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:9px 2px;text-align:center}
+.countdown b{font-size:19px;display:block;line-height:1.1}
+.countdown span{font-size:11px;color:var(--muted)}
+.swap-rate{display:flex;justify-content:space-between;align-items:center;background:var(--gold-soft);
+  border-radius:13px;padding:12px 14px;margin:12px 0;font-weight:700}
+select.inp{appearance:none}
 .adm-sec{background:var(--card,#fff);border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}.adm-sec summary{font-weight:700;font-size:16px;cursor:pointer;list-style:none}.adm-sec summary::-webkit-details-marker{display:none}
 </style>
 </head>
@@ -277,12 +314,13 @@ nav svg.icn{width:23px;height:23px}
     <button onclick="go('friends')"><span class="ic green"><svg class="icn"><use href="#i-users"/></svg></span>বন্ধু ডাকুন</button>
   </div>
 
-  <div class="card" id="ad-card" style="display:none;margin-top:18px">
+
+  <div class="card" style="margin-top:18px;cursor:pointer" onclick="go('mining')">
     <div class="daily">
-      <span class="ic"><svg class="icn"><use href="#i-play"/></svg></span>
-      <div style="flex:1"><b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b>
-      <p id="ad-sub">ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে</p></div>
-      <button class="btn btn-soft" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
+      <span class="ic"><svg class="icn"><use href="#i-boost"/></svg></span>
+      <div style="flex:1"><b>⛏️ ট্যাপ মাইনিং</b>
+      <p>বড় কয়েনে ট্যাপ করলেই +<span class="num" id="home-tap-reward">1</span> Joy Coin · এনার্জি <span class="num" id="home-energy">1000</span>/<span class="num" id="home-energy-max">1000</span></p></div>
+      <button class="btn btn-soft">মাইনিং করো</button>
     </div>
   </div>
 
@@ -325,8 +363,63 @@ nav svg.icn{width:23px;height:23px}
     <button class="chip" data-f="post">পোস্ট</button>
     <button class="chip" data-f="special">বিশেষ</button>
   </div>
+  <div class="card" id="ad-card" style="display:none;margin:0 0 14px">
+    <div class="daily">
+      <span class="ic"><svg class="icn"><use href="#i-play"/></svg></span>
+      <div style="flex:1"><b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b>
+      <p id="ad-sub">ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে</p></div>
+      <button class="btn btn-soft" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
+    </div>
+  </div>
   <div class="rows" id="task-list"></div>
   <p class="note" style="margin-top:14px">টাস্ক সম্পন্ন করার পর কমপক্ষে ৫ দিন সাবস্ক্রিপশন ধরে রাখুন, নইলে Joy Coin ফেরত নেওয়া হবে।</p>
+</section>
+
+<!-- ═══ MINING ═══ -->
+<section class="view" id="v-mining">
+  <h1>⛏️ ট্যাপ মাইনিং</h1>
+  <p class="sub">বড় Joy Coin-এ ট্যাপ করো — প্রতি ট্যাপে কয়েন সরাসরি ব্যালান্সে যোগ হবে।</p>
+  <div class="card mine-wrap">
+    <div class="mine-bal"><span class="coin">J</span><span class="num bal-num">0</span></div>
+    <div class="mine-usd">≈ $<span class="num" id="mine-usd-val">0.00</span> · <span class="num" id="mine-rate">10,000</span> Joy Coin = ১ ডলার</div>
+    <div class="tap-zone" id="tap-zone">
+      <button class="tap-coin" id="tap-coin" aria-label="ট্যাপ করে Joy Coin আয় করো">J</button>
+    </div>
+    <div class="energy-row"><span>⚡</span>
+      <div class="energy-bar"><i id="energy-fill" style="width:100%"></i></div>
+      <span class="num"><span id="energy-num">1000</span>/<span id="energy-max">1000</span></span>
+    </div>
+    <p class="note" style="margin:8px 0 0">প্রতি ট্যাপে +<span class="num" id="tap-reward">1</span> Joy Coin · এনার্জি প্রতি সেকেন্ডে +<span class="num" id="refill-num">1</span> রিফিল হয়</p>
+    <div class="stats">
+      <div class="stat"><b class="num" id="mine-taps-total">0</b><span>মোট ট্যাপ</span></div>
+      <div class="stat"><b class="num" id="mine-taps-today">0</b><span>আজকের ট্যাপ</span></div>
+      <div class="stat"><b class="num" id="mine-usd-bal">$0.00</b><span>ডলার ব্যালান্স</span></div>
+    </div>
+    <p class="note" style="margin:12px 0 0">🎯 আজকের লক্ষ্য: <span class="num" id="mine-goal-num">0</span>/<span class="num">500</span> ট্যাপ</p>
+    <div class="bar"><i id="mine-goal-fill" style="width:0%"></i></div>
+    <div id="mine-ach" style="margin-top:12px"></div>
+  </div>
+
+  <h2>🔄 Swap — Joy Coin থেকে ডলার</h2>
+  <div class="card">
+    <b id="swap-open-text">সোয়াপ চালু হবে ৩ মার্চ ২০২৭</b>
+    <div class="countdown" id="swap-countdown">
+      <div><b class="num" id="cd-d">–</b><span>দিন</span></div>
+      <div><b class="num" id="cd-h">–</b><span>ঘণ্টা</span></div>
+      <div><b class="num" id="cd-m">–</b><span>মিনিট</span></div>
+      <div><b class="num" id="cd-s">–</b><span>সেকেন্ড</span></div>
+    </div>
+    <div class="swap-rate"><span><span class="num" id="swap-rate-coins">10,000</span> Joy Coin</span><span>=</span><span>১ ডলার</span></div>
+    <p class="note" style="margin:0">হিসাবটা প্রথম দিন থেকেই পরিষ্কার: <span class="num" id="swap-rate-note">10,000</span> Joy Coin = ১ ডলার। উত্তোলন ন্যূনতম <span class="num" id="swap-min-note">5</span> ডলার। Swap করলে ডলার ওয়ালেটের ডলার ব্যালান্সে যাবে, তারপর উত্তোলনের আবেদন করা যাবে।</p>
+    <label class="f" for="swap-coins">কত Joy Coin Swap করবে?</label>
+    <input class="inp num" id="swap-coins" type="number" min="100" step="100" placeholder="যেমন 50000" oninput="calcSwap()">
+    <div class="calc"><span>তুমি পাবে</span><b class="num" id="swap-get">$0.00</b></div>
+    <button class="btn btn-blue" id="swap-btn" onclick="doSwap()" disabled>সোয়াপ চালু হবে ৩ মার্চ ২০২৭</button>
+    <div id="swap-history" style="margin-top:12px"></div>
+  </div>
+
+  <h2>🏆 সেরা মাইনার</h2>
+  <div class="rows" id="mine-leaders"><div class="empty">লোড হচ্ছে…</div></div>
 </section>
 
 <!-- ═══ PROMOTE ═══ -->
@@ -382,6 +475,34 @@ nav svg.icn{width:23px;height:23px}
     <div class="bal"><span class="coin">J</span><span class="num bal-num">0</span></div>
     <div class="approx">লেভেল <span class="num" id="lvl-num">5</span> · পরের লেভেলে আরও <span class="num" id="xp-left">320</span> XP</div>
     <div class="bar" style="background:rgba(255,255,255,.25);margin-top:12px"><i id="xp-bar" style="width:62%;background:#fff"></i></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="daily">
+      <span class="ic"><svg class="icn"><use href="#i-wallet"/></svg></span>
+      <div style="flex:1"><b>ডলার ব্যালান্স: <span class="num" id="wallet-usd">$0.00</span></b>
+      <p>তোমার Joy Coin-এর মান ≈ $<span class="num" id="wallet-coin-usd">0.00</span> (<span class="num" id="wallet-rate">10,000</span> Joy Coin = ১ ডলার)</p></div>
+      <button class="btn btn-soft" onclick="go('mining')">Swap</button>
+    </div>
+  </div>
+
+  <h2>💸 উত্তোলন</h2>
+  <div class="card">
+    <b id="withdraw-open-text">উত্তোলন চালু হবে ৩ মার্চ ২০২৭</b>
+    <p class="note" style="margin:6px 0 0">Swap করে ডলার ব্যালান্সে আনো, তারপর এখান থেকে উত্তোলনের আবেদন করো। ন্যূনতম <span class="num" id="withdraw-min-note">5</span> ডলার। আবেদন গেলে মালিক যাচাই করে পাঠিয়ে দেবে, বটে মেসেজ পাবে।</p>
+    <label class="f" for="wd-amount">পরিমাণ (ডলার)</label>
+    <input class="inp num" id="wd-amount" type="number" min="5" step="0.01" placeholder="যেমন 5">
+    <label class="f" for="wd-method">মাধ্যম</label>
+    <select class="inp" id="wd-method">
+      <option value="bKash">bKash</option>
+      <option value="Nagad">Nagad</option>
+      <option value="USDT (TON)">USDT (TON)</option>
+      <option value="Binance">Binance</option>
+    </select>
+    <label class="f" for="wd-address">নম্বর / অ্যাড্রেস</label>
+    <input class="inp" id="wd-address" placeholder="যে নম্বর/অ্যাড্রেসে টাকা যাবে" autocomplete="off">
+    <button class="btn btn-blue" id="wd-btn" style="margin-top:14px" onclick="doWithdraw()" disabled>উত্তোলন চালু হবে ৩ মার্চ ২০২৭</button>
+    <div id="wd-history" style="margin-top:12px"></div>
   </div>
 
   <h2>Joy Coin টপ-আপ</h2>
@@ -481,7 +602,7 @@ nav svg.icn{width:23px;height:23px}
   <details><summary>প্রমোশন কীভাবে কাজ করে?</summary><p>প্রমোশন ট্যাবে ধরন বেছে লিংক ও পরিমাণ দিন। আপনার চ্যানেল/পোস্ট অন্য ব্যবহারকারীদের টাস্ক তালিকায় যাবে; তারা অংশ নিলে আপনার ব্যালান্স থেকে Joy Coin কাটবে। অগ্রগতি লাইভ দেখতে পাবেন, যেকোনো সময় থামাতে বা বাতিল করে বাকি Joy Coin ফেরত নিতে পারবেন।</p></details>
   <details><summary>চ্যানেল যাচাই কেন লাগবে?</summary><p>@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।</p></details>
   <details><summary>চ্যানেলে কতদিন থাকতে হবে?</summary><p>টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।</p></details>
-  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>Joy Coin শুধু এই প্ল্যাটফর্মের ভেতরে প্রমোশনের জন্য ব্যবহার হয়। টপ-আপ হয় Telegram Stars দিয়ে।</p></details>
+  <details><summary>Joy Coin কি টাকায় বদলানো যায়?</summary><p>হ্যাঁ — Swap চালু হবে ৩ মার্চ ২০২৭। হিসাব প্রথম দিন থেকেই পরিষ্কার: ১০,০০০ Joy Coin = ১ ডলার, উত্তোলন ন্যূনতম ৫ ডলার। Swap করলে ডলার ওয়ালেটে যাবে, তারপর উত্তোলনের আবেদন করা যাবে। Joy Coin দিয়ে প্রমোশনও চালানো যায়, টপ-আপ হয় Telegram Stars দিয়ে।</p></details>
   <button class="btn btn-soft" style="width:100%;margin-top:14px" onclick="toast('সাপোর্ট বটে মেসেজ পাঠানো হয়েছে — শীঘ্রই উত্তর পাবেন')"><svg class="icn"><use href="#i-help"/></svg>সাপোর্টে মেসেজ করুন</button>
 </section>
 </div>
@@ -489,6 +610,7 @@ nav svg.icn{width:23px;height:23px}
 <nav id="bottom-nav">
   <button data-v="home" class="on" onclick="go('home')"><svg class="icn"><use href="#i-home"/></svg>হোম</button>
   <button data-v="tasks" onclick="go('tasks')"><svg class="icn"><use href="#i-task"/></svg>টাস্ক<span class="badge num" id="task-badge">8</span></button>
+  <button data-v="mining" onclick="go('mining')"><svg class="icn"><use href="#i-boost"/></svg>মাইনিং</button>
   <button data-v="promote" onclick="go('promote')"><svg class="icn"><use href="#i-mega"/></svg>প্রমোশন</button>
   <button data-v="friends" onclick="go('friends')"><svg class="icn"><use href="#i-users"/></svg>বন্ধু</button>
   <button data-v="profile" onclick="go('profile')"><svg class="icn"><use href="#i-user"/></svg>প্রোফাইল</button>
@@ -514,7 +636,7 @@ function haptic(kind){
 var S = {
   balance:0, earned:0, spent:0, xp:0, level:1, tasksDone:0,
   dailyClaimed:false, streakDay:0, refEarned:0, refCount:0, refToday:0,
-  verified:[]
+  verified:[], energy:1000, tapsTotal:0, tapsToday:0, usdCents:0
 };
 /* প্রতিটি ইউজারের ব্যালান্স আলাদা সেভ থাকে (সার্ভার লাইভ হলে সার্ভারই আসল) */
 var STATE_KEY = "joygram_state_" + ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "guest");
@@ -576,6 +698,7 @@ var esc = function(s){ return String(s).replace(/[&<>"']/g,function(c){return {'
 
 /* ── navigation ── */
 function go(v){
+  if (v === 'mining' && typeof loadMining === 'function') loadMining();
   document.querySelectorAll('.view').forEach(function(el){ el.classList.toggle('on', el.id === 'v-'+v); });
   document.querySelectorAll('#bottom-nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
   window.scrollTo({top:0});
@@ -609,6 +732,12 @@ function renderBalance(){ saveState();
   $('xp-left').textContent = 500 - xpInLevel;
   $('lvl-num').textContent = S.level;
   document.querySelectorAll('.lvl-num').forEach(function(el){ el.textContent = S.level; });
+  if (typeof renderMining === 'function') {
+    var _mv = $('v-mining'), _wv = $('v-wallet');
+    if ((_mv && _mv.classList.contains('on')) || (_wv && _wv.classList.contains('on')))
+      renderMining();
+    else { var _he = $('home-energy'); if (_he) _he.textContent = fmt(Math.floor(S.energy)); }
+  }
   var left = TASKS.filter(function(t){return !t.done;}).length;
   $('task-badge').textContent = left;
   $('task-badge').style.display = left ? 'grid' : 'none';
@@ -1230,6 +1359,22 @@ function renderAdminLive(d){
         + ' Stars → 🪙 ' + fmt(pay.coins) + ' · '
         + new Date(pay.at*1000).toLocaleString("bn-BD") + '</p></div></div>';
     }).join("") : '<p class="note">এখনো কোনো Stars পেমেন্ট হয়নি।</p>';
+  var wdHtml = (d.withdrawals || []).length ? d.withdrawals.map(function(w){
+      var stt = w.status === "paid" ? "✅ পাঠানো হয়েছে"
+              : w.status === "rejected" ? "↩️ ফেরত" : "⏳ অপেক্ষমাণ";
+      var btns = w.status === "pending"
+        ? '<div style="display:flex;gap:6px;margin-top:6px">'
+          + admBtn("✅ পাঠিয়েছি", "adminWithdrawal(" + w.id + ",'paid')", 1)
+          + admBtn("↩️ ফেরত দাও", "adminWithdrawal(" + w.id + ",'reject')")
+          + '</div>' : "";
+      return '<div class="row-card" style="box-shadow:none;margin-bottom:9px;align-items:flex-start">'
+        + '<div class="grow"><b>$' + (w.usd_cents / 100).toFixed(2) + ' · ' + esc(w.method)
+        + ' · ' + stt + '</b><p>' + esc(w.user_name || "") + ' (ID ' + w.user_id + ')'
+        + (w.user_username ? ' · @' + esc(w.user_username) : '')
+        + '<br>অ্যাড্রেস: ' + esc(w.address)
+        + '<br>' + new Date(w.at * 1000).toLocaleString("bn-BD") + '</p>' + btns
+        + '</div></div>';
+    }).join("") : '<p class="note">এখনো কোনো উত্তোলনের আবেদন নেই।</p>';
   var promosHtml = (d.promos || []).length ? d.promos.map(function(pr){
       return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
         + esc(pr.code) + '</b><p>🪙 ' + pr.coins + ' · ব্যবহৃত ' + pr.used + '/' + pr.max_uses
@@ -1250,7 +1395,10 @@ function renderAdminLive(d){
     + '<p class="note">ক্যাম্পেইন: ' + (byStatus || "নেই")
     + '<br>টাস্ক: চালু ' + st.tasks_active + ' / মোট ' + st.tasks
     + ' · টাস্ক সম্পন্ন: আজ ' + st.completions_today + ' / মোট ' + st.completions
-    + '<br>📺 বিজ্ঞাপন দেখেছে আজ: ' + (st.ad_today || 0) + ' বার · কয়েন গেছে 🪙 ' + (st.ad_coins_today || 0) + '</p>'
+    + '<br>📺 বিজ্ঞাপন দেখেছে আজ: ' + (st.ad_today || 0) + ' বার · কয়েন গেছে 🪙 ' + (st.ad_coins_today || 0)
+    + '<br>⛏️ মোট ট্যাপ: ' + fmt(st.mining_taps || 0)
+    + ' · 💸 অপেক্ষমাণ উত্তোলন: ' + (st.pending_withdrawals || 0)
+    + ' · ডলার দায় (ইউজারদের পাওনা): $' + ((st.usd_liability_cents || 0) / 100).toFixed(2) + '</p>'
 
     + '<details class="adm-sec"><summary>📣 সব ক্যাম্পেইন (' + d.campaigns.length + ')</summary>'
     + (d.campaigns.length ? d.campaigns.map(campRow).join("")
@@ -1280,6 +1428,9 @@ function renderAdminLive(d){
     + '<p class="note">Stars তোমার বটের Telegram ব্যালান্সে জমা হয় (BotFather থেকে দেখা/তোলা যায়)।</p>'
     + payments
 
+    + '</details><details class="adm-sec"><summary>💸 উত্তোলনের আবেদন (' + (st.pending_withdrawals || 0) + ' অপেক্ষমাণ)</summary>'
+    + '<p class="note">টাকা নিজে পাঠিয়ে তারপর "পাঠিয়েছি" চাপো — ইউজার বটে মেসেজ পাবে। ফেরত দিলে ডলার ইউজারের ব্যালান্সে ফিরে যাবে।</p>'
+    + wdHtml
     + '</details><details class="adm-sec"><summary>🎟 প্রোমো কোড</summary>' + promosHtml
     + '<input class="inp" id="new-promo-code" placeholder="নতুন কোড, যেমন JOY100">'
     + '<div style="display:flex;gap:8px;margin-top:8px">'
@@ -1293,6 +1444,12 @@ function renderAdminLive(d){
     + '</details><details class="adm-sec"><summary>⚙️ সেটিংস</summary>' + settingsForm() + '</details>'
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
   window._admUserRow = userRow;
+}
+function adminWithdrawal(id, action){
+  if (!confirm(action === "paid" ? "টাকা পাঠানো হয়ে গেছে তো? ইউজারকে জানিয়ে দেব।"
+                                 : "আবেদন ফেরত দেবে? ডলার ইউজারের ব্যালান্সে ফিরে যাবে।")) return;
+  apiCall("/api/admin/withdrawal", {id:id, action:action})
+    .then(function(d){ toast(d.ok ? "হয়ে গেছে ✅" : (d.error || "হয়নি")); openAdmin(); });
 }
 function adminDecide(id, approve){
   apiCall(approve ? "/api/admin/approve" : "/api/admin/reject", {campaign_id:id})
@@ -1380,6 +1537,8 @@ var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
   refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2,
+  miningEnabled:1, tapReward:1, energyMax:1000, refillPerSec:1, dailyGoal:500,
+  swapEnabled:1, coinsPerUsd:10000, minWithdrawUsd:5, swapOpenDate:"2027-03-03",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -1396,6 +1555,15 @@ function applyServerSettings(st){
   if (st.ad_daily_limit != null) SETTINGS.adLimit = st.ad_daily_limit;
   if (st.ad_cooldown_sec != null) SETTINGS.adCooldown = st.ad_cooldown_sec;
   if (st.interstitial_interval_min != null) SETTINGS.adIntervalMin = st.interstitial_interval_min;
+  if (st.mining_enabled != null) SETTINGS.miningEnabled = st.mining_enabled;
+  if (st.mining_tap_reward != null) SETTINGS.tapReward = st.mining_tap_reward;
+  if (st.mining_energy_max != null) SETTINGS.energyMax = st.mining_energy_max;
+  if (st.mining_refill_per_sec != null) SETTINGS.refillPerSec = st.mining_refill_per_sec;
+  if (st.mining_daily_goal != null) SETTINGS.dailyGoal = st.mining_daily_goal;
+  if (st.swap_enabled != null) SETTINGS.swapEnabled = st.swap_enabled;
+  if (st.swap_coins_per_usd != null) SETTINGS.coinsPerUsd = st.swap_coins_per_usd;
+  if (st.swap_min_withdraw_usd != null) SETTINGS.minWithdrawUsd = st.swap_min_withdraw_usd;
+  if (st.swap_open_date) SETTINGS.swapOpenDate = st.swap_open_date;
   if (st.rewards) SETTINGS.rewards = st.rewards;
   if (st.margins) SETTINGS.margins = st.margins;
   if (st.milestones) MILESTONES = st.milestones.map(function(m){ return [m[0], m[1]]; });
@@ -1433,11 +1601,18 @@ function saveSettings(){
     promo_max_coins:"set-promoMax", promo_max_uses:"set-promoUses",
     ad_reward_coins:"set-adCoins", ad_daily_limit:"set-adLimit",
     ad_cooldown_sec:"set-adCooldown",
-    interstitial_interval_min:"set-adInterval"};
+    interstitial_interval_min:"set-adInterval",
+    mining_enabled:"set-miningEnabled", mining_tap_reward:"set-tapReward",
+    mining_energy_max:"set-energyMax", mining_refill_per_sec:"set-refill",
+    mining_daily_goal:"set-dailyGoal", swap_enabled:"set-swapEnabled",
+    swap_coins_per_usd:"set-coinsPerUsd",
+    swap_min_withdraw_usd:"set-minWithdraw"};
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
     if (el) st[k] = Math.max(0, parseInt(el.value) || 0);
   });
+  var sod = document.getElementById("set-swapOpenDate");
+  if (sod && sod.value) st.swap_open_date = sod.value;
   ["sub","join","view","react","bot"].forEach(function(t){
     var r = document.getElementById("set-reward-" + t);
     var m = document.getElementById("set-margin-" + t);
@@ -1500,6 +1675,20 @@ function settingsForm(){
     html += row("set-reward-" + t, typeNames[t] + " — ইউজার কমপক্ষে পাবে", st.rewards[t])
           + row("set-margin-" + t, typeNames[t] + " — তোমার (কোম্পানির) ভাগ", st.margins[t]);
   });
+  html += '<h3 style="margin-top:18px">⛏️ ট্যাপ মাইনিং + Swap</h3>'
+    + '<p class="note">এনার্জি, ট্যাপ রিওয়ার্ড, Swap-এর হিসাব আর তারিখ — সব এখান থেকে বদলানো যায়। '
+    + 'Swap-এর হিসাব বদলালে ইউজারদের আগেই জানিয়ে দিও, নইলে বিশ্বাস নষ্ট হবে।</p>'
+    + row("set-miningEnabled","মাইনিং চালু (১=চালু, ০=বন্ধ)", st.mining_enabled)
+    + row("set-tapReward","প্রতি ট্যাপে Joy Coin", st.mining_tap_reward)
+    + row("set-energyMax","সর্বোচ্চ এনার্জি", st.mining_energy_max)
+    + row("set-refill","প্রতি সেকেন্ডে এনার্জি রিফিল", st.mining_refill_per_sec)
+    + row("set-dailyGoal","আজকের ট্যাপ লক্ষ্য", st.mining_daily_goal)
+    + row("set-swapEnabled","Swap চালু (১=তারিখ থেকে চালু, ০=বন্ধ)", st.swap_enabled)
+    + row("set-coinsPerUsd","কত Joy Coin = ১ ডলার", st.swap_coins_per_usd)
+    + row("set-minWithdraw","উত্তোলন ন্যূনতম (ডলার)", st.swap_min_withdraw_usd)
+    + '<label class="f">Swap চালুর তারিখ</label>'
+    + '<input class="inp num" id="set-swapOpenDate" type="date" value="'
+    + esc(st.swap_open_date || "2027-03-03") + '">';
   html += '<h3 style="margin-top:18px">📺 Adsgram বিজ্ঞাপন</h3>'
     + '<p class="note">Adsgram অ্যাকাউন্ট থেকে block ID বসালেই বিজ্ঞাপন চালু হবে। '
     + 'খালি রাখলে পুরোপুরি বন্ধ থাকবে, ইউজার কিছুই দেখবে না।</p>'
@@ -1658,6 +1847,253 @@ function maybeShowInterstitial(){
 }
 setTimeout(maybeShowInterstitial, 60000);
 
+
+/* ── ট্যাপ মাইনিং + Swap + ওয়ালেট ──
+   ট্যাপ জমিয়ে ব্যাচে সার্ভারে যায় (প্রতি ২ সেকেন্ডে বা ২০ ট্যাপে) —
+   প্রতি ট্যাপে রিকোয়েস্ট নয়, তাই অ্যাপ ফাস্ট থাকে। সার্ভার এনার্জি/গতি যাচাই করে। */
+var MINE = {loadedAt:0, leadersAt:0, swapOpen:false, swapOpenAt:0, swaps:[], withdrawals:[]};
+window._pendingTaps = 0; window._inflightTaps = 0;
+function mineLive(){ return typeof LIVE !== 'undefined' && LIVE; }
+function unackedTaps(){ return (window._pendingTaps || 0) + (window._inflightTaps || 0); }
+function swapOpenMs(){
+  if (MINE.swapOpenAt) return MINE.swapOpenAt * 1000;
+  return Date.parse((SETTINGS.swapOpenDate || "2027-03-03") + "T00:00:00+06:00");
+}
+function swapIsOpen(){ return !!SETTINGS.swapEnabled && Date.now() >= swapOpenMs(); }
+function usdText(cents){ return "$" + (cents / 100).toFixed(2); }
+function applyMiningState(m){
+  if (!m) return;
+  SETTINGS.miningEnabled = m.enabled ? 1 : 0;
+  SETTINGS.tapReward = m.tap_reward; SETTINGS.energyMax = m.energy_max;
+  SETTINGS.refillPerSec = m.refill_per_sec; SETTINGS.dailyGoal = m.daily_goal;
+  SETTINGS.coinsPerUsd = m.coins_per_usd; SETTINGS.minWithdrawUsd = m.min_withdraw_usd;
+  if (m.swap_open_date) SETTINGS.swapOpenDate = m.swap_open_date;
+  MINE.swapOpenAt = m.swap_open_at || 0; MINE.swapOpen = !!m.swap_open;
+  var pend = window._pendingTaps || 0;
+  S.energy = Math.max(0, m.energy - pend);
+  S.tapsTotal = m.taps_total + pend;
+  S.tapsToday = m.taps_today + pend;
+  S.usdCents = m.usd_cents;
+}
+function renderMining(){
+  var rate = SETTINGS.coinsPerUsd || 10000;
+  var set = function(id, v){ var el = $(id); if (el) el.textContent = v; };
+  set("mine-usd-val", (S.balance / rate).toFixed(2));
+  set("mine-rate", fmt(rate)); set("swap-rate-coins", fmt(rate));
+  set("swap-rate-note", fmt(rate)); set("wallet-rate", fmt(rate));
+  set("swap-min-note", SETTINGS.minWithdrawUsd);
+  set("withdraw-min-note", SETTINGS.minWithdrawUsd);
+  set("tap-reward", SETTINGS.tapReward); set("home-tap-reward", SETTINGS.tapReward);
+  set("refill-num", SETTINGS.refillPerSec);
+  set("energy-num", fmt(Math.floor(S.energy))); set("energy-max", fmt(SETTINGS.energyMax));
+  set("home-energy", fmt(Math.floor(S.energy))); set("home-energy-max", fmt(SETTINGS.energyMax));
+  var fill = $("energy-fill");
+  if (fill) fill.style.width = Math.min(100, S.energy / Math.max(1, SETTINGS.energyMax) * 100) + "%";
+  var coin = $("tap-coin");
+  if (coin) coin.classList.toggle("empty", S.energy < 1 || !SETTINGS.miningEnabled);
+  set("mine-taps-total", fmt(S.tapsTotal || 0));
+  set("mine-taps-today", fmt(S.tapsToday || 0));
+  set("mine-usd-bal", usdText(S.usdCents || 0));
+  set("wallet-usd", usdText(S.usdCents || 0));
+  set("wallet-coin-usd", (S.balance / rate).toFixed(2));
+  var goal = SETTINGS.dailyGoal || 500;
+  set("mine-goal-num", fmt(Math.min(S.tapsToday || 0, goal)));
+  var gf = $("mine-goal-fill");
+  if (gf) gf.style.width = Math.min(100, (S.tapsToday || 0) / Math.max(1, goal) * 100) + "%";
+  var ach = $("mine-ach");
+  if (ach && ach._taps !== S.tapsTotal) { ach._taps = S.tapsTotal; ach.innerHTML = [[100,"⛏️ ১০০ ট্যাপ"],[1000,"⛏️ ১,০০০ ট্যাপ"],
+      [10000,"🔥 ১০,০০০ ট্যাপ"],[50000,"👑 ৫০,০০০ ট্যাপ"]].map(function(a){
+    var done = (S.tapsTotal || 0) >= a[0];
+    return '<span class="pill ' + (done ? "gold" : "") + '" style="margin:0 6px 6px 0;display:inline-block">'
+      + (done ? "🏅 " : "🔒 ") + a[1] + '</span>';
+  }).join(""); }
+  renderSwapState();
+}
+function swapDateText(){
+  var months = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই",
+                "আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+  var bn = function(n){ return String(n).replace(/[0-9]/g, function(c){
+    return "০১২৩৪৫৬৭৮৯"[+c]; }); };
+  var d = new Date(swapOpenMs());
+  return bn(d.getDate()) + " " + months[d.getMonth()] + " " + bn(d.getFullYear());
+}
+function renderSwapState(){
+  var open = swapIsOpen();
+  var dateText = swapDateText();
+  var left = Math.max(0, swapOpenMs() - Date.now());
+  var d = Math.floor(left / 86400000), h = Math.floor(left / 3600000) % 24,
+      m = Math.floor(left / 60000) % 60, sec = Math.floor(left / 1000) % 60;
+  var set = function(id, v){ var el = $(id); if (el) el.textContent = v; };
+  set("cd-d", d); set("cd-h", h); set("cd-m", m); set("cd-s", sec);
+  var cd = $("swap-countdown"); if (cd) cd.style.display = open ? "none" : "";
+  var st = $("swap-open-text");
+  if (st) st.textContent = open ? "✅ Swap চালু আছে" : "সোয়াপ চালু হবে " + dateText;
+  var wt = $("withdraw-open-text");
+  if (wt) wt.textContent = open ? "✅ উত্তোলন চালু আছে" : "উত্তোলন চালু হবে " + dateText;
+  var sb = $("swap-btn");
+  if (sb) { sb.disabled = !open;
+    sb.textContent = open ? "Swap করো" : "সোয়াপ চালু হবে " + dateText; }
+  var wb = $("wd-btn");
+  if (wb) { wb.disabled = !open;
+    wb.textContent = open ? "উত্তোলনের আবেদন করো" : "উত্তোলন চালু হবে " + dateText; }
+  calcSwap();
+}
+function calcSwap(){
+  var inp = $("swap-coins"), out = $("swap-get");
+  if (!inp || !out) return;
+  var coins = parseInt(inp.value) || 0;
+  out.textContent = "$" + (coins / (SETTINGS.coinsPerUsd || 10000)).toFixed(2);
+}
+function mineHistoryHtml(){
+  var sh = $("swap-history");
+  if (sh) sh.innerHTML = MINE.swaps.length ? '<p class="note" style="margin:0 0 6px"><b>Swap ইতিহাস</b></p>'
+    + MINE.swaps.map(function(x){
+        return '<div class="row-card" style="box-shadow:none;margin-bottom:8px"><div class="grow"><b>'
+          + fmt(x.coins) + ' Joy Coin → ' + usdText(x.usd_cents) + '</b><p>'
+          + new Date(x.at * 1000).toLocaleString("bn-BD") + '</p></div></div>';
+      }).join("") : "";
+  var wh = $("wd-history");
+  if (wh) wh.innerHTML = MINE.withdrawals.length ? '<p class="note" style="margin:0 0 6px"><b>উত্তোলনের আবেদন</b></p>'
+    + MINE.withdrawals.map(function(x){
+        var st = x.status === "paid" ? "✅ পাঠানো হয়েছে"
+               : x.status === "rejected" ? "↩️ ফেরত দেওয়া হয়েছে" : "⏳ অপেক্ষমাণ";
+        return '<div class="row-card" style="box-shadow:none;margin-bottom:8px"><div class="grow"><b>'
+          + usdText(x.usd_cents) + ' · ' + esc(x.method) + '</b><p>' + esc(x.address)
+          + '<br>' + new Date(x.at * 1000).toLocaleString("bn-BD") + '</p></div>'
+          + '<span class="pill gold">' + st + '</span></div>';
+      }).join("") : "";
+}
+function loadMining(force){
+  renderMining();
+  if (!mineLive()) return;
+  var now = Date.now();
+  if (force || now - MINE.loadedAt > 30000) {
+    MINE.loadedAt = now;
+    apiCall("/api/mining").then(function(d){
+      if (!d.ok) return;
+      S.balance = d.balance + unackedTaps() * SETTINGS.tapReward;
+      S.earned = d.earned;
+      applyMiningState(d.mining);
+      MINE.swaps = d.swaps || []; MINE.withdrawals = d.withdrawals || [];
+      mineHistoryHtml(); renderBalance();
+    }).catch(function(){});
+  }
+  if (force || now - MINE.leadersAt > 60000) {
+    MINE.leadersAt = now;
+    apiCall("/api/mining/leaderboard").then(function(d){
+      var el = $("mine-leaders"); if (!el || !d.ok) return;
+      el.innerHTML = (d.miners || []).length ? d.miners.map(function(x, i){
+        return '<div class="row-card"><span class="ic" style="background:#f5a623">'
+          + (i + 1) + '</span><div class="grow"><b>' + esc(x.name || "ইউজার")
+          + '</b><p>⛏️ ' + fmt(x.mining_taps) + ' ট্যাপ</p></div></div>';
+      }).join("") : '<div class="empty">এখনো কেউ মাইনিং শুরু করেনি — তুমিই প্রথম হও!</div>';
+    }).catch(function(){});
+  }
+}
+function flushTaps(){
+  if (!mineLive() || window._inflightTaps || !window._pendingTaps) return;
+  var take = Math.min(window._pendingTaps, 50);
+  window._pendingTaps -= take; window._inflightTaps = take;
+  apiCall("/api/mining/tap", {taps: take}).then(function(d){
+    window._inflightTaps = 0;
+    if (d.mining) applyMiningState(d.mining);
+    if (d.balance != null)
+      S.balance = d.balance + window._pendingTaps * SETTINGS.tapReward;
+    if (d.earned != null) S.earned = d.earned + window._pendingTaps * SETTINGS.tapReward;
+    if (!d.ok && d.error && Date.now() - (window._tapErrAt || 0) > 5000) {
+      window._tapErrAt = Date.now(); toast(d.error);
+    }
+    renderBalance(); saveState();
+    if (window._pendingTaps) setTimeout(flushTaps, 450);
+  }).catch(function(){
+    window._pendingTaps += window._inflightTaps; window._inflightTaps = 0;
+    setTimeout(flushTaps, 3000);
+  });
+}
+setInterval(flushTaps, 2000);
+setInterval(function(){
+  if (S.energy < SETTINGS.energyMax) {
+    S.energy = Math.min(SETTINGS.energyMax, S.energy + SETTINGS.refillPerSec);
+    var mv = $("v-mining");
+    if (mv && mv.classList.contains("on")) renderMining();
+    else { var he = $("home-energy"); if (he) he.textContent = fmt(Math.floor(S.energy)); }
+  }
+  var mv2 = $("v-mining");
+  if (mv2 && mv2.classList.contains("on") && !swapIsOpen()) renderSwapState();
+}, 1000);
+function tapCoin(ev){
+  if (!SETTINGS.miningEnabled) { toast("মাইনিং এখন বন্ধ আছে"); return; }
+  if (S.energy < 1) { toast("এনার্জি শেষ — প্রতি সেকেন্ডে রিফিল হচ্ছে ⚡"); return; }
+  S.energy -= 1; S.tapsTotal = (S.tapsTotal || 0) + 1; S.tapsToday = (S.tapsToday || 0) + 1;
+  S.balance += SETTINGS.tapReward; S.earned += SETTINGS.tapReward;
+  window._pendingTaps = (window._pendingTaps || 0) + 1;
+  if (window._pendingTaps >= 20) flushTaps();
+  if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred("light"); } catch(e){} }
+  var zone = $("tap-zone");
+  if (zone && zone.querySelectorAll(".tap-float").length < 24) {
+    var f = document.createElement("span");
+    f.className = "tap-float num"; f.textContent = "+" + SETTINGS.tapReward;
+    var r = zone.getBoundingClientRect();
+    var x = ev && ev.clientX ? ev.clientX - r.left : r.width / 2;
+    var y = ev && ev.clientY ? ev.clientY - r.top : r.height / 2;
+    f.style.left = (x - 12 + (Math.random() * 24 - 12)) + "px";
+    f.style.top = (y - 18) + "px";
+    zone.appendChild(f);
+    setTimeout(function(){ f.remove(); }, 860);
+  }
+  renderMining();
+  document.querySelectorAll(".bal-num").forEach(function(el){
+    el.textContent = el.closest(".menu") ? fmt(S.balance) + " Joy Coin" : fmt(S.balance);
+  });
+}
+function doSwap(){
+  if (!swapIsOpen()) { toast("সোয়াপ চালু হবে ৩ মার্চ ২০২৭"); return; }
+  var coins = parseInt($("swap-coins").value) || 0;
+  if (coins < 100) { toast("কমপক্ষে ১০০ Joy Coin দাও"); return; }
+  if (coins > S.balance) { toast("ব্যালান্স কম আছে"); return; }
+  if (!confirm(coins.toLocaleString("en-US") + " Joy Coin Swap করে $"
+      + (coins / SETTINGS.coinsPerUsd).toFixed(2) + " ডলার ব্যালান্সে নেবে?")) return;
+  if (!mineLive()) { toast("Telegram-এর ভেতরে খুললে Swap হবে"); return; }
+  apiCall("/api/swap", {coins: coins}).then(function(d){
+    if (d.ok) {
+      S.balance = d.balance; applyMiningState(d.mining);
+      toast("✅ Swap হয়েছে: " + usdText(d.usd_cents) + " ডলার ব্যালান্সে");
+      $("swap-coins").value = ""; loadMining(true); syncFromServer();
+    } else toast(d.error || "হয়নি");
+    renderBalance();
+  }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+}
+function doWithdraw(){
+  if (!swapIsOpen()) { toast("উত্তোলন চালু হবে ৩ মার্চ ২০২৭"); return; }
+  var amount = parseFloat($("wd-amount").value) || 0;
+  var method = $("wd-method").value;
+  var address = $("wd-address").value.trim();
+  if (amount < SETTINGS.minWithdrawUsd) {
+    toast("উত্তোলন ন্যূনতম " + SETTINGS.minWithdrawUsd + " ডলার"); return; }
+  if (amount * 100 > (S.usdCents || 0)) {
+    toast("ডলার ব্যালান্স কম আছে — আগে Swap করো"); return; }
+  if (address.length < 5) { toast("সঠিক নম্বর/অ্যাড্রেস দাও"); return; }
+  if (!confirm("$" + amount.toFixed(2) + " উত্তোলনের আবেদন করবে (" + method + ")?")) return;
+  if (!mineLive()) { toast("Telegram-এর ভেতরে খুললে আবেদন হবে"); return; }
+  apiCall("/api/withdraw", {amount_usd: amount, method: method, address: address})
+    .then(function(d){
+      if (d.ok) {
+        applyMiningState(d.mining);
+        toast("✅ আবেদন পৌঁছেছে — মালিক যাচাই করে পাঠিয়ে দেবে");
+        $("wd-amount").value = ""; loadMining(true);
+      } else toast(d.error || "হয়নি");
+      renderBalance();
+    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+}
+document.addEventListener("DOMContentLoaded", function(){
+  var coin = $("tap-coin");
+  if (coin) {
+    coin.addEventListener("pointerdown", function(ev){ ev.preventDefault(); tapCoin(ev); });
+    coin.addEventListener("contextmenu", function(ev){ ev.preventDefault(); });
+  }
+});
+window.addEventListener("pagehide", function(){ flushTaps(); });
+
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
 var LIVE = !!(tg && tg.initData);
 function syncFromServer(){
@@ -1665,7 +2101,11 @@ function syncFromServer(){
   window._syncing = 1;
   apiCall("/api/me").then(function(d){
     if (!d.ok) { if (!window._syncErrShown) { window._syncErrShown = 1; toast("ব্যালান্স আসছে না: " + (d.error || "অজানা")); } return; }
-    S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent; renderBalance();
+    S.balance = d.user.balance + unackedTaps() * SETTINGS.tapReward;
+    S.earned = d.user.earned + unackedTaps() * SETTINGS.tapReward;
+    S.spent = d.user.spent;
+    if (d.mining) applyMiningState(d.mining);
+    renderBalance();
     S.refEarned = d.ref_earned || 0;
     S.refCount = d.referrals || 0;
     S.tasksDone = d.tasks_done || 0;
@@ -1907,6 +2347,37 @@ Object.assign(DICT.en,{"জন সাবস্ক্রাইবার প্র
 "তুমি অ্যাডমিন হিসেবে যাচাই হয়েছো।":"You are verified as admin.","Stars আয়":"Stars income",
 "ব্যান":"Ban","আনব্যান":"Unban","অপেক্ষমাণ অর্ডার":"Pending orders","আজকের টাস্ক":"Today's tasks",
 "অনুমোদনের অপেক্ষায় কোনো অর্ডার নেই।":"No orders awaiting approval.","সে":"s","জয়":"Joy"});
+Object.assign(DICT.en,{
+"মাইনিং":"Mining","ট্যাপ মাইনিং":"Tap Mining","মাইনিং করো":"Mine now",
+"বড় Joy Coin-এ ট্যাপ করো — প্রতি ট্যাপে কয়েন সরাসরি ব্যালান্সে যোগ হবে।":"Tap the big Joy Coin — every tap adds coins straight to your balance.",
+"বড় কয়েনে ট্যাপ করলেই":"Tap the big coin to earn","প্রতি ট্যাপে":"Per tap",
+"এনার্জি প্রতি সেকেন্ডে":"Energy refills","রিফিল হয়":"per second",
+"মোট ট্যাপ":"Total taps","আজকের ট্যাপ":"Today's taps","ডলার ব্যালান্স":"Dollar balance",
+"আজকের লক্ষ্য":"Today's goal","সেরা মাইনার":"Top miners",
+"এখনো কেউ মাইনিং শুরু করেনি — তুমিই প্রথম হও!":"No one has started mining yet — be the first!",
+"Swap — Joy Coin থেকে ডলার":"Swap — Joy Coin to dollars",
+"সোয়াপ চালু হবে ৩ মার্চ ২০২৭":"Swap opens on 3 March 2027",
+"উত্তোলন চালু হবে ৩ মার্চ ২০২৭":"Withdrawals open on 3 March 2027",
+"Swap চালু আছে":"Swap is open","উত্তোলন চালু আছে":"Withdrawals are open",
+"দিন":"Days","ঘণ্টা":"Hours","মিনিট":"Minutes","সেকেন্ড":"Seconds",
+"১ ডলার":"1 dollar","হিসাবটা প্রথম দিন থেকেই পরিষ্কার:":"The rate is clear from day one:",
+"উত্তোলন ন্যূনতম":"Minimum withdrawal","ডলার":"dollars",
+"Swap করলে ডলার ওয়ালেটের ডলার ব্যালান্সে যাবে, তারপর উত্তোলনের আবেদন করা যাবে।":"Swapped dollars go to your wallet dollar balance, then you can request a withdrawal.",
+"কত Joy Coin Swap করবে?":"How many Joy Coin to swap?","তুমি পাবে":"You get",
+"Swap করো":"Swap now","Swap ইতিহাস":"Swap history",
+"তোমার Joy Coin-এর মান":"Your Joy Coin is worth",
+"Swap করে ডলার ব্যালান্সে আনো, তারপর এখান থেকে উত্তোলনের আবেদন করো।":"Swap into your dollar balance, then request a withdrawal here.",
+"আবেদন গেলে মালিক যাচাই করে পাঠিয়ে দেবে, বটে মেসেজ পাবে।":"The owner will verify and send it; you will get a bot message.",
+"পরিমাণ (ডলার)":"Amount (dollars)","মাধ্যম":"Method","নম্বর / অ্যাড্রেস":"Number / address",
+"যে নম্বর/অ্যাড্রেসে টাকা যাবে":"Where the money should go",
+"উত্তোলনের আবেদন করো":"Request withdrawal","উত্তোলনের আবেদন":"Withdrawal requests",
+"পাঠানো হয়েছে":"Sent","ফেরত দেওয়া হয়েছে":"Returned","অপেক্ষমাণ":"Pending",
+"এনার্জি শেষ — প্রতি সেকেন্ডে রিফিল হচ্ছে":"Energy empty — refilling every second",
+"মাইনিং এখন বন্ধ আছে":"Mining is off right now",
+"ব্যালান্স কম আছে — আগে Swap করো":"Dollar balance too low — swap first",
+"সঠিক নম্বর/অ্যাড্রেস দাও":"Enter a correct number/address",
+"আবেদন পৌঁছেছে — মালিক যাচাই করে পাঠিয়ে দেবে":"Request received — the owner will verify and send it",
+"ট্যাপ":"taps"});
 /* যেকোনো ভাষায় বাংলা লেখা যেন বাকি না থাকে: ইংরেজি ভিত্তি + নিজের ভাষা */
 Object.keys(DICT).forEach(function(l){ if(l!=="en") DICT[l]=Object.assign({},DICT.en,DICT[l]); });
 
@@ -1974,7 +2445,7 @@ function openLangPicker(){
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
   renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) { syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 100); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
+  if (LIVE) { syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance+unackedTaps()*SETTINGS.tapReward;S.earned=d.earned+unackedTaps()*SETTINGS.tapReward;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 100); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {

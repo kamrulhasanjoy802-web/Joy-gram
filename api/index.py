@@ -47,6 +47,19 @@ WEEKLY_PRIZES = [1000, 700, 500, 300, 200, 150, 100, 100, 50, 50]  # সের�
 REFERRAL_BONUS = 50
 DAILY_BONUS = 20
 
+# ── ট্যাপ মাইনিং + Swap (সৎ হিসাব, প্রথম দিন থেকেই লেখা থাকে) ──
+# হিসাব: ১০,০০০ Joy Coin = ১ ডলার; উত্তোলন ন্যূনতম ৫ ডলার (= ৫০,০০০ কয়েন)।
+# Swap চালু হবে ৩ মার্চ ২০২৭ (ঢাকার সময় রাত ১২টা থেকে) — তার আগে বাটন বন্ধ।
+MINING_TAP_REWARD = 1          # প্রতি ট্যাপে Joy Coin
+MINING_ENERGY_MAX = 1000       # সর্বোচ্চ এনার্জি
+MINING_REFILL_PER_SEC = 1      # প্রতি সেকেন্ডে এনার্জি রিফিল
+MINING_MAX_BATCH = 50          # একবারে সর্বোচ্চ এত ট্যাপ পাঠানো যাবে
+MINING_MAX_TAPS_PER_SEC = 20   # সার্ভার যাচাই: এর বেশি ট্যাপ/সেকেন্ড মানুষের পক্ষে নয়
+SWAP_COINS_PER_USD = 10000     # ১০,০০০ Joy Coin = ১ ডলার
+SWAP_MIN_WITHDRAW_USD = 5      # উত্তোলন ন্যূনতম ৫ ডলার
+SWAP_OPEN_AT = int(datetime(2027, 3, 3, tzinfo=TZ).timestamp())
+WITHDRAW_METHODS = ("bKash", "Nagad", "USDT (TON)", "Binance")
+
 # ── অ্যাডমিন সেটিংস (DB meta টেবিলে থাকে, অ্যাডমিন প্যানেল থেকে বদলানো যায়) ──
 DEFAULT_SETTINGS = {
     "daily_bonus": 5, "daily_streak_bonus": 30,
@@ -70,6 +83,17 @@ DEFAULT_SETTINGS = {
     "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
     "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
     "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
+    # ট্যাপ মাইনিং + Swap — অ্যাডমিন প্যানেল থেকে সব বদলানো যায়
+    "mining_enabled": 1,                  # ১=মাইনিং চালু, ০=বন্ধ
+    "mining_tap_reward": 1,               # প্রতি ট্যাপে Joy Coin
+    "mining_energy_max": 1000,            # সর্বোচ্চ এনার্জি
+    "mining_refill_per_sec": 1,           # প্রতি সেকেন্ডে এনার্জি রিফিল
+    "mining_daily_goal": 500,
+    "mining_daily_cap_coins": 40000,  # দিনে সর্বোচ্চ মাইনিং কয়েন ($৪)             # আজকের ট্যাপ লক্ষ্য (দেখানোর জন্য)
+    "swap_enabled": 1,                    # ১=Swap তারিখ থেকে চালু, ০=বন্ধ
+    "swap_coins_per_usd": 10000,          # কত Joy Coin = ১ ডলার
+    "swap_min_withdraw_usd": 5,           # উত্তোলন ন্যূনতম ডলার
+    "swap_open_date": "2027-03-03",       # Swap চালুর তারিখ (ঢাকার সময়)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -116,10 +140,25 @@ def save_settings(new):
                       ("promo_max_uses",1,1000000),
                       ("ad_reward_coins",0,100000),("ad_daily_limit",0,1000),
                       ("ad_cooldown_sec",0,86400),
-                      ("interstitial_interval_min",0,1440)]:
+                      ("interstitial_interval_min",0,1440),
+                      ("mining_enabled",0,1),("mining_tap_reward",0,1000),
+                      ("mining_energy_max",1,1000000),
+                      ("mining_refill_per_sec",0,1000),
+                      ("mining_daily_goal",0,1000000),
+                      ("mining_daily_cap_coins",0,10000000),
+                      ("swap_enabled",0,1),
+                      ("swap_coins_per_usd",100,100000000),
+                      ("swap_min_withdraw_usd",1,100000)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
+    if "swap_open_date" in new:
+        d = str(new["swap_open_date"] or "").strip()
+        try:
+            datetime.strptime(d, "%Y-%m-%d")
+            cur["swap_open_date"] = d
+        except ValueError:
+            pass
     if "announcement" in new:
         cur["announcement"] = str(new["announcement"])[:500]
     for k in ("adsgram_reward_block_id", "adsgram_interstitial_block_id"):
@@ -305,6 +344,33 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS ad_rewards_user_day"
             " ON ad_rewards(user_id, day)",
             "ALTER TABLE history ADD COLUMN IF NOT EXISTS type TEXT DEFAULT ''",
+            # মাইনিং/Swap — পুরনো ডেটা অক্ষত রেখে শুধু নতুন কলাম/টেবিল যোগ
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mining_energy"
+            " INTEGER NOT NULL DEFAULT 1000",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mining_energy_at"
+            " BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mining_taps"
+            " BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mining_last_tap_ms"
+            " BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS usd_cents"
+            " BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mining_today"
+            " BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mining_today_date"
+            " TEXT DEFAULT ''",
+            """CREATE TABLE IF NOT EXISTS swaps(
+              id SERIAL PRIMARY KEY, user_id BIGINT, coins BIGINT,
+              usd_cents BIGINT, rate_coins_per_usd BIGINT, at BIGINT)""",
+            """CREATE TABLE IF NOT EXISTS withdrawals(
+              id SERIAL PRIMARY KEY, user_id BIGINT, usd_cents BIGINT,
+              method TEXT, address TEXT, status TEXT DEFAULT 'pending',
+              at BIGINT, processed_at BIGINT DEFAULT 0)""",
+            "CREATE INDEX IF NOT EXISTS swaps_user ON swaps(user_id, at)",
+            "CREATE INDEX IF NOT EXISTS withdrawals_user"
+            " ON withdrawals(user_id, at)",
+            "CREATE INDEX IF NOT EXISTS withdrawals_status"
+            " ON withdrawals(status, at)",
         ]:
             c.execute(stmt)
         c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',50,1000)"
@@ -406,6 +472,62 @@ def credit(uid, amount, text, type=""):
             (uid, text, amount, int(time.time()), type),
         )
     return True
+
+
+def swap_open_at(st=None):
+    """অ্যাডমিন সেটিংসের তারিখ (ঢাকার সময় রাত ১২টা) থেকে timestamp।"""
+    st = st or get_settings()
+    try:
+        d = datetime.strptime(str(st.get("swap_open_date") or "2027-03-03"),
+                              "%Y-%m-%d").replace(tzinfo=TZ)
+        return int(d.timestamp())
+    except ValueError:
+        return SWAP_OPEN_AT
+
+
+def mining_energy_now(user, st=None, now=None):
+    """সার্ভারের সময় অনুযায়ী বর্তমান এনার্জি (রিফিলসহ)।"""
+    st = st or get_settings()
+    energy_max = int(st["mining_energy_max"])
+    now = int(now if now is not None else time.time())
+    stored = user.get("mining_energy")
+    stored = energy_max if stored is None else int(stored)
+    since = int(user.get("mining_energy_at") or 0)
+    if since <= 0 or now <= since:
+        return max(0, min(energy_max, stored))
+    return max(0, min(energy_max,
+                      stored + (now - since)
+                      * int(st["mining_refill_per_sec"])))
+
+
+def mining_state(user, st=None):
+    """মাইনিং + Swap + ওয়ালেটের সার্ভার-সত্য অবস্থা (ফ্রন্টএন্ডে পাঠানোর জন্য)।"""
+    st = st or get_settings()
+    now = int(time.time())
+    usd_cents = int(user.get("usd_cents") or 0)
+    open_at = swap_open_at(st)
+    rate = max(1, int(st["swap_coins_per_usd"]))
+    return {
+        "enabled": bool(st["mining_enabled"]),
+        "energy": mining_energy_now(user, st, now),
+        "energy_max": int(st["mining_energy_max"]),
+        "refill_per_sec": int(st["mining_refill_per_sec"]),
+        "tap_reward": int(st["mining_tap_reward"]),
+        "taps_total": int(user.get("mining_taps") or 0),
+        "taps_today": (int(user.get("mining_today") or 0)
+                       if user.get("mining_today_date") == today_str()
+                       else 0),
+        "daily_goal": int(st["mining_daily_goal"]),
+        "usd_cents": usd_cents,
+        "usd_balance": usd_cents / 100,
+        "coin_usd_value": int(user.get("balance") or 0) / rate,
+        "coins_per_usd": rate,
+        "min_withdraw_usd": int(st["swap_min_withdraw_usd"]),
+        "swap_open_at": open_at,
+        "swap_open_date": st.get("swap_open_date") or "2027-03-03",
+        "swap_open": bool(st["swap_enabled"]) and now >= open_at,
+        "server_time": now,
+    }
 
 
 def verify_task(user_id, task):
@@ -651,6 +773,24 @@ class handler(BaseHTTPRequestHandler):
             if path == "/api/balance":
                 return self.send_json({"ok": True, "balance": user["balance"],
                                        "earned": user["earned"]})
+            if path == "/api/mining":
+                swaps = [dict(r) for r in c.execute(
+                    "SELECT coins,usd_cents,at FROM swaps WHERE user_id=?"
+                    " ORDER BY id DESC LIMIT 20", (user["id"],))]
+                wds = [dict(r) for r in c.execute(
+                    "SELECT id,usd_cents,method,address,status,at"
+                    " FROM withdrawals WHERE user_id=?"
+                    " ORDER BY id DESC LIMIT 20", (user["id"],))]
+                return self.send_json({"ok": True,
+                                       "balance": user["balance"],
+                                       "earned": user["earned"],
+                                       "mining": mining_state(user),
+                                       "swaps": swaps, "withdrawals": wds})
+            if path == "/api/mining/leaderboard":
+                rows = [dict(r) for r in c.execute(
+                    "SELECT name,mining_taps FROM users"
+                    " WHERE mining_taps>0 ORDER BY mining_taps DESC LIMIT 20")]
+                return self.send_json({"ok": True, "miners": rows})
             if path == "/api/me":
                 run_periodic()
                 hist = [dict(r) for r in c.execute(
@@ -693,6 +833,7 @@ class handler(BaseHTTPRequestHandler):
                                        "ad": {"used_today": ad_used,
                                               "remaining": max(0, ad_limit - ad_used)},
                                        "tasks_done": done_tasks,
+                                       "mining": mining_state(user),
                                        "campaigns_count": camps,
                                        "settings": public_settings(),
                                        "level": level_of(user["earned"]),
@@ -759,6 +900,18 @@ class handler(BaseHTTPRequestHandler):
                         " WHERE day=?", (today_str(),)).fetchone()["n"],
                     "pending": [dict(r) for r in c.execute(
                         "SELECT * FROM campaigns WHERE status='pending' ORDER BY id")],
+                    "pending_withdrawals": c.execute(
+                        "SELECT COUNT(*) AS n FROM withdrawals"
+                        " WHERE status='pending'").fetchone()["n"],
+                    "usd_liability_cents": int(c.execute(
+                        "SELECT COALESCE(SUM(usd_cents),0) AS n FROM users"
+                    ).fetchone()["n"]) + int(c.execute(
+                        "SELECT COALESCE(SUM(usd_cents),0) AS n"
+                        " FROM withdrawals WHERE status='pending'"
+                    ).fetchone()["n"]),
+                    "mining_taps": int(c.execute(
+                        "SELECT COALESCE(SUM(mining_taps),0) AS n FROM users"
+                    ).fetchone()["n"]),
                 }
                 campaigns = [dict(r) for r in c.execute(
                     """SELECT cp.*, u.name AS owner_name, u.username AS owner_username
@@ -777,10 +930,17 @@ class handler(BaseHTTPRequestHandler):
                        ORDER BY p.at DESC LIMIT 50""")]
                 promos = [dict(r) for r in c.execute(
                     "SELECT * FROM promos ORDER BY code")]
+                withdrawals = [dict(r) for r in c.execute(
+                    """SELECT w.*, u.name AS user_name,
+                              u.username AS user_username
+                       FROM withdrawals w
+                       LEFT JOIN users u ON u.id=w.user_id
+                       ORDER BY w.id DESC LIMIT 100""")]
                 return self.send_json({"ok": True, "stats": stats,
                                        "campaigns": campaigns, "tasks": tasks,
                                        "users": users, "payments": payments,
                                        "promos": promos,
+                                       "withdrawals": withdrawals,
                                        "settings": get_settings()})
             if path == "/api/admin/users" and user["id"] in ADMIN_IDS:
                 q = "%" + urllib.parse.parse_qs(
@@ -806,6 +966,183 @@ class handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "unauthorized"}, 401)
         data = self.read_json()
         uid = user["id"]
+
+        if path == "/api/mining/tap":
+            # ব্যাচ ট্যাপ: ফ্রন্টএন্ড জমিয়ে পাঠায়, সার্ভার এনার্জি + গতি যাচাই করে।
+            try:
+                taps = int(data.get("taps", 0))
+            except (TypeError, ValueError):
+                taps = 0
+            if taps < 1 or taps > MINING_MAX_BATCH:
+                return self.send_json({"ok": False,
+                    "error": f"একবারে ১–{MINING_MAX_BATCH} ট্যাপ পাঠানো যাবে"})
+            st = get_settings()
+            if not st["mining_enabled"] or int(st["mining_tap_reward"]) <= 0:
+                return self.send_json({"ok": False,
+                                       "error": "মাইনিং এখন বন্ধ আছে"})
+            now = time.time(); now_s = int(now); now_ms = int(now * 1000)
+            with db() as c:
+                row = c.execute("SELECT * FROM users WHERE id=? FOR UPDATE",
+                                (uid,)).fetchone()
+                if not row:
+                    return self.send_json({"ok": False, "error": "unauthorized"}, 401)
+                row = dict(row)
+                energy = mining_energy_now(row, st, now_s)
+                last_ms = int(row.get("mining_last_tap_ms") or 0)
+                if last_ms and now_ms - last_ms < 400:
+                    return self.send_json({"ok": False, "wait_ms": 400,
+                        "energy": energy, "balance": row["balance"],
+                        "mining": mining_state(row, st),
+                        "error": "একটু ধীরে ট্যাপ করো"})
+                # গত ব্যাচের পর থেকে মানুষের পক্ষে সম্ভব সর্বোচ্চ ট্যাপ
+                if last_ms:
+                    allowed = int((now_ms - last_ms) / 1000
+                                  * MINING_MAX_TAPS_PER_SEC) + 10
+                else:
+                    allowed = MINING_MAX_BATCH
+                today0 = today_str()
+                mined_today = (int(row.get("mining_today") or 0)
+                               if row.get("mining_today_date") == today0 else 0)
+                cap_left = max(0, int(st.get("mining_daily_cap_coins", 40000))
+                               - mined_today * int(st["mining_tap_reward"]))
+                accepted = min(taps, energy, allowed, MINING_MAX_BATCH,
+                               cap_left // max(1, int(st["mining_tap_reward"])))
+                if accepted <= 0:
+                    return self.send_json({"ok": False, "accepted": 0,
+                        "energy": energy, "balance": row["balance"],
+                        "mining": mining_state(row, st),
+                        "error": ("আজকের মাইনিং সীমা শেষ — কাল আবার" if cap_left<=0 else "এনার্জি শেষ — একটু অপেক্ষা করো, প্রতি সেকেন্ডে রিফিল হচ্ছে")})
+                gain = accepted * int(st["mining_tap_reward"])
+                today = today_str()
+                taps_today = (int(row.get("mining_today") or 0) + accepted
+                              if row.get("mining_today_date") == today
+                              else accepted)
+                c.execute(
+                    "UPDATE users SET balance=balance+?, earned=earned+?,"
+                    " mining_energy=?, mining_energy_at=?,"
+                    " mining_taps=mining_taps+?, mining_last_tap_ms=?,"
+                    " mining_today=?, mining_today_date=? WHERE id=?",
+                    (gain, gain, energy - accepted, now_s, accepted,
+                     now_ms, taps_today, today, uid))
+                # ইতিহাসে দিনে একটাই মাইনিং সারি (আজকেরটা বাড়তে থাকে)
+                hist = c.execute(
+                    "SELECT id,at FROM history WHERE user_id=? AND type='mining'"
+                    " ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+                same_day = (hist and datetime.fromtimestamp(
+                    hist["at"], TZ).strftime("%Y-%m-%d") == today_str())
+                if same_day:
+                    c.execute("UPDATE history SET amount=amount+?, at=?"
+                              " WHERE id=?", (gain, now_s, hist["id"]))
+                else:
+                    c.execute("INSERT INTO history(user_id,text,amount,at,type)"
+                              " VALUES(?,?,?,?,?)",
+                              (uid, "⛏️ ট্যাপ মাইনিং", gain, now_s, "mining"))
+                fresh = dict(c.execute("SELECT * FROM users WHERE id=?",
+                                       (uid,)).fetchone())
+            return self.send_json({"ok": True, "accepted": accepted,
+                                   "gain": gain, "balance": fresh["balance"],
+                                   "earned": fresh["earned"],
+                                   "mining": mining_state(fresh, st)})
+
+        if path == "/api/swap":
+            # Joy Coin → ডলার ব্যালান্স। চালুর তারিখের আগে পুরোপুরি বন্ধ।
+            st = get_settings()
+            open_at = swap_open_at(st)
+            if not st["swap_enabled"] or int(time.time()) < open_at:
+                return self.send_json({"ok": False,
+                    "swap_open_at": open_at,
+                    "error": "সোয়াপ চালু হবে ৩ মার্চ ২০২৭"})
+            try:
+                coins = int(data.get("coins", 0))
+            except (TypeError, ValueError):
+                coins = 0
+            rate = max(100, int(st["swap_coins_per_usd"]))
+            step = max(1, rate // 100)  # ১ সেন্টের সমান কয়েন (ভগ্নাংশ হারাবে না)
+            if coins < step or coins % step != 0:
+                return self.send_json({"ok": False,
+                    "error": f"কমপক্ষে {step} কয়েন, {step}-এর গুণিতকে "
+                             f"সোয়াপ করো ({rate} Joy Coin = ১ ডলার)"})
+            usd_cents = coins * 100 // rate
+            now_s = int(time.time())
+            with db() as c:
+                row = c.execute("SELECT * FROM users WHERE id=? FOR UPDATE",
+                                (uid,)).fetchone()
+                if not row or int(row["balance"]) < coins:
+                    return self.send_json({"ok": False,
+                                           "error": "ব্যালান্স কম আছে"})
+                c.execute("UPDATE users SET balance=balance-?,"
+                          " usd_cents=usd_cents+? WHERE id=?",
+                          (coins, usd_cents, uid))
+                c.execute("INSERT INTO swaps(user_id,coins,usd_cents,"
+                          "rate_coins_per_usd,at) VALUES(?,?,?,?,?)",
+                          (uid, coins, usd_cents, rate, now_s))
+                c.execute("INSERT INTO history(user_id,text,amount,at,type)"
+                          " VALUES(?,?,?,?,?)",
+                          (uid, f"🔄 Swap: {coins} Joy Coin → "
+                                f"${usd_cents/100:.2f}", -coins, now_s, "swap"))
+                fresh = dict(c.execute("SELECT * FROM users WHERE id=?",
+                                       (uid,)).fetchone())
+            return self.send_json({"ok": True, "coins": coins,
+                                   "usd_cents": usd_cents,
+                                   "balance": fresh["balance"],
+                                   "mining": mining_state(fresh, st)})
+
+        if path == "/api/withdraw":
+            # ডলার ব্যালান্স থেকে উত্তোলনের আবেদন (Swap চালুর পর থেকে)।
+            st = get_settings()
+            open_at = swap_open_at(st)
+            if not st["swap_enabled"] or int(time.time()) < open_at:
+                return self.send_json({"ok": False,
+                    "swap_open_at": open_at,
+                    "error": "উত্তোলন চালু হবে ৩ মার্চ ২০২৭"})
+            try:
+                usd_cents = int(round(float(data.get("amount_usd", 0)) * 100))
+            except (TypeError, ValueError):
+                usd_cents = 0
+            method = str(data.get("method", "")).strip()
+            address = str(data.get("address", "")).strip()
+            min_usd = int(st["swap_min_withdraw_usd"])
+            if usd_cents < min_usd * 100:
+                return self.send_json({"ok": False,
+                    "error": f"উত্তোলন ন্যূনতম {min_usd} ডলার"})
+            if method not in WITHDRAW_METHODS:
+                return self.send_json({"ok": False,
+                    "error": "উত্তোলনের মাধ্যম বেছে নাও"})
+            if len(address) < 5 or len(address) > 200:
+                return self.send_json({"ok": False,
+                    "error": "সঠিক নম্বর/অ্যাড্রেস দাও"})
+            now_s = int(time.time())
+            with db() as c:
+                row = c.execute("SELECT * FROM users WHERE id=? FOR UPDATE",
+                                (uid,)).fetchone()
+                if not row or int(row.get("usd_cents") or 0) < usd_cents:
+                    return self.send_json({"ok": False,
+                        "error": "ডলার ব্যালান্স কম আছে — আগে Swap করো"})
+                c.execute("UPDATE users SET usd_cents=usd_cents-? WHERE id=?",
+                          (usd_cents, uid))
+                c.execute(
+                    "INSERT INTO withdrawals(user_id,usd_cents,method,"
+                    "address,status,at) VALUES(?,?,?,?,?,?)",
+                    (uid, usd_cents, method, address, "pending", now_s))
+                # একই ইউজারের আবেদন row-lock-এ সিরিয়াল, তাই MAX(id) নিরাপদ
+                wid_row = c.execute(
+                    "SELECT MAX(id) AS id FROM withdrawals WHERE user_id=?",
+                    (uid,)).fetchone()
+                wid = wid_row["id"] if wid_row else None
+                c.execute("INSERT INTO history(user_id,text,amount,at,type)"
+                          " VALUES(?,?,?,?,?)",
+                          (uid, f"💸 উত্তোলনের আবেদন ${usd_cents/100:.2f}"
+                                f" ({method})", 0, now_s, "withdraw"))
+                fresh = dict(c.execute("SELECT * FROM users WHERE id=?",
+                                       (uid,)).fetchone())
+            for adm in ADMIN_IDS:  # মালিককে জানানো
+                tg_api("sendMessage", {"chat_id": adm, "text":
+                       f"💸 উত্তোলনের আবেদন #{wid}: ${usd_cents/100:.2f} "
+                       f"({method})\nইউজার ID {uid}\nঅ্যাড্রেস: {address}"})
+            return self.send_json({"ok": True, "withdrawal_id": wid,
+                                   "usd_cents": usd_cents, "status": "pending",
+                                   "balance": fresh["balance"],
+                                   "mining": mining_state(fresh, st)})
 
         if path == "/api/daily":
             today = today_str()
@@ -1114,6 +1451,36 @@ class handler(BaseHTTPRequestHandler):
                                    "title": (chat.get("result") or {}).get("title", uname)})
 
         if uid in ADMIN_IDS and path.startswith("/api/admin/"):
+            if path == "/api/admin/withdrawal":
+                wid = int(data.get("id", 0))
+                action = data.get("action", "")
+                if action not in ("paid", "reject"):
+                    return self.send_json({"ok": False, "error": "ভুল অ্যাকশন"})
+                now_s = int(time.time())
+                with db() as c:
+                    w = c.execute("SELECT * FROM withdrawals WHERE id=?"
+                                  " FOR UPDATE", (wid,)).fetchone()
+                    if not w or w["status"] != "pending":
+                        return self.send_json({"ok": False,
+                            "error": "অপেক্ষমাণ আবেদন পাওয়া যায়নি"})
+                    w = dict(w)
+                    if action == "paid":
+                        c.execute("UPDATE withdrawals SET status='paid',"
+                                  " processed_at=? WHERE id=?", (now_s, wid))
+                        note = (f"✅ তোমার উত্তোলন ${w['usd_cents']/100:.2f} "
+                                f"({w['method']}) পাঠানো হয়েছে।")
+                    else:
+                        c.execute("UPDATE withdrawals SET status='rejected',"
+                                  " processed_at=? WHERE id=?", (now_s, wid))
+                        c.execute("UPDATE users SET usd_cents=usd_cents+?"
+                                  " WHERE id=?", (w["usd_cents"], w["user_id"]))
+                        note = (f"↩️ তোমার উত্তোলনের আবেদন "
+                                f"${w['usd_cents']/100:.2f} ফেরত দেওয়া হয়েছে — "
+                                f"ডলার ব্যালান্সে ফিরে গেছে। সাপোর্টে মেসেজ করো।")
+                tg_api("sendMessage", {"chat_id": w["user_id"], "text": note})
+                return self.send_json({"ok": True, "id": wid,
+                                       "status": "paid" if action == "paid"
+                                       else "rejected"})
             if path == "/api/admin/settings":
                 return self.send_json({"ok": True, "settings": save_settings(data)})
             if path == "/api/admin/campaign":
