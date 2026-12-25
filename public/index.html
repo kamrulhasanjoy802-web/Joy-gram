@@ -1652,7 +1652,8 @@ setTimeout(maybeShowInterstitial, 60000);
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
 var LIVE = !!(tg && tg.initData);
 function syncFromServer(){
-  if (!LIVE) return;
+  if (!LIVE || window._syncing) return;
+  window._syncing = 1;
   apiCall("/api/me").then(function(d){
     if (!d.ok) { if (!window._syncErrShown) { window._syncErrShown = 1; toast("ব্যালান্স আসছে না: " + (d.error || "অজানা")); } return; }
     S.balance = d.user.balance; S.earned = d.user.earned; S.spent = d.user.spent; renderBalance();
@@ -1686,7 +1687,7 @@ function syncFromServer(){
               title: h.text, amt: h.amount, when: new Date(h.at*1000).toLocaleString("bn-BD")};
     });
     renderBalance(); renderTx(); renderMilestones(); saveState();
-  }).catch(function(e){});
+  }).catch(function(e){}).then(function(){ window._syncing = 0; });
   apiCall("/api/tasks").then(function(d){
     if (!d.ok) return;
     var icons = {sub:["i-send","#229ed9","channel"], join:["i-send","#0ea5a4","channel"],
@@ -1964,7 +1965,7 @@ function openLangPicker(){
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
   renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) { syncFromServer(); setInterval(syncFromServer, 1000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
+  if (LIVE) { syncFromServer(); setInterval(syncFromServer, 100); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
