@@ -423,6 +423,14 @@ def init_db():
             c.execute(stmt)
         c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',250,1000)"
                   " ON CONFLICT (code) DO NOTHING")
+        # একবারের: পুরনো JOY50 (50 coin) -> 250, used/redemption অক্ষত।
+        # meta flag থাকলে আর ছোঁয়া হয় না (admin পরে বদলালে সেটাই থাকবে)।
+        if not c.execute("SELECT 1 AS n FROM meta WHERE key='joy50_250'"
+                         ).fetchone():
+            c.execute("UPDATE promos SET coins=250"
+                      " WHERE code='JOY50' AND coins=50")
+            c.execute("INSERT INTO meta(key,value) VALUES('joy50_250','1')"
+                      " ON CONFLICT (key) DO NOTHING")
         if c.execute("SELECT COUNT(*) AS n FROM tasks").fetchone()["n"] == 0:
             c.executemany(
                 "INSERT INTO tasks(type,title,link,chat_id,reward) VALUES(?,?,?,?,?)",
