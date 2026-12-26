@@ -506,7 +506,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
 
     <button class="wd-card" id="wd-card" onclick="goWithdraw()">
     <b id="wd-title">💸 Withdraw — কয়েন তুলুন</b>
-    <span id="wd-sub">10,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
+    <span id="wd-sub">15,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
     <span style="display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:10px;max-width:78%;overflow:hidden"><span id="wd-prog" style="display:block;height:100%;width:0%;border-radius:99px;background:#ffd75e;transition:width .5s"></span></span>
     <span id="wd-prog-txt" style="font-size:12px;margin-top:5px"></span>
   </button>
@@ -663,10 +663,10 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <h2 id="withdraw-anchor">💸 Withdraw</h2>
   <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="আরও coin জমিয়ে withdraw-এর কাছে যাও 💸">আরও coin জমিয়ে withdraw-এর কাছে যাও 💸</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="card" id="sell-card">
-    <b id="sell-rate">10,000 Joy Coin = $2.00</b>
+    <b id="sell-rate">15,000 Joy Coin = $2.00</b>
     <p class="note" id="sell-note">Withdraw your Joy Coin balance as USDT. Payment is sent to your saved wallet after admin approval. Coins are held while your request is pending.</p>
     <label class="f">Amount (Joy Coin)</label>
-    <input class="inp num" id="sell-amount" type="number" min="0" step="1" placeholder="10000" oninput="sellCalc()">
+    <input class="inp num" id="sell-amount" type="number" min="0" step="1" placeholder="15000" oninput="sellCalc()">
     <p class="note" id="sell-usd" style="margin-top:8px">You will receive: <b class="num">$0.00</b></p>
     <label class="f">Payout wallet</label>
     <div class="chips" id="sell-providers"></div>
@@ -759,7 +759,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <h2>অ্যাকাউন্ট</h2>
   <div class="menu">
     <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">0 Joy Coin</span></button>
-    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end" id="pf-wd-rate">10,000 = $2</span></button>
+    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end" id="pf-wd-rate">15,000 = $2</span></button>
     <button onclick="go('promote')"><span class="ic violet"><svg class="icn"><use href="#i-mega"/></svg></span>আমার প্রমোশন<span class="end" id="pf-promo-end">2টি চলমান</span></button>
     <div class="card"><b>🏅 আমার অর্জন</b><div id="achievements" style="margin-top:10px"></div>
     <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
@@ -899,7 +899,7 @@ function toast(msg){
 /* ── balance / stats render ── */
 function updateWdCard(){
   var card = document.getElementById("wd-card"); if (!card) return;
-  var min = SETTINGS.sellMin || 10000, rate = SETTINGS.sellRate || 5000;
+  var min = SETTINGS.sellMin || 15000, rate = SETTINGS.sellRate || 7500;
   card.style.display = SETTINGS.sellEnabled ? "" : "none";
   var usd = (min / rate);
   var usdTxt = "$" + (Math.round(usd * 100) / 100).toString().replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");
@@ -1461,11 +1461,11 @@ function renderTx(){
 var SELL = {wallet:{provider:"",network:"",address:"",saved:false}, sales:[],
   providers:["Binance","Bybit","OKX","KuCoin","MEXC","Bitget","Trust Wallet","MetaMask"],
   provider:"Binance"};
-function sellRate(){ return Math.max(1, SETTINGS.sellRate || 5000); }
+function sellRate(){ return Math.max(1, SETTINGS.sellRate || 7500); }
 function renderSell(){
   var card = $("sell-card"); if (!card) return;
-  var rate = sellRate(), min = SETTINGS.sellMin || 10000;
-  $("sell-rate").textContent = "10,000 Joy Coin = $" + (10000 / rate).toFixed(2);
+  var rate = sellRate(), min = SETTINGS.sellMin || 15000;
+  $("sell-rate").textContent = fmt(min) + " Joy Coin = $" + (min / rate).toFixed(2);
   $("sell-note").textContent = SETTINGS.sellEnabled
     ? "Withdraw your Joy Coin as USDT. Minimum " + fmt(min) + " Joy Coin. Payment is sent in USDT to your saved wallet after admin approval. Coins are held while your request is pending."
     : "Withdrawals are currently closed. Please try again later.";
@@ -1526,7 +1526,7 @@ function savePayoutWallet(){
 function submitSell(){
   if (!LIVE) { toast("Open the app from the Telegram bot first."); return; }
   var amt = parseInt($("sell-amount").value) || 0;
-  var min = SETTINGS.sellMin || 10000;
+  var min = SETTINGS.sellMin || 15000;
   if (amt < min) { toast("Minimum withdrawal is " + fmt(min) + " Joy Coin."); return; }
   if (!SELL.wallet || !SELL.wallet.saved) { toast("Please save your payout wallet first."); return; }
   if (!confirm("Withdraw " + fmt(amt) + " Joy Coin for $" + (amt / sellRate()).toFixed(2)
@@ -2138,7 +2138,7 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
-  sellEnabled:1, sellRate:5000, sellMin:10000, reminders:1,
+  sellEnabled:1, sellRate:7500, sellMin:15000, reminders:1,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -2357,8 +2357,8 @@ function settingsForm(){
     + '<p class="note">ইউজার ওয়ালেট থেকে উত্তোলনের আবেদন করবে, কয়েন hold থাকবে। '
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
     + row("set-sellEnabled","উত্তোলন চালু (১) / বন্ধ (০)", st.sell_enabled == null ? 1 : st.sell_enabled)
-    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 5000)
-    + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 10000)
+    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 7500)
+    + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 15000)
     + '<h3 style="margin-top:18px">🔔 Reminder message</h3>'
     + '<p class="note">সন্ধ্যায় daily bonus / streak / নতুন task-এর খবর bot থেকে যাবে। একজন user দিনে সর্বোচ্চ ১টা message পাবে।</p>'
     + row("set-reminders","Reminder চালু (১) / বন্ধ (০)", st.reminders_enabled == null ? 1 : st.reminders_enabled);
@@ -2727,7 +2727,7 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "কী প্রমোট করবেন?":"What will you promote?","সাবস্ক্রাইবার":"Subscribers","পোস্ট ভিউ":"Post views",
 "রিঅ্যাকশন":"Reactions","বট স্টার্ট":"Bot starts","চ্যানেল বুস্ট":"Channel boosts","গ্রুপ মেম্বার":"Group members",
 "আমার প্রমোশন":"My promotions","চলমান প্রমোশন":"Active promotions","এখনো কোনো প্রমোশন নেই":"No promotions yet",
-"ওয়ালেট ও টপ-আপ":"Wallet & top-up","💸 Withdraw — কয়েন তুলুন":"💸 Withdraw your coins","Withdraw — কয়েন তুলুন":"Withdraw your coins","10,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট":"10,000 Joy Coin = $2 USDT · Paid to 8 wallets incl. Binance / Bybit","(হাতে লিখেও দেওয়া যাবে)":"(or type it)","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
+"ওয়ালেট ও টপ-আপ":"Wallet & top-up","💸 Withdraw — কয়েন তুলুন":"💸 Withdraw your coins","Withdraw — কয়েন তুলুন":"Withdraw your coins","15,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট":"15,000 Joy Coin = $2 USDT · Paid to 8 wallets incl. Binance / Bybit","(হাতে লিখেও দেওয়া যাবে)":"(or type it)","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
 "অ্যাডমিন প্যানেল":"Admin panel","মালিকের জন্য":"Owner only","ডার্ক মোড":"Dark mode","অ্যাকাউন্ট":"Account",
 "সাপোর্টে মেসেজ করো":"Message support","আমার অর্জন":"My achievements","খোঁজো":"Search","নাও":"Claim",
 "স্পিন করো":"Spin now","লাকি স্পিন":"Lucky spin","প্রোমো কোড":"Promo code","ইনভাইট মাইলস্টোন":"Invite milestones",

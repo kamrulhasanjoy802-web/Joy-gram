@@ -83,11 +83,11 @@ DEFAULT_SETTINGS = {
     "interstitial_interval_min": 2,       # পুরনো সেটিং (এখন shared cooldown-ই চলে)
     "ref_share_ad_cooldown_min": 5,       # পুরনো সেটিং (এখন shared cooldown-ই চলে)
     "interstitial_cooldown_min": 3,       # সব interstitial মিলিয়ে shared cooldown (মিনিট, 0=বন্ধ)
-    # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ২ ডলার
+    # Joy Coin উত্তোলন: ১৫,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
-    "sell_coins_per_usd": 5000,           # কত কয়েনে ১ ডলার
-    "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 11,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "sell_coins_per_usd": 7500,           # কত কয়েনে ১ ডলার
+    "sell_min_coins": 15000,              # ন্যূনতম উত্তোলন (কয়েন)
+    "settings_version": 12,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     # বাকি বিজ্ঞাপন (2026-12-26): streak বাঁচানো, task coin দ্বিগুণ,
     # daily quest, tab বদলে interstitial — সব admin on/off করা যায়
     "streak_save_enabled": 1,             # বিজ্ঞাপন দেখে streak বাঁচানো
@@ -282,6 +282,22 @@ def get_settings():
                     data.setdefault("daily_quest_coins", 100)
                     data.setdefault("tab_switch_ad_enabled", 1)
                     data["settings_version"] = 11
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
+                # মাইগ্রেশন v12 (2026-12-26): জয়ের সিদ্ধান্ত — withdraw
+                # 15,000 coin = $2 (min 15000, rate 7500)। একবারই বসে;
+                # পরে admin বদলালে সেটাই থাকবে। আগের pending request-এর
+                # হিসাব বদলায় না — coin_sales record অক্ষত থাকে।
+                if _ver < 12:
+                    data["sell_min_coins"] = 15000
+                    data["sell_coins_per_usd"] = 7500
+                    data["settings_version"] = 12
                     try:
                         with db() as c2:
                             c2.execute(
@@ -1100,13 +1116,13 @@ def leave_checker():
 # ── Retention reminder: দিনে সর্বোচ্চ ১টা message/user ──
 REMINDER_TEXTS = {
     "bn": {
-        "daily": "🎁 তোমার আজকের daily bonus ready — 🪙 {bonus} Joy Coin! বিজ্ঞাপন দেখে নিয়ে নাও, সঙ্গে spin-এ {spin_max} পর্যন্ত আর নতুন task-ও আছে। 👥 বন্ধু ডাকলে দুজনেই {ref_bonus} coin বোনাস! 💸 10,000 coin = ${sell_usd} USDT withdraw!",
+        "daily": "🎁 তোমার আজকের daily bonus ready — 🪙 {bonus} Joy Coin! বিজ্ঞাপন দেখে নিয়ে নাও, সঙ্গে spin-এ {spin_max} পর্যন্ত আর নতুন task-ও আছে। 👥 বন্ধু ডাকলে দুজনেই {ref_bonus} coin বোনাস! 💸 {sell_min} coin = ${sell_usd} USDT withdraw!",
         "streak": "🔥 তোমার {streak} দিনের streak ভাঙতে যাচ্ছে! আজ check-in করলেই streak বাঁচবে আর bonus পাবে।",
         "task": "🆕 নতুন task এসেছে! 🪙 {reward} Joy Coin আয় করো — অ্যাপ খুলে দেখো।",
         "btn": "🚀 অ্যাপ খোলো",
     },
     "en": {
-        "daily": "🎁 Your daily bonus is ready — 🪙 {bonus} Joy Coin! Watch a short ad to claim it, plus spin up to {spin_max} and new tasks. 👥 Invite a friend and you both get {ref_bonus} coins! 💸 10,000 coins = ${sell_usd} USDT withdrawal!",
+        "daily": "🎁 Your daily bonus is ready — 🪙 {bonus} Joy Coin! Watch a short ad to claim it, plus spin up to {spin_max} and new tasks. 👥 Invite a friend and you both get {ref_bonus} coins! 💸 {sell_min} coins = ${sell_usd} USDT withdrawal!",
         "streak": "🔥 Your {streak}-day streak is about to break! Check in today to save it and get your bonus.",
         "task": "🆕 A new task is here! Earn 🪙 {reward} Joy Coin — open the app to see it.",
         "btn": "🚀 Open App",
@@ -1138,7 +1154,9 @@ def send_reminder(user, kind, **fmt):
     fmt.setdefault("bonus", st.get("daily_bonus", 25))
     fmt.setdefault("spin_max", st.get("spin_max", 40))
     fmt.setdefault("ref_bonus", st.get("ref_join_bonus", 200))
-    _usd = 10000 / max(1, int(st.get("sell_coins_per_usd", 5000)))
+    _min = max(1, int(st.get("sell_min_coins", 15000)))
+    _usd = _min / max(1, int(st.get("sell_coins_per_usd", 7500)))
+    fmt.setdefault("sell_min", f"{_min:,}")
     fmt.setdefault("sell_usd", ("%.2f" % _usd).rstrip("0").rstrip("."))
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
@@ -2186,8 +2204,8 @@ class handler(BaseHTTPRequestHandler):
             if not st.get("sell_enabled", 1):
                 return self.send_json({"ok": False,
                     "error": "Withdrawals are currently closed. Please try again later."})
-            rate = max(1, int(st.get("sell_coins_per_usd", 5000)))
-            min_coins = max(1, int(st.get("sell_min_coins", 10000)))
+            rate = max(1, int(st.get("sell_coins_per_usd", 7500)))
+            min_coins = max(1, int(st.get("sell_min_coins", 15000)))
             try:
                 coins = int(data.get("coins", 0))
             except (TypeError, ValueError):
@@ -2729,7 +2747,7 @@ class handler(BaseHTTPRequestHandler):
                                    "🎁 সহজ কাজ করে Joy Coin আয় করো\n"
                                    "📺 বিজ্ঞাপন দেখলেও কয়েন\n"
                                    f"👥 বন্ধুকে ডাকলে দুজনেই {_st['ref_join_bonus']} কয়েন বোনাস\n"
-                                   f"💸 10,000 কয়েন = ${10000 / max(1, int(_st.get('sell_coins_per_usd', 5000))):g} USDT withdraw\n"
+                                   f"💸 {max(1, int(_st.get('sell_min_coins', 15000))):,} কয়েন = ${max(1, int(_st.get('sell_min_coins', 15000))) / max(1, int(_st.get('sell_coins_per_usd', 7500))):g} USDT withdraw\n"
                                    "📣 জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো, এক টাকাও খরচ ছাড়া\n\n"
                                    "নিচের বাটনে চাপ দিয়ে শুরু করো 👇"}
                 if PUBLIC_URL:
@@ -2746,9 +2764,11 @@ def setup_bot():
         return
     me = tg_api("getMe")
     print("Bot:", me.get("result", {}).get("username") or me)
-    _rate = max(1, int(get_settings().get("sell_coins_per_usd", 5000)))
-    tg_api("setMyDescription", {"description": "🎁 JoyGram — সহজ কাজ করে Joy Coin আয় করো, বিজ্ঞাপন দেখেও কয়েন, বন্ধুকে ডাকলে দুজনেই ২০০ বোনাস। 10,000 coin = $%g USDT withdraw! জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো এক টাকাও খরচ ছাড়া!" % (10000 / _rate)})
-    tg_api("setMyShortDescription", {"short_description": "কাজ করে Joy Coin আয় · 10,000 coin = $%g USDT 🎁" % (10000 / _rate)})
+    _st2 = get_settings()
+    _rate = max(1, int(_st2.get("sell_coins_per_usd", 7500)))
+    _min2 = max(1, int(_st2.get("sell_min_coins", 15000)))
+    tg_api("setMyDescription", {"description": "🎁 JoyGram — সহজ কাজ করে Joy Coin আয় করো, বিজ্ঞাপন দেখেও কয়েন, বন্ধুকে ডাকলে দুজনেই ২০০ বোনাস। %s coin = $%g USDT withdraw! জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো এক টাকাও খরচ ছাড়া!" % (f"{_min2:,}", _min2 / _rate)})
+    tg_api("setMyShortDescription", {"short_description": "কাজ করে Joy Coin আয় · %s coin = $%g USDT 🎁" % (f"{_min2:,}", _min2 / _rate)})
     tg_api("setMyCommands", {"commands": [
         {"command": "start", "description": "অ্যাপ শুরু করো"},
         {"command": "app", "description": "Mini App খোলো"},
