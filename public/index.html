@@ -506,7 +506,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
 
     <button class="wd-card" id="wd-card" onclick="goWithdraw()">
     <b id="wd-title">💸 Withdraw — কয়েন তুলুন</b>
-    <span id="wd-sub">10,000 Joy Coin = $3 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
+    <span id="wd-sub">10,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
     <span style="display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:10px;max-width:78%;overflow:hidden"><span id="wd-prog" style="display:block;height:100%;width:0%;border-radius:99px;background:#ffd75e;transition:width .5s"></span></span>
     <span id="wd-prog-txt" style="font-size:12px;margin-top:5px"></span>
   </button>
@@ -543,7 +543,15 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
       <button class="btn btn-soft" id="daily-btn" onclick="claimDaily()">📺 +<span class="num">25</span> নিন</button>
     </div>
     <div class="streak" id="streak"></div>
+    <button class="btn btn-blue bonus-ready" id="streak-save-btn" style="display:none;width:100%;margin-top:10px" onclick="claimStreakSave()">🔥 বিজ্ঞাপন দেখে streak বাঁচাও</button>
     <button class="btn btn-blue bonus-ready" id="daily2-btn" style="display:none;width:100%;margin-top:10px" onclick="claimSecondDaily()">📺 বিজ্ঞাপন দেখে আবার +25 coin নাও</button>
+  </div>
+
+  <div class="card" id="quest-card" style="display:none;margin-top:14px">
+    <b id="quest-title">🎯 Daily quest: আজ 5টা বিজ্ঞাপন দেখো, 100 coin বোনাস</b>
+    <span style="display:block;height:9px;border-radius:99px;background:var(--line,#e6ecf2);margin-top:10px;overflow:hidden"><span id="quest-prog" style="display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#f5a623,#ffcf5c);transition:width .5s"></span></span>
+    <p class="note" id="quest-sub" style="margin-top:7px"></p>
+    <button class="btn btn-blue bonus-ready" id="quest-btn" style="display:none;width:100%;margin-top:8px" onclick="claimQuest()">🎯 বোনাস নাও</button>
   </div>
 
   <h2>চলমান প্রমোশন <button class="more" onclick="go('promote')">সব দেখুন ›</button></h2>
@@ -650,11 +658,12 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <h2>Joy Coin টপ-আপ</h2>
   <div class="packs" id="packs"></div>
   <p class="note" style="margin-top:10px">পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।</p>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="কিনতে না চাইলে বিজ্ঞাপন দেখে coin নাও ⭐">কিনতে না চাইলে বিজ্ঞাপন দেখে coin নাও ⭐</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
 
   <h2 id="withdraw-anchor">💸 Withdraw</h2>
   <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="আরও coin জমিয়ে withdraw-এর কাছে যাও 💸">আরও coin জমিয়ে withdraw-এর কাছে যাও 💸</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="card" id="sell-card">
-    <b id="sell-rate">10,000 Joy Coin = $3.00</b>
+    <b id="sell-rate">10,000 Joy Coin = $2.00</b>
     <p class="note" id="sell-note">Withdraw your Joy Coin balance as USDT. Payment is sent to your saved wallet after admin approval. Coins are held while your request is pending.</p>
     <label class="f">Amount (Joy Coin)</label>
     <input class="inp num" id="sell-amount" type="number" min="0" step="1" placeholder="10000" oninput="sellCalc()">
@@ -676,6 +685,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   </div>
 
   <h2>লেনদেনের ইতিহাস</h2>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="বিজ্ঞাপন দেখে ইতিহাসে আরও +coin যোগ করো 📺">বিজ্ঞাপন দেখে ইতিহাসে আরও +coin যোগ করো 📺</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="rows" id="tx-list"></div>
 </section>
 
@@ -719,6 +729,8 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     <div class="stat"><b class="num" id="ref-today">0</b><span>আজ যোগ দিয়েছে</span></div>
   </div>
 
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="বন্ধুদের সঙ্গে বিজ্ঞাপন দেখে coin জমাও 👥">বন্ধুদের সঙ্গে বিজ্ঞাপন দেখে coin জমাও 👥</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
+
   <h2>🎯 ইনভাইট মাইলস্টোন</h2>
   <div class="card" id="milestones"></div>
 
@@ -747,7 +759,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <h2>অ্যাকাউন্ট</h2>
   <div class="menu">
     <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">0 Joy Coin</span></button>
-    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end">10,000 = $3</span></button>
+    <button onclick="goWithdraw()"><span class="ic green">💸</span>Withdraw — কয়েন তুলুন<span class="end" id="pf-wd-rate">10,000 = $2</span></button>
     <button onclick="go('promote')"><span class="ic violet"><svg class="icn"><use href="#i-mega"/></svg></span>আমার প্রমোশন<span class="end" id="pf-promo-end">2টি চলমান</span></button>
     <div class="card"><b>🏅 আমার অর্জন</b><div id="achievements" style="margin-top:10px"></div>
     <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
@@ -865,11 +877,18 @@ var fmt = function(n){ return n.toLocaleString('en-US'); };
 var esc = function(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
 
 /* ── navigation ── */
+var _curView = 'home';
 function go(v){
+  var changed = v !== _curView; _curView = v;
   document.querySelectorAll('.view').forEach(function(el){ el.classList.toggle('on', el.id === 'v-'+v); });
   document.querySelectorAll('#bottom-nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
   window.scrollTo({top:0});
   haptic('success');
+  // Tab বদলালে মাঝে মাঝে interstitial — shared ৩ মিনিট cooldown-ই
+  // সীমা (showInterstitial-এর ভেতরে), admin setting-এ on/off।
+  if (changed && typeof SETTINGS !== 'undefined' && SETTINGS.tabSwitchAd
+      && typeof showInterstitial === 'function')
+    setTimeout(function(){ showInterstitial(); }, 450);
 }
 var toastTimer;
 function toast(msg){
@@ -880,11 +899,13 @@ function toast(msg){
 /* ── balance / stats render ── */
 function updateWdCard(){
   var card = document.getElementById("wd-card"); if (!card) return;
-  var min = SETTINGS.sellMin || 10000, rate = SETTINGS.sellRate || 3333;
+  var min = SETTINGS.sellMin || 10000, rate = SETTINGS.sellRate || 5000;
   card.style.display = SETTINGS.sellEnabled ? "" : "none";
   var usd = (min / rate);
   var usdTxt = "$" + (Math.round(usd * 100) / 100).toString().replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");
   $("wd-sub").textContent = fmt(min) + " Joy Coin = " + usdTxt + " USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট";
+  var _pf = document.getElementById("pf-wd-rate");
+  if (_pf) _pf.textContent = fmt(min) + " = " + usdTxt;
   var bal = Math.max(0, S.balance || 0);
   var pct = Math.min(100, Math.floor(bal * 100 / min));
   $("wd-prog").style.width = pct + "%";
@@ -960,6 +981,14 @@ function renderStreak(){
   b.disabled = S.dailyClaimed;
   b.classList.toggle('bonus-ready', !S.dailyClaimed);
   b.innerHTML = S.dailyClaimed ? '✓ নেওয়া হয়েছে' : '📺 +<span class="num">' + (typeof SETTINGS!=='undefined'?SETTINGS.daily:25) + '</span> নিন';
+  var bs = $('streak-save-btn');
+  if (bs) {
+    var showSave = streakSaveAvailable && !S.dailyClaimed
+      && (typeof SETTINGS==='undefined' || SETTINGS.streakSave);
+    bs.style.display = showSave ? '' : 'none';
+    if (showSave) bs.innerHTML = '🔥 ' + trText('বিজ্ঞাপন দেখে streak বাঁচাও')
+      + ' (' + (S.streakDay || 0) + ' ' + trText('দিনের streak') + ')';
+  }
   var b2 = $('daily2-btn');
   if (b2) {
     var show2 = S.dailyClaimed && !secondDailyClaimed
@@ -982,6 +1011,43 @@ function claimSecondDaily(){
       else toast(d.error || "হয়নি");
     }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
   });
+}
+function claimStreakSave(){
+  if (!LIVE) { toast("অ্যাপটা Telegram থেকে খোলো"); return; }
+  adGate("streak_save", "", function(nonce, nofill, done){
+    apiCall("/api/streak/save", {nonce:nonce, nofill:nofill}).then(function(d){
+      done();
+      if (d.ok && d.saved) { streakSaveAvailable = false; renderStreak();
+        haptic('success'); coinBurst(); syncFromServer();
+        toast('🔥 Streak বেঁচে গেছে! এখন আজকের bonus নাও 🎁'); }
+      else toast(d.error || "streak বাঁচল না");
+    }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+  });
+}
+function renderQuest(){
+  var card = $("quest-card"); if (!card) return;
+  var q = questState;
+  if (!LIVE || !q || !q.enabled) { card.style.display = "none"; return; }
+  card.style.display = "";
+  $("quest-title").textContent = "🎯 Daily quest: " + trText("আজ") + " " + q.target
+    + trText("টা বিজ্ঞাপন দেখো,") + " " + q.coins + " coin " + trText("বোনাস");
+  var pct = Math.min(100, Math.floor(Math.min(q.progress, q.target) * 100 / q.target));
+  $("quest-prog").style.width = pct + "%";
+  $("quest-sub").textContent = q.claimed
+    ? "✅ " + trText("আজকের quest বোনাস নেওয়া হয়েছে — কাল আবার!")
+    : Math.min(q.progress, q.target) + "/" + q.target + " " + trText("বিজ্ঞাপন দেখা হয়েছে")
+      + (q.claimable ? " 🎉" : " · " + trText("আর") + " " + (q.target - q.progress) + trText("টা দেখলেই বোনাস"));
+  var btn = $("quest-btn");
+  btn.style.display = q.claimable ? "" : "none";
+  if (q.claimable) btn.innerHTML = "🎯 +" + q.coins + " coin " + trText("বোনাস নাও");
+}
+function claimQuest(){
+  if (!LIVE) return;
+  apiCall("/api/quest/claim", {}).then(function(d){
+    if (d.ok) { haptic('success'); coinBurst();
+      toast('🎯 Daily quest বোনাস +' + d.coins + ' Joy Coin!'); syncFromServer(); }
+    else toast(d.error || "হয়নি");
+  }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
 }
 function claimDaily(){
   if (LIVE) {
@@ -1102,6 +1168,7 @@ function verifyTask(id){
       if (d.note) toast(d.note);
       syncFromServer(); renderTasks(); haptic('success');
       openSheet('<div style="text-align:center;padding:8px 0"><h3>🎉 +' + d.reward + ' Joy Coin!</h3><p>ব্যালান্সে যোগ হয়েছে।</p></div>'
+        + (d.double_available ? '<button class="btn btn-blue bonus-ready" style="width:100%;margin-top:12px" onclick="doubleTask(' + id + ')">✖️2 ' + trText('বিজ্ঞাপন দেখে আরও') + ' +' + d.double_coins + ' coin</button>' : '')
         + sheetBtns('ঠিক আছে', 'closeSheet();showInterstitial()', 'closeSheet();showInterstitial()'));
     }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); closeSheet(); });
     return;
@@ -1115,6 +1182,18 @@ function verifyTask(id){
       + '<h3>টাস্ক সম্পন্ন!</h3><p><b class="num" style="font-size:20px;color:#b97a06">+'+t.reward+' Joy Coin</b><br>নতুন ব্যালান্স: <span class="num">'+fmt(S.balance)+'</span> Joy Coin</p></div>'
       + sheetBtns('আরও টাস্ক করুন', "closeSheet();go('tasks')"));
   }, 1400);
+}
+function doubleTask(id){
+  if (!LIVE) return;
+  adGate("task_double", String(id), function(nonce, nofill, done){
+    apiCall("/api/tasks/double", {task_id:id, nonce:nonce, nofill:nofill}).then(function(d){
+      done();
+      if (d.ok && d.doubled) { haptic('success'); coinBurst(); syncFromServer();
+        openSheet('<div style="text-align:center;padding:8px 0"><h3>✖️2 +' + d.coins + ' Joy Coin!</h3><p>Task-এর coin দ্বিগুণ হয়ে গেছে 🎉</p></div>'
+          + sheetBtns('ঠিক আছে', 'closeSheet();showInterstitial()', 'closeSheet();showInterstitial()')); }
+      else toast(d.error || "দ্বিগুণ হয়নি");
+    }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+  });
 }
 function openQuiz(t){
   openSheet('<h3>দৈনিক কুইজ</h3><p>সঠিক উত্তর দিলে <b class="num">+'+t.reward+'</b> Joy Coin।</p>'
@@ -1131,9 +1210,10 @@ function answerQuiz(btn, i, id){
   if (LIVE) {  // লাইভে সার্ভারেই কয়েন যোগ হবে
     apiCall("/api/tasks/complete", {task_id:id}).then(function(d){
       if (!d.ok) { toast(d.error || "হয়নি"); closeSheet(); return; }
-      t.done = true; S.tasksDone++; renderTasks(); haptic('success'); closeSheet();
-      toast('সঠিক! +' + d.reward + ' Joy Coin যোগ হয়েছে'); syncFromServer();
-      setTimeout(function(){ showInterstitial(); }, 1200);
+      t.done = true; S.tasksDone++; renderTasks(); haptic('success'); syncFromServer();
+      openSheet('<div style="text-align:center;padding:8px 0"><h3>🎉 সঠিক! +' + d.reward + ' Joy Coin!</h3><p>ব্যালান্সে যোগ হয়েছে।</p></div>'
+        + (d.double_available ? '<button class="btn btn-blue bonus-ready" style="width:100%;margin-top:12px" onclick="doubleTask(' + id + ')">✖️2 ' + trText('বিজ্ঞাপন দেখে আরও') + ' +' + d.double_coins + ' coin</button>' : '')
+        + sheetBtns('ঠিক আছে', 'closeSheet();showInterstitial()', 'closeSheet();showInterstitial()'));
     }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     return;
   }
@@ -1381,7 +1461,7 @@ function renderTx(){
 var SELL = {wallet:{provider:"",network:"",address:"",saved:false}, sales:[],
   providers:["Binance","Bybit","OKX","KuCoin","MEXC","Bitget","Trust Wallet","MetaMask"],
   provider:"Binance"};
-function sellRate(){ return Math.max(1, SETTINGS.sellRate || 3333); }
+function sellRate(){ return Math.max(1, SETTINGS.sellRate || 5000); }
 function renderSell(){
   var card = $("sell-card"); if (!card) return;
   var rate = sellRate(), min = SETTINGS.sellMin || 10000;
@@ -1456,9 +1536,11 @@ function submitSell(){
     $("sell-btn").disabled = false;
     if (!d.ok) { toast(d.error || "Withdrawal request failed."); return; }
     haptic("success");
-    toast("✅ Withdrawal request #" + d.sale_id + " sent — $" + Number(d.usd).toFixed(2));
     $("sell-amount").value = "";
     syncFromServer();
+    openSheet('<div style="text-align:center;padding:8px 0"><h3>✅ Withdrawal request #' + d.sale_id + ' sent</h3>'
+      + '<p>$' + Number(d.usd).toFixed(2) + ' USDT — admin approval-এর পর তোমার wallet-এ পাঠানো হবে।</p></div>'
+      + sheetBtns('ঠিক আছে', 'closeSheet();showInterstitial()', 'closeSheet();showInterstitial()'));
   }).catch(function(){ $("sell-btn").disabled = false;
     toast("Network error. Please try again."); });
 }
@@ -1543,6 +1625,7 @@ function renderLeaders(){
 var MILESTONES = [[5,200],[20,1000],[50,3000],[100,8000]];
 var claimedMs = {}, spunToday = false, usedPromos = {};
 var extraSpinsLeft = 3, secondDailyClaimed = false;
+var streakSaveAvailable = false, questState = null;
 function renderMilestones(){
   var count = parseInt($("ref-count").textContent) || 0;
   $("milestones").innerHTML = MILESTONES.map(function(m){
@@ -2050,10 +2133,12 @@ function adminBan(id, banned){
 var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   dailyNoAd:5, dailyStreakNoAd:30, spinMinNoAd:2, spinMaxNoAd:8, promoNoAdPct:50, refBonus:200,
   extraSpinLimit:3, secondDailyEnabled:1, secondDaily:25, secondDailyNoAd:5,
+  streakSave:1, taskDouble:1, taskDoubleCap:100,
+  questEnabled:1, questAds:5, questCoins:100, tabSwitchAd:1,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
-  sellEnabled:1, sellRate:3333, sellMin:10000, reminders:1,
+  sellEnabled:1, sellRate:5000, sellMin:10000, reminders:1,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -2070,6 +2155,13 @@ function applyServerSettings(st){
   if (st.second_daily_enabled != null) SETTINGS.secondDailyEnabled = st.second_daily_enabled;
   if (st.second_daily_bonus != null) SETTINGS.secondDaily = st.second_daily_bonus;
   if (st.second_daily_bonus_noad != null) SETTINGS.secondDailyNoAd = st.second_daily_bonus_noad;
+  if (st.streak_save_enabled != null) SETTINGS.streakSave = st.streak_save_enabled;
+  if (st.task_double_enabled != null) SETTINGS.taskDouble = st.task_double_enabled;
+  if (st.task_double_cap != null) SETTINGS.taskDoubleCap = st.task_double_cap;
+  if (st.daily_quest_enabled != null) SETTINGS.questEnabled = st.daily_quest_enabled;
+  if (st.daily_quest_ads != null) SETTINGS.questAds = st.daily_quest_ads;
+  if (st.daily_quest_coins != null) SETTINGS.questCoins = st.daily_quest_coins;
+  if (st.tab_switch_ad_enabled != null) SETTINGS.tabSwitchAd = st.tab_switch_ad_enabled;
   SETTINGS.refBonus = st.ref_join_bonus; SETTINGS.refFirstTask = st.ref_first_task_bonus;
   SETTINGS.commissionPct = st.commission_pct; SETTINGS.holdDays = st.hold_days;
   SETTINGS.announce = st.announcement || "";
@@ -2120,6 +2212,7 @@ function applySettings(){
   var pn = $("promo-note");
   if (pn) pn.textContent = "বিজ্ঞাপন না আসলে কোডের " + SETTINGS.promoNoAdPct + "% coin পাবে — বিজ্ঞাপন দেখলেই পুরোটা!";
   renderPromoTypes(); calcPromo(); renderPacks(); renderStreak(); renderMilestones(); renderSpinBtn();
+  if (typeof renderQuest === 'function') renderQuest();
   renderAdCard(); initAdsgram(); renderSell();
 }
 function saveSettings(){
@@ -2134,6 +2227,13 @@ function saveSettings(){
     second_daily_enabled:"set-secondDailyEnabled",
     second_daily_bonus:"set-secondDaily",
     second_daily_bonus_noad:"set-secondDailyNoAd",
+    streak_save_enabled:"set-streakSave",
+    task_double_enabled:"set-taskDouble",
+    task_double_cap:"set-taskDoubleCap",
+    daily_quest_enabled:"set-questEnabled",
+    daily_quest_ads:"set-questAds",
+    daily_quest_coins:"set-questCoins",
+    tab_switch_ad_enabled:"set-tabSwitchAd",
     ref_first_task_bonus:"set-refFirstTask", commission_pct:"set-commissionPct",
     commission_days:"set-commissionDays", daily_fee:"set-fee", hold_days:"set-holdDays",
     qty_min:"set-qtyMin", qty_max:"set-qtyMax", promo_min_coins:"set-promoMin",
@@ -2211,6 +2311,13 @@ function settingsForm(){
     + row("set-secondDailyEnabled","🎁 দ্বিতীয় daily bonus চালু (১) / বন্ধ (০)", st.second_daily_enabled == null ? 1 : st.second_daily_enabled)
     + row("set-secondDaily","🎁 দ্বিতীয় daily bonus — বিজ্ঞাপন দেখলে (Joy Coin)", st.second_daily_bonus == null ? 25 : st.second_daily_bonus)
     + row("set-secondDailyNoAd","🎁 দ্বিতীয় daily bonus — বিজ্ঞাপন না আসলে (কম)", st.second_daily_bonus_noad == null ? 5 : st.second_daily_bonus_noad)
+    + row("set-streakSave","🔥 বিজ্ঞাপন দেখে streak বাঁচানো চালু (১) / বন্ধ (০)", st.streak_save_enabled == null ? 1 : st.streak_save_enabled)
+    + row("set-taskDouble","✖️2 Task শেষে বিজ্ঞাপনে coin দ্বিগুণ চালু (১) / বন্ধ (০)", st.task_double_enabled == null ? 1 : st.task_double_enabled)
+    + row("set-taskDoubleCap","✖️2 দ্বিগুণে সর্বোচ্চ কত coin", st.task_double_cap == null ? 100 : st.task_double_cap)
+    + row("set-questEnabled","🎯 Daily quest চালু (১) / বন্ধ (০)", st.daily_quest_enabled == null ? 1 : st.daily_quest_enabled)
+    + row("set-questAds","🎯 Daily quest — আজ কয়টা বিজ্ঞাপন দেখলে", st.daily_quest_ads == null ? 5 : st.daily_quest_ads)
+    + row("set-questCoins","🎯 Daily quest বোনাস (Joy Coin)", st.daily_quest_coins == null ? 100 : st.daily_quest_coins)
+    + row("set-tabSwitchAd","📺 Tab বদলালে মাঝে মাঝে অটো বিজ্ঞাপন চালু (১) / বন্ধ (০)", st.tab_switch_ad_enabled == null ? 1 : st.tab_switch_ad_enabled)
     + row("set-refBonus","রেফারেলে নতুন ইউজার পাবে (জয়েন বোনাস)", st.ref_join_bonus)
     + row("set-refFirstTask","বন্ধুর প্রথম টাস্কে রেফারার পাবে", st.ref_first_task_bonus)
     + row("set-commissionPct","রেফারেল কমিশন (%)", st.commission_pct)
@@ -2250,7 +2357,7 @@ function settingsForm(){
     + '<p class="note">ইউজার ওয়ালেট থেকে উত্তোলনের আবেদন করবে, কয়েন hold থাকবে। '
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
     + row("set-sellEnabled","উত্তোলন চালু (১) / বন্ধ (০)", st.sell_enabled == null ? 1 : st.sell_enabled)
-    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 3333)
+    + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 5000)
     + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 10000)
     + '<h3 style="margin-top:18px">🔔 Reminder message</h3>'
     + '<p class="note">সন্ধ্যায় daily bonus / streak / নতুন task-এর খবর bot থেকে যাবে। একজন user দিনে সর্বোচ্চ ১টা message পাবে।</p>'
@@ -2532,7 +2639,9 @@ function syncFromServer(){
       spunToday = !!d.bonus_state.spin_claimed;
       if (d.bonus_state.extra_spins_left != null) extraSpinsLeft = d.bonus_state.extra_spins_left;
       secondDailyClaimed = !!d.bonus_state.second_daily_claimed;
-      renderSpinBtn();
+      streakSaveAvailable = !!d.bonus_state.streak_save_available;
+      questState = d.bonus_state.quest || null;
+      renderSpinBtn(); renderQuest();
     }
     if (d.claimed_milestones) d.claimed_milestones.forEach(function(m){ claimedMs[m] = 1; });
     if (d.ad && d.ad.remaining != null) AD_REMAINING = d.ad.remaining;
@@ -2618,7 +2727,7 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "কী প্রমোট করবেন?":"What will you promote?","সাবস্ক্রাইবার":"Subscribers","পোস্ট ভিউ":"Post views",
 "রিঅ্যাকশন":"Reactions","বট স্টার্ট":"Bot starts","চ্যানেল বুস্ট":"Channel boosts","গ্রুপ মেম্বার":"Group members",
 "আমার প্রমোশন":"My promotions","চলমান প্রমোশন":"Active promotions","এখনো কোনো প্রমোশন নেই":"No promotions yet",
-"ওয়ালেট ও টপ-আপ":"Wallet & top-up","💸 Withdraw — কয়েন তুলুন":"💸 Withdraw your coins","Withdraw — কয়েন তুলুন":"Withdraw your coins","10,000 Joy Coin = $3 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট":"10,000 Joy Coin = $3 USDT · Paid to 8 wallets incl. Binance / Bybit","(হাতে লিখেও দেওয়া যাবে)":"(or type it)","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
+"ওয়ালেট ও টপ-আপ":"Wallet & top-up","💸 Withdraw — কয়েন তুলুন":"💸 Withdraw your coins","Withdraw — কয়েন তুলুন":"Withdraw your coins","10,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট":"10,000 Joy Coin = $2 USDT · Paid to 8 wallets incl. Binance / Bybit","(হাতে লিখেও দেওয়া যাবে)":"(or type it)","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
 "অ্যাডমিন প্যানেল":"Admin panel","মালিকের জন্য":"Owner only","ডার্ক মোড":"Dark mode","অ্যাকাউন্ট":"Account",
 "সাপোর্টে মেসেজ করো":"Message support","আমার অর্জন":"My achievements","খোঁজো":"Search","নাও":"Claim",
 "স্পিন করো":"Spin now","লাকি স্পিন":"Lucky spin","প্রোমো কোড":"Promo code","ইনভাইট মাইলস্টোন":"Invite milestones",
@@ -2641,7 +2750,14 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "সেরা দর্শকের দৌড়ে এগিয়ে যাও, পুরস্কারও জেতো 🏆":"Race ahead in the top-viewer contest and win prizes 🏆",
 "টাস্ক কম থাকলেও বিজ্ঞাপন দেখে coin আয় করো":"Few tasks? Watch ads and earn coins anyway",
 "আরও coin জমিয়ে withdraw-এর কাছে যাও 💸":"Earn more coins and get closer to withdrawal 💸",
-"প্রতিদিন বিজ্ঞাপন দেখে ফ্রি coin নাও":"Watch ads daily for free coins"},
+"প্রতিদিন বিজ্ঞাপন দেখে ফ্রি coin নাও":"Watch ads daily for free coins",
+"বন্ধুদের সঙ্গে বিজ্ঞাপন দেখে coin জমাও 👥":"Watch ads with friends and stack coins 👥",
+"কিনতে না চাইলে বিজ্ঞাপন দেখে coin নাও ⭐":"Don't want to buy? Watch an ad for coins ⭐",
+"বিজ্ঞাপন দেখে ইতিহাসে আরও +coin যোগ করো 📺":"Watch an ad to add more +coins to your history 📺",
+"বিজ্ঞাপন দেখে streak বাঁচাও":"Watch an ad to save your streak","দিনের streak":"day streak",
+"টা বিজ্ঞাপন দেখো,":" ads today,","বিজ্ঞাপন দেখা হয়েছে":"ads watched",
+"আজকের quest বোনাস নেওয়া হয়েছে — কাল আবার!":"Today's quest bonus claimed — come back tomorrow!",
+"টা দেখলেই বোনাস":" more to get the bonus","বিজ্ঞাপন দেখে আরও":"Watch an ad for another"},
 hi:{"হোম":"होम","টাস্ক":"टास्क","প্রমোশন":"प्रमोशन","বন্ধু":"दोस्त","প্রোফাইল":"प्रोफ़ाइल","ওয়ালেট":"वॉलेट",
 "আমার ব্যালান্স":"मेरा बैलेंस","টাস্ক করে আয় করুন":"टास्क करके कमाएँ","দৈনিক বোনাস":"रोज़ का बोनस","নিন":"लें",
 "করুন":"करें","সম্পন্ন":"पूरा","চলমান":"चालू","বাতিল":"रद्द","অনুমোদন":"मंज़ूर","ঠিক আছে":"ठीक है","বন্ধ করুন":"बंद करें",

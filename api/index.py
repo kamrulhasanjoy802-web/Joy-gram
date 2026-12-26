@@ -85,9 +85,18 @@ DEFAULT_SETTINGS = {
     "interstitial_cooldown_min": 3,       # সব interstitial মিলিয়ে shared cooldown (মিনিট, 0=বন্ধ)
     # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
-    "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
+    "sell_coins_per_usd": 5000,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 10,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 11,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    # বাকি বিজ্ঞাপন (2026-12-26): streak বাঁচানো, task coin দ্বিগুণ,
+    # daily quest, tab বদলে interstitial — সব admin on/off করা যায়
+    "streak_save_enabled": 1,             # বিজ্ঞাপন দেখে streak বাঁচানো
+    "task_double_enabled": 1,             # task শেষে বিজ্ঞাপনে coin দ্বিগুণ
+    "task_double_cap": 100,               # দ্বিগুণে সর্বোচ্চ এত coin
+    "daily_quest_enabled": 1,             # 🎯 daily quest চালু
+    "daily_quest_ads": 5,                 # আজ এতটা বিজ্ঞাপন দেখলে
+    "daily_quest_coins": 100,             # quest বোনাস coin
+    "tab_switch_ad_enabled": 1,           # tab বদলালে মাঝে মাঝে interstitial
     "reminders_enabled": 1,
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
     "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
@@ -125,7 +134,7 @@ def get_settings():
                 except (TypeError, ValueError):
                     _ver = 0
                 if _ver < 3:
-                    data["sell_coins_per_usd"] = 3333
+                    data["sell_coins_per_usd"] = 5000
                     data["settings_version"] = 3
                     try:
                         with db() as c2:
@@ -255,6 +264,32 @@ def get_settings():
                                 (json.dumps(data),))
                     except Exception:
                         pass
+                # মাইগ্রেশন v11 (2026-12-26): বাকি বিজ্ঞাপন — streak
+                # বাঁচানো, task coin দ্বিগুণ (cap 100), daily quest
+                # (5 বিজ্ঞাপন → 100 coin), tab বদলে interstitial।
+                # একবারই; পরে admin বদলালে সেটাই থাকবে।
+                if _ver < 11:
+                    # জয়ের সিদ্ধান্ত: withdraw rate 10,000 coin = $2
+                    # একবারই বসে; পরে admin বদলালে সেটাই থাকবে।
+                    # আগের pending request-এর হিসাব বদলায় না — coin_sales
+                    # record-এ নিজের rate/usd_cents অক্ষত থাকে।
+                    data["sell_coins_per_usd"] = 5000
+                    data.setdefault("streak_save_enabled", 1)
+                    data.setdefault("task_double_enabled", 1)
+                    data.setdefault("task_double_cap", 100)
+                    data.setdefault("daily_quest_enabled", 1)
+                    data.setdefault("daily_quest_ads", 5)
+                    data.setdefault("daily_quest_coins", 100)
+                    data.setdefault("tab_switch_ad_enabled", 1)
+                    data["settings_version"] = 11
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
         except Exception:
             pass
     _SETTINGS_CACHE.update(at=now, data=data)
@@ -291,7 +326,14 @@ def save_settings(new):
                       ("sell_enabled",0,1),
                       ("sell_coins_per_usd",1,100000000),
                       ("sell_min_coins",1,100000000),("reminders_enabled",0,1),
-                      ("ad_watch_enabled",0,1)]:
+                      ("ad_watch_enabled",0,1),
+                      ("streak_save_enabled",0,1),
+                      ("task_double_enabled",0,1),
+                      ("task_double_cap",0,100000),
+                      ("daily_quest_enabled",0,1),
+                      ("daily_quest_ads",1,1000),
+                      ("daily_quest_coins",0,100000),
+                      ("tab_switch_ad_enabled",0,1)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -541,6 +583,13 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spin_day TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spins INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily2 TEXT DEFAULT ''",
+            # বাকি বিজ্ঞাপন (additive): streak বাঁচানো + daily quest-এর
+            # দিনের হিসাব, task coin দ্বিগুণের record (একবারই/task)
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS streak_saved_day TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS quest_claimed_day TEXT DEFAULT ''",
+            """CREATE TABLE IF NOT EXISTS task_doubles(
+              user_id BIGINT, task_id INTEGER, coins INTEGER,
+              day TEXT, at BIGINT, PRIMARY KEY(user_id, task_id))""",
             # সব user-কে একসাথে transfer: একই পাঠানো দুইবার যেন না হয়
             """CREATE TABLE IF NOT EXISTS admin_transfers(
               idempotency_key TEXT PRIMARY KEY, admin_id BIGINT,
@@ -653,7 +702,8 @@ def get_or_create_user(tg_user):
 # এই বিজ্ঞাপনে আলাদা 20 coin নয় (bonus-টাই পুরস্কার, double নয়) এবং
 # দিনের 20টা rewarded limit-এ গণনা হয় না (নাহলে limit শেষ হলে bonus
 # আটকে যেত)। Daily/spin দিনে একবার, promo একবার/code — সেটাই সীমা।
-AD_GATE_KINDS = ("daily", "spin", "promo", "milestone", "spin_extra", "daily2")
+AD_GATE_KINDS = ("daily", "spin", "promo", "milestone", "spin_extra", "daily2",
+                 "streak_save", "task_double")
 AD_GATE_TTL = 180        # nonce মেয়াদ (সেকেন্ড)
 AD_GATE_MIN_AGE = 3      # বিজ্ঞাপন দেখতে অন্তত এত সেকেন্ড লাগবেই
 AD_GATE_NOFILL_AGE = 8   # বিজ্ঞাপন না থাকলে (no-fill) অপেক্ষার পর claim
@@ -722,6 +772,58 @@ def extra_spins_used(user, today):
     if (user.get("extra_spin_day") or "") != today:
         return 0
     return int(user.get("extra_spins") or 0)
+
+def streak_at_risk(user, today=None):
+    """Streak ভাঙার মুখে কিনা: streak ছিল, কিন্তু last_daily আজ/গতকাল
+    নয় (দুই দিন আগে বা তার বেশি) — আজ bonus নিলে streak 1 থেকে শুরু
+    হতো। বিজ্ঞাপন দেখে বাঁচানো যায় (দিনে একবার)।"""
+    today = today or today_str()
+    if not get_settings().get("streak_save_enabled", 1):
+        return False
+    if int(user.get("streak") or 0) <= 0:
+        return False
+    last = user.get("last_daily") or ""
+    if not last or last >= (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d"):
+        return False
+    if (user.get("streak_saved_day") or "") == today:
+        return False
+    return True
+
+def quest_progress(uid, today=None):
+    """আজ সত্যিই দেখা বিজ্ঞাপন: rewarded (ad_rewards) + bonus-gate
+    (ad_views)। no-fill গণনা হয় না (ওগুলো কোনো table-এই ওঠে না),
+    quest বোনাস নিজেও গণনায় আসে না।"""
+    today = today or today_str()
+    with db() as c:
+        n = c.execute(
+            "SELECT (SELECT COUNT(*) FROM ad_rewards WHERE user_id=? AND day=?)"
+            " + (SELECT COUNT(*) FROM ad_views WHERE user_id=? AND day=?) AS n",
+            (uid, today, uid, today)).fetchone()["n"]
+    return int(n)
+
+def task_double_state(uid, task_id):
+    """(যোগ্য কিনা, দ্বিগুণ coin, error) — task শেষের ২৪ ঘণ্টার মধ্যে,
+    প্রতিটা completion-এ একবারই, cap admin setting।"""
+    st = get_settings()
+    if not st.get("task_double_enabled", 1):
+        return False, 0, "দ্বিগুণ এখন বন্ধ আছে"
+    cap = int(st.get("task_double_cap", 100))
+    if cap <= 0:
+        return False, 0, "দ্বিগুণ এখন বন্ধ আছে"
+    with db() as c:
+        row = c.execute(
+            "SELECT t.reward, x.at FROM completions x"
+            " JOIN tasks t ON t.id=x.task_id"
+            " WHERE x.user_id=? AND x.task_id=?", (uid, task_id)).fetchone()
+        if not row:
+            return False, 0, "আগে task-টা শেষ করো"
+        if int(time.time()) - int(row["at"] or 0) > 86400:
+            return False, 0, "দ্বিগুণের সময় শেষ (task শেষের ২৪ ঘণ্টার মধ্যে)"
+        if c.execute("SELECT 1 AS n FROM task_doubles"
+                     " WHERE user_id=? AND task_id=?",
+                     (uid, task_id)).fetchone():
+            return False, 0, "এই task-এর coin আগেই দ্বিগুণ করা হয়েছে"
+    return True, min(int(row["reward"] or 0), cap), ""
 
 def credit(uid, amount, text, type=""):
     with db() as c:
@@ -998,13 +1100,13 @@ def leave_checker():
 # ── Retention reminder: দিনে সর্বোচ্চ ১টা message/user ──
 REMINDER_TEXTS = {
     "bn": {
-        "daily": "🎁 তোমার আজকের daily bonus ready — 🪙 {bonus} Joy Coin! বিজ্ঞাপন দেখে নিয়ে নাও, সঙ্গে spin-এ {spin_max} পর্যন্ত আর নতুন task-ও আছে। 👥 বন্ধু ডাকলে দুজনেই {ref_bonus} coin বোনাস!",
+        "daily": "🎁 তোমার আজকের daily bonus ready — 🪙 {bonus} Joy Coin! বিজ্ঞাপন দেখে নিয়ে নাও, সঙ্গে spin-এ {spin_max} পর্যন্ত আর নতুন task-ও আছে। 👥 বন্ধু ডাকলে দুজনেই {ref_bonus} coin বোনাস! 💸 10,000 coin = ${sell_usd} USDT withdraw!",
         "streak": "🔥 তোমার {streak} দিনের streak ভাঙতে যাচ্ছে! আজ check-in করলেই streak বাঁচবে আর bonus পাবে।",
         "task": "🆕 নতুন task এসেছে! 🪙 {reward} Joy Coin আয় করো — অ্যাপ খুলে দেখো।",
         "btn": "🚀 অ্যাপ খোলো",
     },
     "en": {
-        "daily": "🎁 Your daily bonus is ready — 🪙 {bonus} Joy Coin! Watch a short ad to claim it, plus spin up to {spin_max} and new tasks. 👥 Invite a friend and you both get {ref_bonus} coins!",
+        "daily": "🎁 Your daily bonus is ready — 🪙 {bonus} Joy Coin! Watch a short ad to claim it, plus spin up to {spin_max} and new tasks. 👥 Invite a friend and you both get {ref_bonus} coins! 💸 10,000 coins = ${sell_usd} USDT withdrawal!",
         "streak": "🔥 Your {streak}-day streak is about to break! Check in today to save it and get your bonus.",
         "task": "🆕 A new task is here! Earn 🪙 {reward} Joy Coin — open the app to see it.",
         "btn": "🚀 Open App",
@@ -1036,6 +1138,8 @@ def send_reminder(user, kind, **fmt):
     fmt.setdefault("bonus", st.get("daily_bonus", 25))
     fmt.setdefault("spin_max", st.get("spin_max", 40))
     fmt.setdefault("ref_bonus", st.get("ref_join_bonus", 200))
+    _usd = 10000 / max(1, int(st.get("sell_coins_per_usd", 5000)))
+    fmt.setdefault("sell_usd", ("%.2f" % _usd).rstrip("0").rstrip("."))
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
@@ -1231,6 +1335,8 @@ class handler(BaseHTTPRequestHandler):
                 _st = get_settings(); _today = today_str()
                 _xs_used = extra_spins_used(user, _today)
                 _xs_limit = int(_st.get("extra_spin_daily_limit", 3))
+                _q_target = max(1, int(_st.get("daily_quest_ads", 5)))
+                _q_progress = quest_progress(user["id"], _today)
                 bonus_state = {
                     "spin_claimed": user.get("last_spin") == _today,
                     "extra_spins_used": _xs_used,
@@ -1238,6 +1344,18 @@ class handler(BaseHTTPRequestHandler):
                     "extra_spin_limit": _xs_limit,
                     "second_daily_enabled": bool(_st.get("second_daily_enabled", 1)),
                     "second_daily_claimed": (user.get("last_daily2") or "") == _today,
+                    "streak_save_available": streak_at_risk(user, _today),
+                    "streak": int(user.get("streak") or 0),
+                    "quest": {
+                        "enabled": bool(_st.get("daily_quest_enabled", 1)),
+                        "target": _q_target,
+                        "coins": int(_st.get("daily_quest_coins", 100)),
+                        "progress": _q_progress,
+                        "claimed": (user.get("quest_claimed_day") or "") == _today,
+                        "claimable": bool(_st.get("daily_quest_enabled", 1))
+                            and _q_progress >= _q_target
+                            and (user.get("quest_claimed_day") or "") != _today,
+                    },
                 }
                 return self.send_json({"ok": True, "user": user, "history": hist,
                                        "bonus_state": bonus_state,
@@ -1407,7 +1525,8 @@ class handler(BaseHTTPRequestHandler):
             kind = str(data.get("kind", "")).strip()
             if kind not in AD_GATE_KINDS:
                 return self.send_json({"ok": False, "error": "ভুল অনুরোধ"})
-            code = str(data.get("code", "")).strip().upper() if kind == "promo" else ""
+            code = str(data.get("code", "")).strip().upper() if kind == "promo" else (
+                str(data.get("code", "")).strip() if kind == "task_double" else "")
             today = today_str()
             if kind == "daily" and user["last_daily"] == today:
                 return self.send_json({"ok": False,
@@ -1433,6 +1552,16 @@ class handler(BaseHTTPRequestHandler):
                 if (user.get("last_daily2") or "") == today:
                     return self.send_json({"ok": False,
                         "error": "আজকের দ্বিতীয় bonus নেওয়া হয়েছে"})
+            if kind == "streak_save":
+                if not streak_at_risk(user, today):
+                    return self.send_json({"ok": False,
+                        "error": "এখন streak বাঁচানোর দরকার নেই 🔥"})
+            if kind == "task_double":
+                if not code.isdigit():
+                    return self.send_json({"ok": False, "error": "ভুল অনুরোধ"})
+                _ok, _coins, _err = task_double_state(uid, int(code))
+                if not _ok:
+                    return self.send_json({"ok": False, "error": _err})
             if kind == "milestone":
                 with db() as c:
                     refs_n = c.execute(
@@ -1559,7 +1688,11 @@ class handler(BaseHTTPRequestHandler):
                        f"রেফারেল কমিশন {st['commission_pct']}%")
             note = (f"কমপক্ষে {st['hold_days']} দিন চ্যানেল/গ্রুপে থাকতে হবে, নইলে কয়েন ফেরত নেওয়া হবে"
                     if task["type"] in ("sub", "join") else "")
-            return self.send_json({"ok": True, "reward": task["reward"], "note": note})
+            _dbl_ok, _dbl_coins, _ = task_double_state(uid, task_id)
+            return self.send_json({"ok": True, "reward": task["reward"],
+                                   "note": note,
+                                   "double_available": _dbl_ok,
+                                   "double_coins": _dbl_coins})
 
         if path == "/api/campaigns":
             ctype = data.get("type", "")
@@ -1830,6 +1963,106 @@ class handler(BaseHTTPRequestHandler):
                                    "ad_watched": watched,
                                    "full_bonus": full_bonus})
 
+        if path == "/api/streak/save":
+            # 🔥 বিজ্ঞাপন দেখে streak বাঁচানো: সত্যিই বিজ্ঞাপন দেখলেই
+            # last_daily গতকাল ধরা হয়, ফলে আজকের bonus নিলে streak
+            # আগেরটা থেকে এগিয়ে যায়। No-fill হলে streak বাঁচে না,
+            # কিন্তু আজকের bonus আগের নিয়মে নেওয়া যায়। দিনে একবার।
+            today = today_str()
+            if not streak_at_risk(user, today):
+                return self.send_json({"ok": False,
+                    "error": "এখন streak বাঁচানোর দরকার নেই 🔥"})
+            nofill = bool(data.get("nofill"))
+            ok, err = ad_gate_consume(uid, "streak_save", data.get("nonce"),
+                                      nofill=nofill)
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
+            if not ad_watched(nofill):
+                return self.send_json({"ok": True, "saved": False,
+                    "streak": int(user.get("streak") or 0),
+                    "error": "বিজ্ঞাপন নেই এখন, তাই streak বাঁচল না — "
+                             "আজকের bonus নিলে streak নতুন করে শুরু হবে"})
+            yesterday = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
+            with db() as c:
+                cur = c.execute(
+                    "UPDATE users SET last_daily=?, streak_saved_day=?"
+                    " WHERE id=? AND last_daily<?"
+                    " AND (streak_saved_day IS NULL OR streak_saved_day<>?)",
+                    (yesterday, today, uid, yesterday, today))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False,
+                        "error": "এখন streak বাঁচানোর দরকার নেই 🔥"})
+            return self.send_json({"ok": True, "saved": True,
+                                   "streak": int(user.get("streak") or 0)})
+
+        if path == "/api/tasks/double":
+            # ✖️2 বিজ্ঞাপন দেখে task-এর coin দ্বিগুণ: প্রতিটা
+            # completion-এ একবারই (task_doubles PRIMARY KEY), cap
+            # admin setting, nonce ছাড়া নয়, no-fill-এ দ্বিগুণ নয়।
+            # দিনের 20 rewarded limit-এর বাইরে, Top Ad Watchers-এ গণনা।
+            try:
+                task_id = int(data.get("task_id", 0))
+            except (TypeError, ValueError):
+                task_id = 0
+            _ok, _coins, _err = task_double_state(uid, task_id)
+            if not _ok:
+                return self.send_json({"ok": False, "error": _err})
+            nofill = bool(data.get("nofill"))
+            ok, err = ad_gate_consume(uid, "task_double", data.get("nonce"),
+                                      code=str(task_id), nofill=nofill)
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
+            if not ad_watched(nofill):
+                return self.send_json({"ok": True, "doubled": False,
+                    "error": "বিজ্ঞাপন নেই এখন, তাই দ্বিগুণ হলো না — "
+                             "পরে আবার চেষ্টা করো 📺"})
+            # nonce consume-এর মধ্যে অবস্থা বদলালে আবার যাচাই
+            _ok, _coins, _err = task_double_state(uid, task_id)
+            if not _ok:
+                return self.send_json({"ok": False, "error": _err})
+            with db() as c:
+                cur = c.execute(
+                    "INSERT OR IGNORE INTO task_doubles"
+                    "(user_id,task_id,coins,day,at) VALUES(?,?,?,?,?)",
+                    (uid, task_id, _coins, today_str(), int(time.time())))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False,
+                        "error": "এই task-এর coin আগেই দ্বিগুণ করা হয়েছে"})
+            credit(uid, _coins, "✖️2 টাস্কের coin দ্বিগুণ (বিজ্ঞাপন)")
+            return self.send_json({"ok": True, "doubled": True,
+                                   "coins": _coins})
+
+        if path == "/api/quest/claim":
+            # 🎯 Daily quest: আজ নির্দিষ্ট সংখ্যক বিজ্ঞাপন সত্যিই দেখলে
+            # বোনাস, দিনে একবারই (quest_claimed_day atomic)। Quest
+            # বোনাস নিজে বিজ্ঞাপন গণনায় আসে না।
+            today = today_str()
+            st = get_settings()
+            if not st.get("daily_quest_enabled", 1):
+                return self.send_json({"ok": False,
+                    "error": "Daily quest এখন বন্ধ আছে"})
+            target = max(1, int(st.get("daily_quest_ads", 5)))
+            coins = int(st.get("daily_quest_coins", 100))
+            progress = quest_progress(uid, today)
+            if progress < target:
+                return self.send_json({"ok": False, "progress": progress,
+                    "target": target,
+                    "error": f"আর {target - progress}টা বিজ্ঞাপন দেখলেই quest বোনাস 🎯"})
+            with db() as c:
+                cur = c.execute(
+                    "UPDATE users SET quest_claimed_day=? WHERE id=?"
+                    " AND (quest_claimed_day IS NULL OR quest_claimed_day<>?)",
+                    (today, uid, today))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False,
+                        "error": "আজকের quest বোনাস নেওয়া হয়েছে 🎯"})
+            if coins > 0:
+                credit(uid, coins, "🎯 Daily quest বোনাস")
+            return self.send_json({"ok": True, "coins": coins,
+                                   "progress": progress, "target": target})
+
         if path == "/api/promo/redeem":
             code = str(data.get("code", "")).strip().upper()
             nofill = bool(data.get("nofill"))
@@ -1953,7 +2186,7 @@ class handler(BaseHTTPRequestHandler):
             if not st.get("sell_enabled", 1):
                 return self.send_json({"ok": False,
                     "error": "Withdrawals are currently closed. Please try again later."})
-            rate = max(1, int(st.get("sell_coins_per_usd", 3333)))
+            rate = max(1, int(st.get("sell_coins_per_usd", 5000)))
             min_coins = max(1, int(st.get("sell_min_coins", 10000)))
             try:
                 coins = int(data.get("coins", 0))
@@ -2496,7 +2729,7 @@ class handler(BaseHTTPRequestHandler):
                                    "🎁 সহজ কাজ করে Joy Coin আয় করো\n"
                                    "📺 বিজ্ঞাপন দেখলেও কয়েন\n"
                                    f"👥 বন্ধুকে ডাকলে দুজনেই {_st['ref_join_bonus']} কয়েন বোনাস\n"
-                                   "💸 10,000 কয়েন হলেই USDT withdraw\n"
+                                   f"💸 10,000 কয়েন = ${10000 / max(1, int(_st.get('sell_coins_per_usd', 5000))):g} USDT withdraw\n"
                                    "📣 জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো, এক টাকাও খরচ ছাড়া\n\n"
                                    "নিচের বাটনে চাপ দিয়ে শুরু করো 👇"}
                 if PUBLIC_URL:
@@ -2513,8 +2746,9 @@ def setup_bot():
         return
     me = tg_api("getMe")
     print("Bot:", me.get("result", {}).get("username") or me)
-    tg_api("setMyDescription", {"description": "🎁 JoyGram — সহজ কাজ করে Joy Coin আয় করো, বিজ্ঞাপন দেখেও কয়েন, বন্ধুকে ডাকলে দুজনেই ২০০ বোনাস। জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো এক টাকাও খরচ ছাড়া!"})
-    tg_api("setMyShortDescription", {"short_description": "কাজ করে Joy Coin আয়, কয়েন দিয়ে চ্যানেল প্রচার 🎁"})
+    _rate = max(1, int(get_settings().get("sell_coins_per_usd", 5000)))
+    tg_api("setMyDescription", {"description": "🎁 JoyGram — সহজ কাজ করে Joy Coin আয় করো, বিজ্ঞাপন দেখেও কয়েন, বন্ধুকে ডাকলে দুজনেই ২০০ বোনাস। 10,000 coin = $%g USDT withdraw! জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো এক টাকাও খরচ ছাড়া!" % (10000 / _rate)})
+    tg_api("setMyShortDescription", {"short_description": "কাজ করে Joy Coin আয় · 10,000 coin = $%g USDT 🎁" % (10000 / _rate)})
     tg_api("setMyCommands", {"commands": [
         {"command": "start", "description": "অ্যাপ শুরু করো"},
         {"command": "app", "description": "Mini App খোলো"},
