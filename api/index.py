@@ -2013,12 +2013,24 @@ def daily_msg_launch_once():
     try:
         init_db()
         with db() as c:
-            row = c.execute("SELECT value FROM meta WHERE key='daily_msg_launch'").fetchone()
+            row = c.execute("SELECT value FROM meta WHERE key='daily_msg_launch2'").fetchone()
             if row:
                 return 0
-            c.execute("INSERT INTO meta(key,value) VALUES('daily_msg_launch',?)",
+            c.execute("INSERT INTO meta(key,value) VALUES('daily_msg_launch2',?)",
                       (today_str(),))
-        return daily_msg_job(force_slot=0)
+            admins = [dict(r) for r in c.execute(
+                "SELECT id,name,balance,last_daily,streak FROM users"
+                " WHERE id IN (%s)" % ",".join("?" * len(ADMIN_IDS)),
+                tuple(ADMIN_IDS))] if ADMIN_IDS else []
+        sent = daily_msg_job(force_slot=0)
+        # জয় নিজে দেখতে পারার জন্য admin-কেও আজকের মেসেজের একটা copy
+        st = get_settings()
+        for a in admins:
+            try:
+                _send_daily_msg(a, 0, st)
+            except Exception:  # noqa: BLE001
+                pass
+        return sent
     except Exception:  # noqa: BLE001
         return 0
 
