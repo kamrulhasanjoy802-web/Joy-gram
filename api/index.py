@@ -794,32 +794,17 @@ def ga_ends_text(g):
     return dt.strftime("%d %b %Y, %I:%M %p") + " (ঢাকা সময় / Dhaka time)"
 
 def ga_post_text(g, cands):
-    demo = bool(g.get("is_demo"))
+    # জয়ের নির্দেশ: পোস্টে লম্বা লেখা নয় — শিরোনাম/পুরস্কার এক লাইন,
+    # শুধু admin-ক্ষমতার নিয়মের লাইনটা, আর ছোট করে মোট ভোট।
     lines = []
-    if demo:
-        lines.append("🧪 <b>DEMO / পরীক্ষামূলক পোস্ট</b> — এটা আসল giveaway নয়, "
-                     "শুধু দেখার জন্য। This is NOT a real giveaway.")
-        lines.append("")
-    lines.append("🎁✨ <b>" + _ga_esc(g["title"]) + "</b> ✨🎁")
-    lines.append("")
-    lines.append("🏆 পুরস্কার / Prize: <b>" + _ga_esc(g["prize"]) + "</b>")
-    if ga_ends_text(g):
-        lines.append("⏰ শেষ / Ends: " + ga_ends_text(g))
-    lines.append("")
-    lines.append("🗳 <b>কীভাবে ভোট দেবে / How to vote:</b>")
-    lines.append("নিচে তোমার পছন্দের username-এর বাটনে চাপ দাও।")
-    lines.append("Tap the button of your favourite username below.")
-    lines.append("")
-    lines.append("📌 <b>নিয়ম / Rules:</b>")
-    lines.append("• একটা ID দিয়ে একটাই ভোট / One vote per ID")
-    lines.append("• ভোট দিতে অবশ্যই এই channel-এ join থাকতে হবে / "
-                 "You must join this channel to vote")
-    lines.append("• ⚠️ Admin চাইলে কারো ভোট বাড়িয়ে বা কমিয়ে দিতে পারবেন / "
+    if g.get("is_demo"):
+        lines.append("🧪 <b>DEMO</b> — পরীক্ষামূলক পোস্ট, আসল giveaway নয়।")
+    lines.append("🎁 <b>" + _ga_esc(g["title"]) + "</b> · 🏆 "
+                 + _ga_esc(g["prize"]))
+    lines.append("⚠️ Admin চাইলে কারো ভোট বাড়িয়ে বা কমিয়ে দিতে পারবেন / "
                  "Admin may increase or decrease anyone's votes.")
-    lines.append("")
     total = sum(cd["votes"] for cd in cands)
-    lines.append("👥 মোট ভোট / Total votes: <b>" + str(total) + "</b>")
-    lines.append("👇 এখনই ভোট দাও / Vote now 👇")
+    lines.append("👥 মোট ভোট / Total: <b>" + str(total) + "</b>")
     return "\n".join(lines)
 
 def _ga_esc(t):
@@ -827,10 +812,11 @@ def _ga_esc(t):
             .replace(">", "&gt;"))
 
 def ga_keyboard(g, cands):
-    rows = []
-    for cd in cands:
-        rows.append([{"text": "🗳 @" + cd["username"] + " — " + str(cd["votes"]),
-                      "callback_data": "gv:%d:%d" % (g["id"], cd["id"])}])
+    # এক লাইনে ২টা বাটন (জয়ের নির্দেশ)
+    btns = [{"text": "🗳 @" + cd["username"] + " — " + str(cd["votes"]),
+             "callback_data": "gv:%d:%d" % (g["id"], cd["id"])}
+            for cd in cands]
+    rows = [btns[i:i + 2] for i in range(0, len(btns), 2)]
     return {"inline_keyboard": rows}
 
 def ga_ensure_webhook():
@@ -987,6 +973,28 @@ def ga_demo_seed_once():
                 c.execute("INSERT INTO meta(key,value) VALUES('ga_demo_err',?)"
                           " ON CONFLICT (key) DO UPDATE"
                           " SET value=EXCLUDED.value", (info,))
+    except Exception:
+        pass
+
+def ga_demo_restyle_once():
+    """একবারই: demo পোস্টটা নতুন ছোট ধরনে (২ বাটন/লাইন) edit।
+    meta flag দিয়ে আটকানো, পরে no-op। Demo মুছে ফেলা থাকলে কিছু নয়।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return
+    try:
+        init_db()
+        with db() as c:
+            if c.execute("SELECT 1 AS n FROM meta WHERE key='ga_demo_v2'"
+                         ).fetchone():
+                return
+            row = c.execute("SELECT id FROM giveaways WHERE is_demo=1"
+                            " AND message_id IS NOT NULL"
+                            " ORDER BY id LIMIT 1").fetchone()
+        if row:
+            ga_publish(row["id"])   # একই পোস্ট edit, নতুন পোস্ট নয়
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES('ga_demo_v2',?)"
+                      " ON CONFLICT (key) DO NOTHING", (str(int(time.time())),))
     except Exception:
         pass
 
@@ -1635,6 +1643,7 @@ class handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/health":
             ga_demo_seed_once()   # একবারের demo giveaway পোস্ট (meta-guarded)
+            ga_demo_restyle_once()  # demo পোস্ট নতুন ধরনে edit (একবার)
             me = tg_api("getMe") if BOT_TOKEN else {"ok": False}
             return self.send_json({"ok": True,
                                    "bot": me.get("result", {}).get("username"),
