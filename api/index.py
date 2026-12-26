@@ -58,7 +58,7 @@ DEFAULT_SETTINGS = {
     "commission_pct": 10, "commission_days": 9,  # দিন সংখ্যা ইউজারকে দেখানো হয় না
     "daily_fee": 1, "hold_days": 5,
     "qty_min": 5, "qty_max": 20000,
-    "promo_min_coins": 100, "promo_max_coins": 250, "promo_max_uses": 1000,
+    "promo_min_coins": 40, "promo_max_coins": 100, "promo_max_uses": 1000,
     "announcement": "",
     "rewards": {"sub": 10, "join": 10, "view": 2, "react": 3, "bot": 30},
     "margins": {"sub": 2, "join": 2, "view": 1, "react": 2, "bot": 6},
@@ -76,7 +76,7 @@ DEFAULT_SETTINGS = {
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 4,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 5,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     "reminders_enabled": 1,
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
     "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
@@ -124,14 +124,12 @@ def get_settings():
                                 (json.dumps(data),))
                     except Exception:
                         pass
-                # মাইগ্রেশন v4 (2026-12-26): daily/spin/promo ৫ গুণ।
+                # মাইগ্রেশন v4 (2026-12-26): daily/spin ৫ গুণ।
                 # saved মানগুলোই ৫ গুণ হয়, একবারই (version 4 হলে আর নয়),
-                # তাই পরে admin বদলালে সেটাই থাকবে। JOY50: 50 -> 250
-                # (used count/redemption অক্ষত)।
+                # তাই পরে admin বদলালে সেটাই থাকবে।
                 if _ver < 4:
                     for _k in ("daily_bonus", "daily_streak_bonus",
-                               "spin_min", "spin_max",
-                               "promo_min_coins", "promo_max_coins"):
+                               "spin_min", "spin_max"):
                         try:
                             data[_k] = int(data.get(_k) or 0) * 5
                         except (TypeError, ValueError):
@@ -145,8 +143,24 @@ def get_settings():
                                 "INSERT INTO meta(key,value) VALUES('settings',?)"
                                 " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                                 (json.dumps(data),))
-                            c2.execute("UPDATE promos SET coins=250"
-                                       " WHERE code='JOY50'")
+                    except Exception:
+                        pass
+                # মাইগ্রেশন v5 (2026-12-26): redeem/promo code ৫ গুণ নয়,
+                # মূল মানের দুই গুণ — promo 40–100, JOY50 = 100।
+                # একবারই; পরে admin বদলালে সেটাই থাকবে।
+                # used count/redemption অক্ষত।
+                if _ver < 5:
+                    data["promo_min_coins"] = 40
+                    data["promo_max_coins"] = 100
+                    data["settings_version"] = 5
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                            c2.execute("UPDATE promos SET coins=100"
+                                       " WHERE code='JOY50' AND coins IN (50,250)")
                     except Exception:
                         pass
         except Exception:
@@ -421,15 +435,15 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT DEFAULT 0",
         ]:
             c.execute(stmt)
-        c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',250,1000)"
+        c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',100,1000)"
                   " ON CONFLICT (code) DO NOTHING")
-        # একবারের: পুরনো JOY50 (50 coin) -> 250, used/redemption অক্ষত।
+        # একবারের: JOY50 -> 100 coin (মূল 50-এর দুই গুণ), used/redemption অক্ষত।
         # meta flag থাকলে আর ছোঁয়া হয় না (admin পরে বদলালে সেটাই থাকবে)।
-        if not c.execute("SELECT 1 AS n FROM meta WHERE key='joy50_250'"
+        if not c.execute("SELECT 1 AS n FROM meta WHERE key='joy50_100'"
                          ).fetchone():
-            c.execute("UPDATE promos SET coins=250"
-                      " WHERE code='JOY50' AND coins=50")
-            c.execute("INSERT INTO meta(key,value) VALUES('joy50_250','1')"
+            c.execute("UPDATE promos SET coins=100"
+                      " WHERE code='JOY50' AND coins IN (50,250)")
+            c.execute("INSERT INTO meta(key,value) VALUES('joy50_100','1')"
                       " ON CONFLICT (key) DO NOTHING")
         if c.execute("SELECT COUNT(*) AS n FROM tasks").fetchone()["n"] == 0:
             c.executemany(

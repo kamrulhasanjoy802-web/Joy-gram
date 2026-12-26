@@ -653,9 +653,9 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <b>🎡 লাকি স্পিন — <span class="num" id="spin-prizes">10–40</span> Joy Coin!</b>
   <p class="note" id="spin-note">প্রতিদিন একবার — বিজ্ঞাপন দেখে স্পিন করো, 10 থেকে 40 Joy Coin পর্যন্ত জিততে পারো!</p>
   <button class="btn btn-blue bonus-ready" id="spin-btn" onclick="spin()">📺 স্পিন করো</button>
-  <label class="f">🎟 প্রোমো কোড — JOY50 দিলে <span class="num">250</span> coin!</label>
+  <label class="f">🎟 প্রোমো কোড — JOY50 দিলে <span class="num">100</span> coin!</label>
   <div class="ref-link">
-    <input class="inp" id="promo-code" placeholder="কোড লিখো, যেমন JOY50 = 250 coin (প্রথম ১০০০ জন)">
+    <input class="inp" id="promo-code" placeholder="কোড লিখো, যেমন JOY50 = 100 coin (প্রথম ১০০০ জন)">
     <button class="btn btn-soft bonus-ready" onclick="redeemPromo()">📺 নাও</button>
   </div>
 </div>
@@ -1514,7 +1514,7 @@ function redeemPromo(){
     });
     return;
   }
-  var demoCodes = {JOY50:250};  // ১০০–২৫০ কয়েন, প্রথম ১০০০ জন
+  var demoCodes = {JOY50:100};  // ৪০–১০০ কয়েন, প্রথম ১০০০ জন
   if (usedPromos[code]) { toast("এই কোড আগেই নিয়েছো"); return; }
   if (demoCodes[code]) { usedPromos[code]=1; addBalance(demoCodes[code]);
     haptic("success"); toast("প্রোমো কোডে 🪙 " + demoCodes[code] + " Joy Coin!"); }
@@ -2423,7 +2423,7 @@ Object.assign(DICT.en,{
 "সম্পন্ন টাস্ক":"Tasks done","আমার অর্জন":"My achievements","ব্যবহারকারী":"Users","মোট Joy Coin":"Total Joy Coin",
 "ইউজার খোঁজো (নাম / username / ID)":"Search user (name / username / ID)","সব ব্যবহারকারীকে ঘোষণা পাঠান":"Send announcement to all users",
 "বট দিয়ে পাঠান":"Send via bot","ঘোষণার বার্তা লিখুন…":"Write announcement…","খুঁজতে লিখো…":"Type to search…",
-"কোড লিখো, যেমন JOY50 = 250 coin (প্রথম ১০০০ জন)":"Enter code, e.g. JOY50 = 250 coins (first 1000)","অথবা":"or",
+"কোড লিখো, যেমন JOY50 = 100 coin (প্রথম ১০০০ জন)":"Enter code, e.g. JOY50 = 100 coins (first 1000)","অথবা":"or",
 "প্রতি জনে ইউজার পাবে (কমপক্ষে যেটা দেওয়া আছে তার কম নয়, বেশি দেওয়া যাবে)":"Coins per person (minimum shown, you can give more)",
 "ব্যালান্স কম পড়লে টাস্ক করে আয় করুন অথবা ওয়ালেট থেকে টপ-আপ করুন। অর্ডার যেকোনো সময় থামানো বা বাতিল করা যায় — বাকি Joy Coin ফেরত পাবেন।":"If balance is low, earn from tasks or top up. Pause or cancel anytime — unused Joy Coin is refunded.",
 "আপনার চ্যানেলের অ্যাডমিন তালিকায়":"Add to your channel's admin list",
