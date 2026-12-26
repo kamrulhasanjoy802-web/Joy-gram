@@ -53,6 +53,10 @@ DAILY_BONUS = 20
 DEFAULT_SETTINGS = {
     "daily_bonus": 25, "daily_streak_bonus": 150,
     "spin_min": 10, "spin_max": 40,
+    # বিজ্ঞাপন না আসলে (no-fill) আগের কম পরিমাণ — বিজ্ঞাপন দেখলে উপরের বেশি
+    "daily_bonus_noad": 5, "daily_streak_bonus_noad": 30,
+    "spin_min_noad": 2, "spin_max_noad": 8,
+    "promo_noad_pct": 50,  # বিজ্ঞাপন না আসলে promo code-এর এই % পাবে
     "ref_join_bonus": 200,        # রেফারেল লিংকে এলে নতুন ইউজার পাবে
     "ref_first_task_bonus": 200,  # বন্ধুর প্রথম টাস্কে রেফারার পাবে
     "commission_pct": 10, "commission_days": 9,  # দিন সংখ্যা ইউজারকে দেখানো হয় না
@@ -77,7 +81,7 @@ DEFAULT_SETTINGS = {
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 7,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 8,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     "reminders_enabled": 1,
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
     "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
@@ -195,6 +199,24 @@ def get_settings():
                                 (json.dumps(data),))
                     except Exception:
                         pass
+                # মাইগ্রেশন v8 (2026-12-26): বিজ্ঞাপন দেখলে বেশি bonus,
+                # বিজ্ঞাপন না আসলে আগের কম পরিমাণ (daily 5/streak 30,
+                # spin 2–8, promo অর্ধেক)। একবারই; পরে admin বদলালে থাকবে।
+                if _ver < 8:
+                    data.setdefault("daily_bonus_noad", 5)
+                    data.setdefault("daily_streak_bonus_noad", 30)
+                    data.setdefault("spin_min_noad", 2)
+                    data.setdefault("spin_max_noad", 8)
+                    data.setdefault("promo_noad_pct", 50)
+                    data["settings_version"] = 8
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
         except Exception:
             pass
     _SETTINGS_CACHE.update(at=now, data=data)
@@ -209,6 +231,10 @@ def save_settings(new):
             except (TypeError, ValueError): pass
     for k, lo, hi in [("daily_bonus",0,100000),("daily_streak_bonus",0,100000),
                       ("spin_min",0,100000),("spin_max",0,100000),
+                      ("daily_bonus_noad",0,100000),
+                      ("daily_streak_bonus_noad",0,100000),
+                      ("spin_min_noad",0,100000),("spin_max_noad",0,100000),
+                      ("promo_noad_pct",0,100),
                       ("ref_join_bonus",0,100000),("ref_first_task_bonus",0,100000),
                       ("commission_pct",0,100),("commission_days",0,3650),
                       ("daily_fee",0,1000),("hold_days",0,365),
@@ -225,6 +251,8 @@ def save_settings(new):
                       ("ad_watch_enabled",0,1)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
+    if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
+        cur["spin_max_noad"] = cur["spin_min_noad"]
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
     if "announcement" in new:
         cur["announcement"] = str(new["announcement"])[:500]
@@ -636,6 +664,11 @@ def ad_gate_consume(uid, kind, nonce, code="", nofill=False):
             c.execute("INSERT INTO ad_views(user_id,kind,day,at)"
                       " VALUES(?,?,?,?)", (uid, kind, today_str(), now))
     return True, ""
+
+def ad_watched(nofill):
+    """সত্যিই বিজ্ঞাপন দেখা হয়েছে কিনা — no-fill বা বিজ্ঞাপন বন্ধ থাকলে
+    কম পরিমাণ, বিজ্ঞাপন দেখলেই বেশি পরিমাণ।"""
+    return not nofill and bool(get_settings().get("adsgram_reward_block_id"))
 
 def credit(uid, amount, text, type=""):
     with db() as c:
@@ -1346,20 +1379,31 @@ class handler(BaseHTTPRequestHandler):
             today = today_str()
             if user["last_daily"] == today:
                 return self.send_json({"ok": False, "error": "আজকের বোনাস নেওয়া হয়েছে"})
+            nofill = bool(data.get("nofill"))
             ok, err = ad_gate_consume(uid, "daily", data.get("nonce"),
-                                      nofill=bool(data.get("nofill")))
+                                      nofill=nofill)
             if not ok:
                 return self.send_json({"ok": False, "error": err,
                                        "need_ad": True})
             yesterday = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
             streak = user["streak"] + 1 if user["last_daily"] == yesterday else 1
             st = get_settings()
-            bonus = st["daily_streak_bonus"] if streak >= 7 else st["daily_bonus"]
+            watched = ad_watched(nofill)
+            if watched:
+                bonus = st["daily_streak_bonus"] if streak >= 7 else st["daily_bonus"]
+                full_bonus = bonus
+            else:
+                bonus = (st.get("daily_streak_bonus_noad", 30) if streak >= 7
+                         else st.get("daily_bonus_noad", 5))
+                full_bonus = (st["daily_streak_bonus"] if streak >= 7
+                              else st["daily_bonus"])
             with db() as c:
                 c.execute("UPDATE users SET last_daily=?, streak=? WHERE id=?",
                           (today, streak, uid))
             credit(uid, bonus, f"দৈনিক বোনাস (দিন {streak})")
-            return self.send_json({"ok": True, "bonus": bonus, "streak": streak})
+            return self.send_json({"ok": True, "bonus": bonus, "streak": streak,
+                                   "ad_watched": watched,
+                                   "full_bonus": full_bonus})
 
         if path == "/api/tasks/complete":
             task_id = int(data.get("task_id", 0))
@@ -1576,13 +1620,19 @@ class handler(BaseHTTPRequestHandler):
             today = today_str()
             if user.get("last_spin") == today:
                 return self.send_json({"ok": False, "error": "আজকের স্পিন শেষ, কাল আবার এসো"})
+            nofill = bool(data.get("nofill"))
             ok, err = ad_gate_consume(uid, "spin", data.get("nonce"),
-                                      nofill=bool(data.get("nofill")))
+                                      nofill=nofill)
             if not ok:
                 return self.send_json({"ok": False, "error": err,
                                        "need_ad": True})
             st = get_settings()
-            lo, hi = st["spin_min"], st["spin_max"]
+            watched = ad_watched(nofill)
+            if watched:
+                lo, hi = st["spin_min"], st["spin_max"]
+            else:
+                lo = st.get("spin_min_noad", 2)
+                hi = max(lo, st.get("spin_max_noad", 8))
             prizes = sorted({lo, lo + (hi-lo)//5, lo + 2*(hi-lo)//5,
                              lo + 3*(hi-lo)//5, lo + 4*(hi-lo)//5, hi})
             weights = [35, 28, 18, 10, 6, 3][:len(prizes)]
@@ -1590,13 +1640,15 @@ class handler(BaseHTTPRequestHandler):
             with db() as c:
                 c.execute("UPDATE users SET last_spin=? WHERE id=?", (today, uid))
             credit(uid, prize, "লাকি স্পিন")
-            return self.send_json({"ok": True, "prize": prize})
+            return self.send_json({"ok": True, "prize": prize,
+                                   "ad_watched": watched,
+                                   "full_max": st["spin_max"]})
 
         if path == "/api/promo/redeem":
             code = str(data.get("code", "")).strip().upper()
+            nofill = bool(data.get("nofill"))
             ok, err = ad_gate_consume(uid, "promo", data.get("nonce"),
-                                      code=code,
-                                      nofill=bool(data.get("nofill")))
+                                      code=code, nofill=nofill)
             if not ok:
                 return self.send_json({"ok": False, "error": err,
                                        "need_ad": True})
@@ -1613,8 +1665,15 @@ class handler(BaseHTTPRequestHandler):
                 if not fresh:
                     return self.send_json({"ok": False, "error": "এই কোড আগেই নিয়েছো"})
                 c.execute("UPDATE promos SET used=used+1 WHERE code=?", (code,))
-            credit(uid, promo["coins"], f"প্রোমো কোড {code}")
-            return self.send_json({"ok": True, "coins": promo["coins"]})
+            st = get_settings()
+            watched = ad_watched(nofill)
+            full_coins = int(promo["coins"])
+            coins = full_coins if watched else int(
+                full_coins * max(0, min(100, st.get("promo_noad_pct", 50))) / 100)
+            credit(uid, coins, f"প্রোমো কোড {code}")
+            return self.send_json({"ok": True, "coins": coins,
+                                   "ad_watched": watched,
+                                   "full_coins": full_coins})
 
         if path == "/api/milestones/claim":
             with db() as c:
