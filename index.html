@@ -271,6 +271,14 @@ nav button.on{background:linear-gradient(145deg,rgba(61,185,245,.22),rgba(245,16
   font-size:52px;opacity:.35}
 .wd-card b{font-size:19px;display:block}
 .wd-card span{font-size:13px;opacity:.92;display:block;margin-top:3px;max-width:78%}
+.ref-home{margin-top:14px;padding:18px;border-radius:24px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(140deg,#0b6e4f,#12a150 48%,#b97a06 130%);
+  box-shadow:0 16px 36px rgba(18,161,80,.38)}
+.ref-home::after{content:"👥";position:absolute;right:10px;top:8px;font-size:52px;opacity:.30}
+.ref-home b{font-size:19px;display:block;max-width:82%}
+.ref-home p{font-size:13px;opacity:.94;margin:5px 0 0;max-width:84%;line-height:1.5}
+.ref-home .ref-mile{font-weight:700;opacity:1}
+.ref-home .btn{margin-top:12px;background:#fff;color:#0b6e4f;font-weight:800}
 .qty-row{display:flex;gap:10px;align-items:stretch}
 .qty-row input[type=range]{flex:1}
 .qty-input{width:118px;flex:none;text-align:center;font-weight:800;font-size:17px}
@@ -488,6 +496,13 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     <span id="wd-prog-txt" style="font-size:12px;margin-top:5px"></span>
   </button>
 
+  <div class="ref-home" id="ref-home-card">
+    <b id="ref-home-title">👥 বন্ধু ডাকো, দুজনেই 200 coin!</b>
+    <p id="ref-home-sub">বন্ধু যোগ দিলেই সে পাবে 200, প্রথম টাস্কে তুমিও 200 — সঙ্গে বন্ধুর আয়ের 10%।</p>
+    <p class="ref-mile" id="ref-home-mile"></p>
+    <button class="btn" onclick="shareRef()">📤 এখনই শেয়ার করো</button>
+  </div>
+
   <div id="announce-banner" class="card" style="display:none"></div>
   <div class="stats">
     <div class="stat"><b class="num" id="st-earned">3,480</b><span>মোট আয়</span></div>
@@ -537,7 +552,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     <div class="row-card"><span class="ic" style="background:linear-gradient(145deg,#37b6f2,#1478ad)"><svg class="icn"><use href="#i-boost"/></svg></span>
       <div class="grow"><b>Joy Coin চালু হয়েছে</b><p>সব আয় আর খরচ এখন Joy Coin-এ হবে</p></div><span class="pill blue">নতুন</span></div>
     <div class="row-card"><span class="ic" style="background:linear-gradient(145deg,#f5a623,#d98309)"><svg class="icn"><use href="#i-gift"/></svg></span>
-      <div class="grow"><b>রেফারেলে দ্বিগুণ বোনাস</b><p>এই সপ্তাহে বন্ধু আনলে ২ গুণ Joy Coin</p></div><span class="pill gold">অফার</span></div>
+      <div class="grow"><b>বন্ধু ডাকলে দুজনেই ২০০ coin</b><p>বন্ধু যোগ দিলেই ২০০, প্রথম টাস্কে তুমিও ২০০ Joy Coin</p></div><span class="pill gold">বোনাস</span></div>
   </div>
 </section>
 
@@ -674,7 +689,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     <button class="btn btn-blue" style="margin-top:12px" onclick="shareRef()"><svg class="icn"><use href="#i-send"/></svg>Telegram-এ শেয়ার করুন</button>
     <div class="tiers">
       <div class="tier"><b class="num" id="ref-commission">10%</b><span>বন্ধুর আয়ের ১০%</span></div>
-      <div class="tier"><b class="num" id="ref-join-bonus">+50 Joy Coin</b><span>বন্ধু যোগ দিলেই সে পাবে, প্রথম টাস্কে তুমিও বোনাস পাবে</span></div>
+      <div class="tier"><b class="num" id="ref-join-bonus">+200 Joy Coin</b><span id="ref-join-note">বন্ধু যোগ দিলেই সে পাবে 200, প্রথম টাস্কে তুমিও পাবে 200</span></div>
     </div>
   </div>
 
@@ -856,6 +871,24 @@ function updateWdCard(){
     ? "🎉 তুমি withdraw করতে পারো — এখনই আবেদন করো!"
     : "তোমার ব্যালান্স " + fmt(bal) + " / " + fmt(min) + " (" + pct + "%) — আর " + fmt(min - bal) + " কয়েন হলেই withdraw";
 }
+function renderRefHome(){
+  var t = $("ref-home-title"); if (!t) return;
+  var join = SETTINGS.refBonus, first = SETTINGS.refFirstTask;
+  t.textContent = "👥 বন্ধু ডাকো, দুজনেই " + fmt(join) + " coin!";
+  $("ref-home-sub").textContent = "বন্ধু যোগ দিলেই সে পাবে " + fmt(join)
+    + ", প্রথম টাস্কে তুমিও " + fmt(first)
+    + " — সঙ্গে বন্ধুর আয়ের " + SETTINGS.commissionPct + "%।";
+  var count = S.refCount || 0, mile = "";
+  for (var i = 0; i < MILESTONES.length; i++) {
+    var need = MILESTONES[i][0], bonus = MILESTONES[i][1];
+    if (claimedMs[need]) continue;
+    mile = count >= need
+      ? "🎉 " + need + " বন্ধু হয়েছে — " + fmt(bonus) + " coin মাইলস্টোন বোনাস নাও!"
+      : "🎯 আর " + (need - count) + " জন হলেই " + fmt(bonus) + " coin মাইলস্টোন বোনাস";
+    break;
+  }
+  $("ref-home-mile").textContent = mile;
+}
 function renderBalance(){ saveState();
   document.querySelectorAll('.bal-num').forEach(function(el){
     el.textContent = el.closest('.menu') ? fmt(S.balance)+' Joy Coin' : fmt(S.balance);
@@ -865,6 +898,7 @@ function renderBalance(){ saveState();
   $('st-spent').textContent = fmt(S.spent);
   $('st-refs').textContent = S.refCount;
   if (typeof updateWdCard === 'function') updateWdCard();
+  if (typeof renderRefHome === 'function') renderRefHome();
   $('ref-count').textContent = S.refCount;
   var rt = $('ref-today'); if (rt) rt.textContent = S.refToday || 0;
   $('ref-earned').textContent = fmt(S.refEarned);
@@ -913,7 +947,7 @@ function claimDaily(){
         done();
         if (d.ok) { S.dailyClaimed = true; renderStreak(); syncFromServer();
           haptic('success'); coinBurst();
-          toast('🎉 +' + d.bonus + ' Joy Coin! কাল আবার +' + SETTINGS.daily + ' coin — বন্ধু ডাকলে আরও বোনাস 👥'); }
+          toast('🎉 +' + d.bonus + ' Joy Coin! কাল আবার +' + SETTINGS.daily + ' coin — বন্ধু ডাকলে দুজনেই +' + SETTINGS.refBonus + ' 👥'); }
         else toast(d.error || "হয়নি");
       }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     });
@@ -1398,11 +1432,38 @@ function copyRef(){
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
   else { $('ref-link').select(); try{ document.execCommand('copy'); }catch(e){} done(); }
 }
-function shareRef(){
+function openRefShare(){
   var url = 'https://t.me/share/url?url=' + encodeURIComponent($('ref-link').value)
-    + '&text=' + encodeURIComponent('JoyGram-এ টাস্ক করে Joy Coin জেতো আর নিজের চ্যানেল প্রমোট করো!');
+    + '&text=' + encodeURIComponent('🎁 আমার লিংকে JoyGram-এ যোগ দিলেই তুমি পাবে '
+      + SETTINGS.refBonus + ' Joy Coin বোনাস! টাস্ক আর বিজ্ঞাপন দেখে coin জমাও — '
+      + fmt(SETTINGS.sellMin) + ' coin হলেই USDT withdraw 💸');
   if (tg && tg.openTelegramLink) { try { tg.openTelegramLink(url); return; } catch(e){} }
   window.open(url, '_blank');
+}
+var _refShareAdAt = 0;
+function shareRef(){
+  // Referral share-এ ক্লিক করলে আগে interstitial বিজ্ঞাপন, তারপর share।
+  // বিজ্ঞাপন না থাকলে/fail হলে সঙ্গে সঙ্গে share খুলবে — user আটকাবে না।
+  // Cooldown (admin setting, default ৫ মিনিট) ছাড়া বারবার বিজ্ঞাপন নয়।
+  var coolMs = (SETTINGS.refShareAdCooldownMin == null ? 5
+    : SETTINGS.refShareAdCooldownMin) * 60000;
+  var last = _refShareAdAt;
+  try { last = Math.max(last, parseInt(localStorage.getItem("joygram_ref_ad_at") || "0", 10) || 0); } catch(e){}
+  if (!LIVE || !coolMs || _adBusy || !_adInterCtl
+      || Date.now() - last < coolMs) {
+    if (LIVE && !_adInterCtl) initAdsgram();
+    openRefShare();
+    return;
+  }
+  _refShareAdAt = Date.now();
+  try { localStorage.setItem("joygram_ref_ad_at", String(_refShareAdAt)); } catch(e){}
+  _adBusy = true;
+  var opened = false;
+  function done(){ _adBusy = false; if (!opened) { opened = true; openRefShare(); } }
+  try {
+    _adInterCtl.show().then(done).catch(done);
+    setTimeout(done, 45000);  // বিজ্ঞাপন আটকে গেলেও share খুলবে
+  } catch(e){ done(); }
 }
 function renderAdWatch(aw){
   var card = $("adwatch-card"); if (!card) return;
@@ -1507,7 +1568,7 @@ function redeemPromo(){
       apiCall("/api/promo/redeem", {code:code, nonce:nonce, nofill:nofill}).then(function(d){
         done();
         if (d.ok) { coinBurst(); haptic("success");
-          toast("🎉 প্রোমো কোডে 🪙 " + d.coins + " Joy Coin! বন্ধুকে ডাকো, দুজনেই বোনাস পাবে 👥");
+          toast("🎉 প্রোমো কোডে 🪙 " + d.coins + " Joy Coin! বন্ধুকে ডাকো, দুজনেই +" + SETTINGS.refBonus + " বোনাস 👥");
           syncFromServer(); }
         else toast(d.error || "কোডটা ঠিক নয়");
       }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
@@ -1916,10 +1977,10 @@ function adminBan(id, banned){
     .then(function(d){ toast(d.ok ? (banned ? "ব্যান করা হয়েছে" : "আনব্যান করা হয়েছে") : (d.error || "হয়নি")); openAdmin(); });
 }
 /* ── অ্যাডমিন সেটিংস: সার্ভারে থাকে, সব ইউজারের জন্য প্রযোজ্য ── */
-var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40, refBonus:50,
-  refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
+var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40, refBonus:200,
+  refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
-  adCooldown:60, adIntervalMin:2,
+  adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5,
   sellEnabled:1, sellRate:3333, sellMin:10000, reminders:1,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
@@ -1937,6 +1998,7 @@ function applyServerSettings(st){
   if (st.ad_daily_limit != null) SETTINGS.adLimit = st.ad_daily_limit;
   if (st.ad_cooldown_sec != null) SETTINGS.adCooldown = st.ad_cooldown_sec;
   if (st.interstitial_interval_min != null) SETTINGS.adIntervalMin = st.interstitial_interval_min;
+  if (st.ref_share_ad_cooldown_min != null) SETTINGS.refShareAdCooldownMin = st.ref_share_ad_cooldown_min;
   if (st.sell_enabled != null) SETTINGS.sellEnabled = st.sell_enabled;
   if (st.sell_coins_per_usd) SETTINGS.sellRate = st.sell_coins_per_usd;
   if (st.sell_min_coins) SETTINGS.sellMin = st.sell_min_coins;
@@ -1961,6 +2023,9 @@ function applySettings(){
            b.textContent = SETTINGS.announce ? "📢 " + SETTINGS.announce : ""; }
   var rc = $("ref-commission"); if (rc) rc.textContent = SETTINGS.commissionPct + "%";
   var rj = $("ref-join-bonus"); if (rj) rj.textContent = "+" + SETTINGS.refBonus + " Joy Coin";
+  var rn = $("ref-join-note"); if (rn) rn.textContent = "বন্ধু যোগ দিলেই সে পাবে "
+    + SETTINGS.refBonus + ", প্রথম টাস্কে তুমিও পাবে " + SETTINGS.refFirstTask;
+  if (typeof renderRefHome === 'function') renderRefHome();
   var sn = $("spin-note");
   if (sn) sn.textContent = "প্রতিদিন একবার — বিজ্ঞাপন দেখে স্পিন করো, " + SETTINGS.spinMin + " থেকে "
     + SETTINGS.spinMax + " Joy Coin পর্যন্ত জিততে পারো!";
@@ -1983,7 +2048,7 @@ function saveSettings(){
     promo_max_coins:"set-promoMax", promo_max_uses:"set-promoUses",
     ad_reward_coins:"set-adCoins", ad_daily_limit:"set-adLimit",
     ad_cooldown_sec:"set-adCooldown",
-    interstitial_interval_min:"set-adInterval",
+    interstitial_interval_min:"set-adInterval", ref_share_ad_cooldown_min:"set-refShareAdCooldown",
     sell_enabled:"set-sellEnabled", sell_coins_per_usd:"set-sellRate",
     sell_min_coins:"set-sellMin", reminders_enabled:"set-reminders",
     ad_watch_enabled:"set-adWatchEnabled",
@@ -2073,6 +2138,7 @@ function settingsForm(){
     + row("set-adLimit","দিনে সর্বোচ্চ কয়টা বিজ্ঞাপন দেখতে পারবে", st.ad_daily_limit)
     + row("set-adCooldown","দুই বিজ্ঞাপনের মাঝে অপেক্ষা (সেকেন্ড)", st.ad_cooldown_sec)
     + row("set-adInterval","অটো বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (শুধু স্ক্রিন বদলালে)", st.interstitial_interval_min)
+    + row("set-refShareAdCooldown","👥 Referral share-এ বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (0 = বন্ধ)", st.ref_share_ad_cooldown_min == null ? 5 : st.ref_share_ad_cooldown_min)
     + row("set-adWatchEnabled","📺 সাপ্তাহিক Top Ad Watchers পুরস্কার চালু (১) / বন্ধ (০)", st.ad_watch_enabled == null ? 1 : st.ad_watch_enabled)
     + '<label class="f">📺 Top Ad Watchers পুরস্কার ১ম,২য়,৩য় (কমা দিয়ে)</label>'
     + '<input class="inp num" id="set-adWatchPrizes" value="'
@@ -2466,8 +2532,8 @@ Object.assign(DICT.en,{
 "টাস্ক করো · Joy Coin জেতো · প্রমোশন করো":"Do tasks · Earn Joy Coin · Promote","আয় করুন":"Earn","মোট আয়":"Total earned",
 "প্রমোশনে খরচ":"Spent on promotion","রেফারেল":"Referrals","দ্রুত কাজ":"Quick actions","বন্ধু ডাকুন":"Invite friends",
 "প্রতিদিন চেক-ইন করুন":"Check in daily","টানা ৭ দিন এলে বড় বোনাস — আজ":"Big bonus on day 7 — today is day",
-"লিডারবোর্ড — এই সপ্তাহ":"Leaderboard — this week","নতুন":"New","রেফারেলে দ্বিগুণ বোনাস":"Double referral bonus",
-"এই সপ্তাহে বন্ধু আনলে ২ গুণ Joy Coin":"2x Joy Coin for invites this week",
+"লিডারবোর্ড — এই সপ্তাহ":"Leaderboard — this week","নতুন":"New","বন্ধু ডাকলে দুজনেই ২০০ coin":"Invite a friend, you both get 200 coins",
+"বন্ধু যোগ দিলেই ২০০, প্রথম টাস্কে তুমিও ২০০ Joy Coin":"Friend gets 200 on joining, you get 200 on their first task",
 "স্পনসরদের চ্যানেল, বট ও পোস্টে অংশ নিন — প্রতিটা সম্পন্ন টাস্কে Joy Coin পাবেন। Joy Coin দিয়ে নিজের চ্যানেলের প্রমোশন চালান।":"Join sponsor channels, bots and posts — earn Joy Coin for every completed task. Spend Joy Coin to promote your own channel.",
 "টাস্ক সম্পন্ন করার পর কমপক্ষে ৫ দিন সাবস্ক্রিপশন ধরে রাখুন, নইলে Joy Coin ফেরত নেওয়া হবে।":"Stay subscribed at least 5 days after a task, or Joy Coin may be taken back.",
 "প্রমোশন চালান":"Run a promotion","আপনার চ্যানেল, গ্রুপ, বট বা পোস্ট হাজারো আসল ব্যবহারকারীর টাস্ক তালিকায় দেখানো হবে।":"Your channel, group, bot or post will appear in thousands of real users' task lists.",

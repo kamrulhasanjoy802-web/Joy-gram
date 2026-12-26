@@ -45,7 +45,7 @@ MILESTONES = {5: 200, 20: 1000, 50: 3000, 100: 8000}  # বন্ধু সং�
 SPIN_PRIZES = [5, 8, 10, 12, 15, 20]  # স্পিনে ৫–২০ কয়েন
 LEVELS = [(0, "Bronze"), (1000, "Silver"), (5000, "Gold"), (20000, "Platinum"), (50000, "VIP")]
 WEEKLY_PRIZES = [1000, 700, 500, 300, 200, 150, 100, 100, 50, 50]  # সেরা ১০ জন
-REFERRAL_BONUS = 50
+REFERRAL_BONUS = 200
 DAILY_BONUS = 20
 
 
@@ -53,8 +53,8 @@ DAILY_BONUS = 20
 DEFAULT_SETTINGS = {
     "daily_bonus": 25, "daily_streak_bonus": 150,
     "spin_min": 10, "spin_max": 40,
-    "ref_join_bonus": 50,        # রেফারেল লিংকে এলে নতুন ইউজার পাবে
-    "ref_first_task_bonus": 50,  # বন্ধুর প্রথম টাস্কে রেফারার পাবে
+    "ref_join_bonus": 200,        # রেফারেল লিংকে এলে নতুন ইউজার পাবে
+    "ref_first_task_bonus": 200,  # বন্ধুর প্রথম টাস্কে রেফারার পাবে
     "commission_pct": 10, "commission_days": 9,  # দিন সংখ্যা ইউজারকে দেখানো হয় না
     "daily_fee": 1, "hold_days": 5,
     "qty_min": 5, "qty_max": 20000,
@@ -72,11 +72,12 @@ DEFAULT_SETTINGS = {
     "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
     "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
     "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
+    "ref_share_ad_cooldown_min": 5,       # referral share-এ বিজ্ঞাপন: এত মিনিটে সর্বোচ্চ একবার
     # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 5,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 7,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     "reminders_enabled": 1,
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
     "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
@@ -163,6 +164,37 @@ def get_settings():
                                        " WHERE code='JOY50' AND coins IN (50,250)")
                     except Exception:
                         pass
+                # মাইগ্রেশন v6 (2026-12-26): referral বোনাস ৫০ → ১৫০ করে
+                # (জয়েন + বন্ধুর প্রথম task, দুটোই)। একবারই; পরে admin
+                # বদলালে সেটাই থাকবে।
+                if _ver < 6:
+                    data["ref_join_bonus"] = 150
+                    data["ref_first_task_bonus"] = 150
+                    data["settings_version"] = 6
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
+                # মাইগ্রেশন v7 (2026-12-26): জয়ের শেষ সিদ্ধান্ত — referral
+                # বোনাস ১৫০ নয়, ২০০ করে (জয়েন + প্রথম task)। v6-এর ১৫০
+                # live হয়ে থাকলেও শেষ মান ২০০ হবে। একবারই; পরে admin
+                # বদলালে সেটাই থাকবে।
+                if _ver < 7:
+                    data["ref_join_bonus"] = 200
+                    data["ref_first_task_bonus"] = 200
+                    data["settings_version"] = 7
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
         except Exception:
             pass
     _SETTINGS_CACHE.update(at=now, data=data)
@@ -186,6 +218,7 @@ def save_settings(new):
                       ("ad_reward_coins",0,100000),("ad_daily_limit",0,1000),
                       ("ad_cooldown_sec",0,86400),
                       ("interstitial_interval_min",0,1440),
+                      ("ref_share_ad_cooldown_min",0,1440),
                       ("sell_enabled",0,1),
                       ("sell_coins_per_usd",1,100000000),
                       ("sell_min_coins",1,100000000),("reminders_enabled",0,1),
@@ -533,7 +566,9 @@ def get_or_create_user(tg_user):
             tg_api("sendMessage", {"chat_id": uid, "text":
                    f"🎁 রেফারেল বোনাস 🪙 {bonus} Joy Coin তোমার ব্যালান্সে যোগ হয়েছে!"})
         tg_api("sendMessage", {"chat_id": referrer, "text":
-               f"🎉 তোমার রেফারেল লিংকে {name or 'একজন বন্ধু'} যোগ দিয়েছে!"})
+               f"🎉 তোমার রেফারেল লিংকে {name or 'একজন বন্ধু'} যোগ দিয়েছে! "
+               f"বন্ধু প্রথম টাস্ক শেষ করলেই তুমি পাবে 🪙 "
+               f"{get_settings()['ref_first_task_bonus']} Joy Coin বোনাস।"})
     return user, True
 
 # ── Bonus ad-gate (daily / spin / promo) ──
@@ -877,13 +912,13 @@ def leave_checker():
 # ── Retention reminder: দিনে সর্বোচ্চ ১টা message/user ──
 REMINDER_TEXTS = {
     "bn": {
-        "daily": "🎁 তোমার আজকের daily bonus ready — 🪙 {bonus} Joy Coin! বিজ্ঞাপন দেখে নিয়ে নাও, সঙ্গে spin-এ {spin_max} পর্যন্ত আর নতুন task-ও আছে।",
+        "daily": "🎁 তোমার আজকের daily bonus ready — 🪙 {bonus} Joy Coin! বিজ্ঞাপন দেখে নিয়ে নাও, সঙ্গে spin-এ {spin_max} পর্যন্ত আর নতুন task-ও আছে। 👥 বন্ধু ডাকলে দুজনেই {ref_bonus} coin বোনাস!",
         "streak": "🔥 তোমার {streak} দিনের streak ভাঙতে যাচ্ছে! আজ check-in করলেই streak বাঁচবে আর bonus পাবে।",
         "task": "🆕 নতুন task এসেছে! 🪙 {reward} Joy Coin আয় করো — অ্যাপ খুলে দেখো।",
         "btn": "🚀 অ্যাপ খোলো",
     },
     "en": {
-        "daily": "🎁 Your daily bonus is ready — 🪙 {bonus} Joy Coin! Watch a short ad to claim it, plus spin up to {spin_max} and new tasks.",
+        "daily": "🎁 Your daily bonus is ready — 🪙 {bonus} Joy Coin! Watch a short ad to claim it, plus spin up to {spin_max} and new tasks. 👥 Invite a friend and you both get {ref_bonus} coins!",
         "streak": "🔥 Your {streak}-day streak is about to break! Check in today to save it and get your bonus.",
         "task": "🆕 A new task is here! Earn 🪙 {reward} Joy Coin — open the app to see it.",
         "btn": "🚀 Open App",
@@ -914,6 +949,7 @@ def send_reminder(user, kind, **fmt):
     t = REMINDER_TEXTS[_reminder_lang(user)]
     fmt.setdefault("bonus", st.get("daily_bonus", 25))
     fmt.setdefault("spin_max", st.get("spin_max", 40))
+    fmt.setdefault("ref_bonus", st.get("ref_join_bonus", 200))
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
@@ -2195,11 +2231,13 @@ class handler(BaseHTTPRequestHandler):
                        "টাস্ক করে পয়েন্ট আয় করো, পয়েন্ট দিয়ে তোমার চ্যানেলের প্রমোশন চালাও।\n"
                        "/app — Mini App খোলো\n/balance — ব্যালান্স দেখো"})
             else:
+                _st = get_settings()
                 payload = {"chat_id": chat_id,
                            "text": "👋 JoyGram-এ স্বাগতম!\n\n"
                                    "🎁 সহজ কাজ করে Joy Coin আয় করো\n"
                                    "📺 বিজ্ঞাপন দেখলেও কয়েন\n"
-                                   "👥 বন্ধুকে ডাকলে ৫০ কয়েন বোনাস\n"
+                                   f"👥 বন্ধুকে ডাকলে দুজনেই {_st['ref_join_bonus']} কয়েন বোনাস\n"
+                                   "💸 10,000 কয়েন হলেই USDT withdraw\n"
                                    "📣 জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো, এক টাকাও খরচ ছাড়া\n\n"
                                    "নিচের বাটনে চাপ দিয়ে শুরু করো 👇"}
                 if PUBLIC_URL:
@@ -2216,7 +2254,7 @@ def setup_bot():
         return
     me = tg_api("getMe")
     print("Bot:", me.get("result", {}).get("username") or me)
-    tg_api("setMyDescription", {"description": "🎁 JoyGram — সহজ কাজ করে Joy Coin আয় করো, বিজ্ঞাপন দেখেও কয়েন, বন্ধুকে ডাকলে ৫০ বোনাস। জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো এক টাকাও খরচ ছাড়া!"})
+    tg_api("setMyDescription", {"description": "🎁 JoyGram — সহজ কাজ করে Joy Coin আয় করো, বিজ্ঞাপন দেখেও কয়েন, বন্ধুকে ডাকলে দুজনেই ২০০ বোনাস। জমানো কয়েন দিয়ে নিজের চ্যানেল/গ্রুপের প্রচার করো এক টাকাও খরচ ছাড়া!"})
     tg_api("setMyShortDescription", {"short_description": "কাজ করে Joy Coin আয়, কয়েন দিয়ে চ্যানেল প্রচার 🎁"})
     tg_api("setMyCommands", {"commands": [
         {"command": "start", "description": "অ্যাপ শুরু করো"},
