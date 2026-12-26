@@ -15,6 +15,7 @@ Environment:
   ALLOW_DEV_AUTH 1 = accept X-Dev-User header for local testing (never in prod)
 """
 import hashlib
+import secrets
 import random
 import hmac
 import json
@@ -50,14 +51,14 @@ DAILY_BONUS = 20
 
 # ── অ্যাডমিন সেটিংস (DB meta টেবিলে থাকে, অ্যাডমিন প্যানেল থেকে বদলানো যায়) ──
 DEFAULT_SETTINGS = {
-    "daily_bonus": 5, "daily_streak_bonus": 30,
-    "spin_min": 2, "spin_max": 8,
+    "daily_bonus": 25, "daily_streak_bonus": 150,
+    "spin_min": 10, "spin_max": 40,
     "ref_join_bonus": 50,        # রেফারেল লিংকে এলে নতুন ইউজার পাবে
     "ref_first_task_bonus": 50,  # বন্ধুর প্রথম টাস্কে রেফারার পাবে
     "commission_pct": 10, "commission_days": 9,  # দিন সংখ্যা ইউজারকে দেখানো হয় না
     "daily_fee": 1, "hold_days": 5,
     "qty_min": 5, "qty_max": 20000,
-    "promo_min_coins": 20, "promo_max_coins": 50, "promo_max_uses": 1000,
+    "promo_min_coins": 100, "promo_max_coins": 250, "promo_max_uses": 1000,
     "announcement": "",
     "rewards": {"sub": 10, "join": 10, "view": 2, "react": 3, "bot": 30},
     "margins": {"sub": 2, "join": 2, "view": 1, "react": 2, "bot": 6},
@@ -75,7 +76,7 @@ DEFAULT_SETTINGS = {
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 3,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 4,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     "reminders_enabled": 1,               # ১=দৈনিক reminder message চালু, ০=বন্ধ
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
@@ -118,6 +119,31 @@ def get_settings():
                                 "INSERT INTO meta(key,value) VALUES('settings',?)"
                                 " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                                 (json.dumps(data),))
+                    except Exception:
+                        pass
+                # মাইগ্রেশন v4 (2026-12-26): daily/spin/promo ৫ গুণ।
+                # saved মানগুলোই ৫ গুণ হয়, একবারই (version 4 হলে আর নয়),
+                # তাই পরে admin বদলালে সেটাই থাকবে। JOY50: 50 -> 250
+                # (used count/redemption অক্ষত)।
+                if _ver < 4:
+                    for _k in ("daily_bonus", "daily_streak_bonus",
+                               "spin_min", "spin_max",
+                               "promo_min_coins", "promo_max_coins"):
+                        try:
+                            data[_k] = int(data.get(_k) or 0) * 5
+                        except (TypeError, ValueError):
+                            pass
+                    if data["spin_max"] < data["spin_min"]:
+                        data["spin_max"] = data["spin_min"]
+                    data["settings_version"] = 4
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                            c2.execute("UPDATE promos SET coins=250"
+                                       " WHERE code='JOY50'")
                     except Exception:
                         pass
         except Exception:
@@ -347,6 +373,11 @@ def init_db():
               coins INTEGER, day TEXT, at BIGINT)""",
             "CREATE INDEX IF NOT EXISTS ad_rewards_user_day"
             " ON ad_rewards(user_id, day)",
+            # bonus ad-gate: একবারের token, বিজ্ঞাপন শেষের প্রমাণ
+            """CREATE TABLE IF NOT EXISTS ad_nonces(
+              nonce TEXT PRIMARY KEY, user_id BIGINT, kind TEXT,
+              code TEXT DEFAULT '', expires_at BIGINT,
+              used INTEGER NOT NULL DEFAULT 0, created BIGINT)""",
             "ALTER TABLE history ADD COLUMN IF NOT EXISTS type TEXT DEFAULT ''",
             """CREATE TABLE IF NOT EXISTS coin_sales(
               id SERIAL PRIMARY KEY, user_id BIGINT, coins BIGINT,
@@ -364,7 +395,7 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT DEFAULT 0",
         ]:
             c.execute(stmt)
-        c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',50,1000)"
+        c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',250,1000)"
                   " ON CONFLICT (code) DO NOTHING")
         if c.execute("SELECT COUNT(*) AS n FROM tasks").fetchone()["n"] == 0:
             c.executemany(
@@ -451,6 +482,67 @@ def get_or_create_user(tg_user):
         tg_api("sendMessage", {"chat_id": referrer, "text":
                f"🎉 তোমার রেফারেল লিংকে {name or 'একজন বন্ধু'} যোগ দিয়েছে!"})
     return user, True
+
+# ── Bonus ad-gate (daily / spin / promo) ──
+# User bonus-এ ক্লিক করলে আগে /api/ad/start থেকে একবারের nonce নেয়,
+# Adsgram বিজ্ঞাপন দেখে, তারপর nonce সহ claim করে। Nonce ছাড়া claim
+# reject — API সরাসরি ডেকে বিজ্ঞাপন ছাড়া bonus নেওয়া যায় না।
+# এই বিজ্ঞাপনে আলাদা 20 coin নয় (bonus-টাই পুরস্কার, double নয়) এবং
+# দিনের 20টা rewarded limit-এ গণনা হয় না (নাহলে limit শেষ হলে bonus
+# আটকে যেত)। Daily/spin দিনে একবার, promo একবার/code — সেটাই সীমা।
+AD_GATE_KINDS = ("daily", "spin", "promo")
+AD_GATE_TTL = 180        # nonce মেয়াদ (সেকেন্ড)
+AD_GATE_MIN_AGE = 3      # বিজ্ঞাপন দেখতে অন্তত এত সেকেন্ড লাগবেই
+AD_GATE_NOFILL_AGE = 8   # বিজ্ঞাপন না থাকলে (no-fill) অপেক্ষার পর claim
+
+def ad_gate_issue(uid, kind, code=""):
+    """একবারের nonce দেয়। একই kind-এর অব্যবহৃত nonce থাকলে সেটাই ফেরত।"""
+    now = int(time.time())
+    with db() as c:
+        row = c.execute(
+            "SELECT nonce FROM ad_nonces WHERE user_id=? AND kind=? AND code=?"
+            " AND used=0 AND expires_at>? ORDER BY created DESC LIMIT 1",
+            (uid, kind, code, now)).fetchone()
+        if row:
+            return row["nonce"]
+        nonce = secrets.token_urlsafe(24)
+        c.execute("INSERT INTO ad_nonces(nonce,user_id,kind,code,expires_at,"
+                  "used,created) VALUES(?,?,?,?,?,0,?)",
+                  (nonce, uid, kind, code, now + AD_GATE_TTL, now))
+        # পুরনো মেয়াদোত্তীর্ণ nonce পরিষ্কার (টেবিল ছোট রাখতে)
+        c.execute("DELETE FROM ad_nonces WHERE expires_at<?", (now - 86400,))
+    return nonce
+
+def ad_gate_consume(uid, kind, nonce, code="", nofill=False):
+    """Nonce যাচাই করে একবারই consume করে। (ok, error) ফেরত দেয়।"""
+    nonce = str(nonce or "").strip()
+    if not nonce:
+        return False, "আগে বিজ্ঞাপন দেখে bonus নাও 📺"
+    now = int(time.time())
+    with db() as c:
+        row = c.execute("SELECT * FROM ad_nonces WHERE nonce=?",
+                        (nonce,)).fetchone()
+        if not row or row["user_id"] != uid or row["kind"] != kind \
+                or (row["code"] or "") != code:
+            return False, "আগে বিজ্ঞাপন দেখে bonus নাও 📺"
+        if row["used"]:
+            return False, "এই bonus আগেই নেওয়া হয়েছে"
+        if row["expires_at"] < now:
+            return False, "সময় শেষ — আবার বিজ্ঞাপন দেখে চেষ্টা করো 📺"
+        if not get_settings().get("adsgram_reward_block_id"):
+            min_age = 0  # বিজ্ঞাপনই চালু নেই — user আটকাবে না
+        else:
+            min_age = AD_GATE_NOFILL_AGE if nofill else AD_GATE_MIN_AGE
+        wait = min_age - (now - int(row["created"] or now))
+        if wait > 0:
+            return False, f"একটু অপেক্ষা করো — {wait} সেকেন্ড পর আবার"
+        cur = c.execute(
+            "UPDATE ad_nonces SET used=1 WHERE nonce=? AND user_id=?"
+            " AND kind=? AND used=0 AND expires_at>=?",
+            (nonce, uid, kind, now))
+        if cur.rowcount == 0:
+            return False, "এই bonus আগেই নেওয়া হয়েছে"
+    return True, ""
 
 def credit(uid, amount, text, type=""):
     with db() as c:
@@ -624,13 +716,13 @@ def leave_checker():
 # ── Retention reminder: দিনে সর্বোচ্চ ১টা message/user ──
 REMINDER_TEXTS = {
     "bn": {
-        "daily": "🎁 তোমার আজকের daily bonus ready! অ্যাপ খুলে নিয়ে নাও, সঙ্গে spin আর নতুন task-ও আছে।",
+        "daily": "🎁 তোমার আজকের daily bonus ready — 🪙 {bonus} Joy Coin! বিজ্ঞাপন দেখে নিয়ে নাও, সঙ্গে spin-এ {spin_max} পর্যন্ত আর নতুন task-ও আছে।",
         "streak": "🔥 তোমার {streak} দিনের streak ভাঙতে যাচ্ছে! আজ check-in করলেই streak বাঁচবে আর bonus পাবে।",
         "task": "🆕 নতুন task এসেছে! 🪙 {reward} Joy Coin আয় করো — অ্যাপ খুলে দেখো।",
         "btn": "🚀 অ্যাপ খোলো",
     },
     "en": {
-        "daily": "🎁 Your daily bonus is ready! Open the app to claim it — spin and new tasks are waiting too.",
+        "daily": "🎁 Your daily bonus is ready — 🪙 {bonus} Joy Coin! Watch a short ad to claim it, plus spin up to {spin_max} and new tasks.",
         "streak": "🔥 Your {streak}-day streak is about to break! Check in today to save it and get your bonus.",
         "task": "🆕 A new task is here! Earn 🪙 {reward} Joy Coin — open the app to see it.",
         "btn": "🚀 Open App",
@@ -659,6 +751,8 @@ def send_reminder(user, kind, **fmt):
         if cur.rowcount == 0:
             return False
     t = REMINDER_TEXTS[_reminder_lang(user)]
+    fmt.setdefault("bonus", st.get("daily_bonus", 25))
+    fmt.setdefault("spin_max", st.get("spin_max", 40))
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
@@ -988,10 +1082,53 @@ class handler(BaseHTTPRequestHandler):
         data = self.read_json()
         uid = user["id"]
 
+        if path == "/api/ad/start":
+            # Bonus ad-gate শুরু: যোগ্যতা আগে যাচাই, তারপর nonce।
+            kind = str(data.get("kind", "")).strip()
+            if kind not in AD_GATE_KINDS:
+                return self.send_json({"ok": False, "error": "ভুল অনুরোধ"})
+            code = str(data.get("code", "")).strip().upper() if kind == "promo" else ""
+            today = today_str()
+            if kind == "daily" and user["last_daily"] == today:
+                return self.send_json({"ok": False,
+                    "error": "আজকের বোনাস নেওয়া হয়েছে"})
+            if kind == "spin" and user.get("last_spin") == today:
+                return self.send_json({"ok": False,
+                    "error": "আজকের স্পিন শেষ, কাল আবার এসো"})
+            if kind == "promo":
+                if not code:
+                    return self.send_json({"ok": False, "error": "আগে কোড লিখো"})
+                with db() as c:
+                    promo = c.execute(
+                        "SELECT * FROM promos WHERE code=? AND active=1",
+                        (code,)).fetchone()
+                    if not promo:
+                        return self.send_json({"ok": False,
+                            "error": "কোডটা ঠিক নয়"})
+                    if promo["used"] >= promo["max_uses"]:
+                        return self.send_json({"ok": False,
+                            "error": "কোডের সীমা শেষ"})
+                    if c.execute("SELECT 1 AS n FROM promo_redemptions"
+                                 " WHERE user_id=? AND code=?",
+                                 (uid, code)).fetchone():
+                        return self.send_json({"ok": False,
+                            "error": "এই কোড আগেই নিয়েছো"})
+            st = get_settings()
+            nonce = ad_gate_issue(uid, kind, code)
+            return self.send_json({"ok": True, "nonce": nonce,
+                "ad": bool(st["adsgram_reward_block_id"]),
+                "block": st["adsgram_reward_block_id"],
+                "expires_in": AD_GATE_TTL})
+
         if path == "/api/daily":
             today = today_str()
             if user["last_daily"] == today:
                 return self.send_json({"ok": False, "error": "আজকের বোনাস নেওয়া হয়েছে"})
+            ok, err = ad_gate_consume(uid, "daily", data.get("nonce"),
+                                      nofill=bool(data.get("nofill")))
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
             yesterday = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
             streak = user["streak"] + 1 if user["last_daily"] == yesterday else 1
             st = get_settings()
@@ -1217,6 +1354,11 @@ class handler(BaseHTTPRequestHandler):
             today = today_str()
             if user.get("last_spin") == today:
                 return self.send_json({"ok": False, "error": "আজকের স্পিন শেষ, কাল আবার এসো"})
+            ok, err = ad_gate_consume(uid, "spin", data.get("nonce"),
+                                      nofill=bool(data.get("nofill")))
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
             st = get_settings()
             lo, hi = st["spin_min"], st["spin_max"]
             prizes = sorted({lo, lo + (hi-lo)//5, lo + 2*(hi-lo)//5,
@@ -1230,6 +1372,12 @@ class handler(BaseHTTPRequestHandler):
 
         if path == "/api/promo/redeem":
             code = str(data.get("code", "")).strip().upper()
+            ok, err = ad_gate_consume(uid, "promo", data.get("nonce"),
+                                      code=code,
+                                      nofill=bool(data.get("nofill")))
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
             with db() as c:
                 promo = c.execute("SELECT * FROM promos WHERE code=? AND active=1",
                                   (code,)).fetchone()

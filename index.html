@@ -206,6 +206,12 @@ html[data-theme="dark"] .step i{color:#7ccbf5}
 .quiz-opt.wrong{border-color:var(--red);background:var(--red-soft)}
 .spin{width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+@keyframes bonusPulse{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,.55)}50%{box-shadow:0 0 0 9px rgba(245,166,35,0)}}
+.bonus-ready{animation:bonusPulse 1.6s ease-in-out infinite;background:linear-gradient(145deg,#ffc94d,#e8890c)!important;color:#3d2400!important;font-weight:800}
+.coin-burst{position:fixed;left:50%;top:42%;z-index:90;pointer-events:none}
+.coin-burst i{position:absolute;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;color:#7a4a00;background:radial-gradient(circle at 32% 28%,#ffe9a8,#f5a623 55%,#c96f04);box-shadow:0 4px 12px rgba(245,166,35,.55);animation:burstFly 1.1s ease-out forwards}
+@keyframes burstFly{0%{transform:translate(0,0) scale(.6);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(160deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.bonus-ready{animation:none}.coin-burst{display:none}}
 #toast{position:fixed;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);
   background:#12202e;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;z-index:80;opacity:0;pointer-events:none;
   transition:.25s;max-width:92vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3)}
@@ -503,8 +509,8 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <div class="card">
     <div class="daily">
       <span class="ic"><svg class="icn"><use href="#i-gift"/></svg></span>
-      <div style="flex:1"><b>প্রতিদিন চেক-ইন করুন</b><p>টানা ৭ দিন এলে বড় বোনাস — আজ <span class="num">4</span>র্থ দিন</p></div>
-      <button class="btn btn-soft" id="daily-btn" onclick="claimDaily()">+<span class="num">40</span> নিন</button>
+      <div style="flex:1"><b>🎁 প্রতিদিন চেক-ইন করুন</b><p id="daily-sub">বিজ্ঞাপন দেখে বোনাস নাও — টানা ৭ দিন এলে বড় বোনাস!</p></div>
+      <button class="btn btn-soft" id="daily-btn" onclick="claimDaily()">📺 +<span class="num">25</span> নিন</button>
     </div>
     <div class="streak" id="streak"></div>
   </div>
@@ -636,13 +642,13 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <b id="ls-text">📊 আজ অনেকেই টাস্ক করেছে</b>
 </div>
 <div class="card" id="growth-card" style="display:none">
-  <b>🎡 লাকি স্পিন</b>
-  <p class="note" id="spin-note">প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!</p>
-  <button class="btn btn-blue" onclick="spin()">স্পিন করো</button>
-  <label class="f">🎟 প্রোমো কোড</label>
+  <b>🎡 লাকি স্পিন — <span class="num" id="spin-prizes">10–40</span> Joy Coin!</b>
+  <p class="note" id="spin-note">প্রতিদিন একবার — বিজ্ঞাপন দেখে স্পিন করো, 10 থেকে 40 Joy Coin পর্যন্ত জিততে পারো!</p>
+  <button class="btn btn-blue bonus-ready" id="spin-btn" onclick="spin()">📺 স্পিন করো</button>
+  <label class="f">🎟 প্রোমো কোড — JOY50 দিলে <span class="num">250</span> coin!</label>
   <div class="ref-link">
-    <input class="inp" id="promo-code" placeholder="কোড লিখো, যেমন JOY50 (প্রথম ১০০০ জন)">
-    <button class="btn btn-soft" onclick="redeemPromo()">নাও</button>
+    <input class="inp" id="promo-code" placeholder="কোড লিখো, যেমন JOY50 = 250 coin (প্রথম ১০০০ জন)">
+    <button class="btn btn-soft bonus-ready" onclick="redeemPromo()">📺 নাও</button>
   </div>
 </div>
 
@@ -880,7 +886,7 @@ function addPoints(n, title, icon, color){
 
 /* ── daily streak ── */
 function renderStreak(){
-  var d = (typeof SETTINGS!=='undefined'?SETTINGS.daily:20), rewards = [d,d,d,d,d,d,(typeof SETTINGS!=='undefined'?SETTINGS.dailyStreak:100)], html = '';
+  var d = (typeof SETTINGS!=='undefined'?SETTINGS.daily:25), rewards = [d,d,d,d,d,d,(typeof SETTINGS!=='undefined'?SETTINGS.dailyStreak:150)], html = '';
   for (var i=0;i<7;i++){
     var cls = i < S.streakDay-1 || (i === S.streakDay-1 && S.dailyClaimed) ? 'done'
             : i === S.streakDay-1 ? 'today' : '';
@@ -889,14 +895,19 @@ function renderStreak(){
   $('streak').innerHTML = html;
   var b = $('daily-btn');
   b.disabled = S.dailyClaimed;
-  b.innerHTML = S.dailyClaimed ? '✓ নেওয়া হয়েছে' : '+<span class="num">' + (typeof SETTINGS!=='undefined'?SETTINGS.daily:20) + '</span> নিন';
+  b.classList.toggle('bonus-ready', !S.dailyClaimed);
+  b.innerHTML = S.dailyClaimed ? '✓ নেওয়া হয়েছে' : '📺 +<span class="num">' + (typeof SETTINGS!=='undefined'?SETTINGS.daily:25) + '</span> নিন';
 }
 function claimDaily(){
   if (LIVE) {
-    apiCall("/api/daily", {}).then(function(d){
-      if (d.ok) { S.dailyClaimed = true; renderStreak(); syncFromServer();
-        haptic('success'); toast('+' + d.bonus + ' Joy Coin যোগ হয়েছে'); }
-      else toast(d.error || "হয়নি");
+    adGate("daily", "", function(nonce, nofill, done){
+      apiCall("/api/daily", {nonce:nonce, nofill:nofill}).then(function(d){
+        done();
+        if (d.ok) { S.dailyClaimed = true; renderStreak(); syncFromServer();
+          haptic('success'); coinBurst();
+          toast('🎉 +' + d.bonus + ' Joy Coin! কাল আবার +' + SETTINGS.daily + ' coin — বন্ধু ডাকলে আরও বোনাস 👥'); }
+        else toast(d.error || "হয়নি");
+      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     });
     return;
   }
@@ -1425,15 +1436,21 @@ function claimMilestone(need, bonus){
 }
 function spin(){
   if (spunToday) { toast("আজকের স্পিন শেষ, কাল আবার এসো"); return; }
-  spunToday = true; haptic("medium");
+  haptic("medium");
   if (tg && tg.initData) {
-    apiCall("/api/spin", {}).then(function(d){
-      if (d.ok) { toast("🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin!"); syncFromServer(); }
-      else toast(d.error || "হয়নি");
+    adGate("spin", "", function(nonce, nofill, done){
+      apiCall("/api/spin", {nonce:nonce, nofill:nofill}).then(function(d){
+        done();
+        if (d.ok) { spunToday = true; coinBurst(); haptic("success");
+          toast("🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin! কাল আবার স্পিন 🎡");
+          syncFromServer(); }
+        else toast(d.error || "হয়নি");
+      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     });
     return;
   }
-  var prizes = [5,8,10,12,15,SETTINGS.spinMax];
+  spunToday = true;
+  var prizes = [10,15,20,25,30,SETTINGS.spinMax];
   var prize = prizes[Math.floor(Math.pow(Math.random(),1.6) * prizes.length)];
   setTimeout(function(){ addBalance(prize); haptic("success");
     toast("🎉 স্পিনে জিতলে 🪙 " + prize + " Joy Coin!"); }, 700);
@@ -1442,13 +1459,18 @@ function redeemPromo(){
   var code = $("promo-code").value.trim().toUpperCase();
   if (!code) { toast("আগে কোড লিখো"); return; }
   if (tg && tg.initData) {
-    apiCall("/api/promo/redeem", {code:code}).then(function(d){
-      if (d.ok) { toast("প্রোমো কোডে 🪙 " + d.coins + " Joy Coin!"); syncFromServer(); }
-      else toast(d.error || "কোডটা ঠিক নয়");
+    adGate("promo", code, function(nonce, nofill, done){
+      apiCall("/api/promo/redeem", {code:code, nonce:nonce, nofill:nofill}).then(function(d){
+        done();
+        if (d.ok) { coinBurst(); haptic("success");
+          toast("🎉 প্রোমো কোডে 🪙 " + d.coins + " Joy Coin! বন্ধুকে ডাকো, দুজনেই বোনাস পাবে 👥");
+          syncFromServer(); }
+        else toast(d.error || "কোডটা ঠিক নয়");
+      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     });
     return;
   }
-  var demoCodes = {JOY50:50, WELCOME:30, JOY20:20};  // ২০–৫০ কয়েন, প্রথম ১০০০ জন
+  var demoCodes = {JOY50:250};  // ১০০–২৫০ কয়েন, প্রথম ১০০০ জন
   if (usedPromos[code]) { toast("এই কোড আগেই নিয়েছো"); return; }
   if (demoCodes[code]) { usedPromos[code]=1; addBalance(demoCodes[code]);
     haptic("success"); toast("প্রোমো কোডে 🪙 " + demoCodes[code] + " Joy Coin!"); }
@@ -1787,7 +1809,7 @@ function adminBan(id, banned){
     .then(function(d){ toast(d.ok ? (banned ? "ব্যান করা হয়েছে" : "আনব্যান করা হয়েছে") : (d.error || "হয়নি")); openAdmin(); });
 }
 /* ── অ্যাডমিন সেটিংস: সার্ভারে থাকে, সব ইউজারের জন্য প্রযোজ্য ── */
-var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
+var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40, refBonus:50,
   refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2,
@@ -1833,8 +1855,13 @@ function applySettings(){
   var rc = $("ref-commission"); if (rc) rc.textContent = SETTINGS.commissionPct + "%";
   var rj = $("ref-join-bonus"); if (rj) rj.textContent = "+" + SETTINGS.refBonus + " Joy Coin";
   var sn = $("spin-note");
-  if (sn) sn.textContent = "প্রতিদিন একবার ফ্রি স্পিন — " + SETTINGS.spinMin + " থেকে "
+  if (sn) sn.textContent = "প্রতিদিন একবার — বিজ্ঞাপন দেখে স্পিন করো, " + SETTINGS.spinMin + " থেকে "
     + SETTINGS.spinMax + " Joy Coin পর্যন্ত জিততে পারো!";
+  var sp = $("spin-prizes");
+  if (sp) sp.textContent = SETTINGS.spinMin + "–" + SETTINGS.spinMax;
+  var ds = $("daily-sub");
+  if (ds) ds.textContent = "বিজ্ঞাপন দেখে +" + SETTINGS.daily
+    + " coin নাও — টানা ৭ দিন এলে +" + SETTINGS.dailyStreak + " coin বড় বোনাস!";
   renderPromoTypes(); calcPromo(); renderPacks(); renderStreak(); renderMilestones();
   renderAdCard(); initAdsgram(); renderSell();
 }
@@ -2041,6 +2068,53 @@ function _adsgramReady(){
       if (!_adLastMem) _adLastMem = Date.now();
     }
   } catch(e){}
+}
+/* ── Bonus ad-gate: daily/spin/promo-তে আগে বিজ্ঞাপন, তারপর bonus ──
+   Server থেকে একবারের nonce নিয়ে বিজ্ঞাপন দেখায়; বিজ্ঞাপন শেষ হলেই
+   nonce সহ claim। বিজ্ঞাপন না থাকলে (no-fill) ছোট্ট অপেক্ষার পর তবুও
+   bonus — user আটকে যাবে না। মাঝপথে বন্ধ করলে bonus নয়, আবার চেষ্টা। */
+var _gateBusy = false;
+function coinBurst(){
+  try {
+    var box = document.createElement("div"); box.className = "coin-burst";
+    for (var i=0;i<10;i++){
+      var c = document.createElement("i"); c.textContent = "J";
+      var ang = (i/10)*Math.PI*2, dist = 70 + Math.random()*60;
+      c.style.setProperty("--dx", Math.round(Math.cos(ang)*dist) + "px");
+      c.style.setProperty("--dy", Math.round(Math.sin(ang)*dist - 40) + "px");
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(function(){ box.remove(); }, 1200);
+  } catch(e){}
+}
+function adGate(kind, code, claim){
+  if (_gateBusy) return;
+  _gateBusy = true;
+  var done = function(){ _gateBusy = false; };
+  apiCall("/api/ad/start", {kind:kind, code:code || ""}).then(function(d){
+    if (!d.ok) { done(); toast(d.error || "হয়নি"); return; }
+    var nonce = d.nonce;
+    var doClaim = function(nofill){ claim(nonce, !!nofill, done); };
+    if (!d.ad) { doClaim(true); return; }  // বিজ্ঞাপন চালু নেই — সরাসরি bonus
+    var noFill = function(){
+      toast("বিজ্ঞাপন নেই এখন — একটু অপেক্ষা করো, bonus তবুও পাবে 🎁");
+      setTimeout(function(){ doClaim(true); }, 8500);
+    };
+    var showAd = function(){
+      _adBusy = true; renderAdCard();
+      _adRewardCtl.show().then(function(r){
+        _adBusy = false; renderAdCard();
+        if (r && r.done) doClaim(false);
+        else { done(); toast("বিজ্ঞাপন শেষ করলেই bonus পাবে — আবার চেষ্টা করো 📺"); }
+      }).catch(function(){ _adBusy = false; renderAdCard(); noFill(); });
+    };
+    if (_adRewardCtl) showAd();
+    else {
+      initAdsgram(); toast("বিজ্ঞাপন তৈরি হচ্ছে… 📺");
+      setTimeout(function(){ if (_adRewardCtl) showAd(); else noFill(); }, 2500);
+    }
+  }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
 }
 function watchRewardAd(){
   if (_adBusy || !LIVE || !SETTINGS.adRewardBlock) return;
@@ -2279,7 +2353,7 @@ Object.assign(DICT.en,{
 "প্রমোশন শুরু করুন":"Start promotion","চ্যানেল যাচাই":"Channel verification","যোগ করুন":"Add","যাচাই":"Verify",
 "Joy Coin কিনুন, খরচ ও আয়ের হিসাব দেখুন।":"Buy Joy Coin, see your spending and earnings.","বর্তমান ব্যালান্স":"Current balance",
 "লেভেল":"Level","পরের লেভেলে আরও":"to next level","পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।":"Payment is via Telegram Stars inside the bot — no card needed.",
-"আজ অনেকেই টাস্ক করেছে":"Many people did tasks today","প্রতিদিন একবার ফ্রি স্পিন — ৫ থেকে ২০ Joy Coin পর্যন্ত জিততে পারো!":"One free spin daily — win 5 to 20 Joy Coin!",
+"আজ অনেকেই টাস্ক করেছে":"Many people did tasks today","প্রতিদিন একবার — বিজ্ঞাপন দেখে স্পিন করো, 10 থেকে 40 Joy Coin পর্যন্ত জিততে পারো!":"Once a day — watch an ad and spin to win 10 to 40 Joy Coin!",
 "আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন।":"You get 10% of your invited friend's earnings.",
 "বন্ধুর আয়ের ১০%":"10% of friend's earnings","বন্ধুর প্রথম টাস্কে বোনাস":"Bonus when friend joins",
 "দিনের স্ট্রিক":"day streak","টি চলমান":"running","সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।":"Top 10 on the weekly leaderboard win Joy Coin every Monday.",
@@ -2290,7 +2364,7 @@ Object.assign(DICT.en,{
 "সম্পন্ন টাস্ক":"Tasks done","আমার অর্জন":"My achievements","ব্যবহারকারী":"Users","মোট Joy Coin":"Total Joy Coin",
 "ইউজার খোঁজো (নাম / username / ID)":"Search user (name / username / ID)","সব ব্যবহারকারীকে ঘোষণা পাঠান":"Send announcement to all users",
 "বট দিয়ে পাঠান":"Send via bot","ঘোষণার বার্তা লিখুন…":"Write announcement…","খুঁজতে লিখো…":"Type to search…",
-"কোড লিখো, যেমন JOY50 (প্রথম ১০০০ জন)":"Enter code, e.g. JOY50 (first 1000)","অথবা":"or",
+"কোড লিখো, যেমন JOY50 = 250 coin (প্রথম ১০০০ জন)":"Enter code, e.g. JOY50 = 250 coins (first 1000)","অথবা":"or",
 "প্রতি জনে ইউজার পাবে (কমপক্ষে যেটা দেওয়া আছে তার কম নয়, বেশি দেওয়া যাবে)":"Coins per person (minimum shown, you can give more)",
 "ব্যালান্স কম পড়লে টাস্ক করে আয় করুন অথবা ওয়ালেট থেকে টপ-আপ করুন। অর্ডার যেকোনো সময় থামানো বা বাতিল করা যায় — বাকি Joy Coin ফেরত পাবেন।":"If balance is low, earn from tasks or top up. Pause or cancel anytime — unused Joy Coin is refunded.",
 "আপনার চ্যানেলের অ্যাডমিন তালিকায়":"Add to your channel's admin list",
