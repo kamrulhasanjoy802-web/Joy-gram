@@ -1718,6 +1718,19 @@ function renderAdminLive(d){
     + '<input class="inp num" id="new-task-reward" type="number" value="10" style="flex:1" placeholder="কয়েন"></div>'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminCreateTask()">টাস্ক যোগ করো</button>'
 
+    + '</details><details class="adm-sec"><summary>🪙 কয়েন ট্রান্সফার</summary>'
+    + '<p class="note">একজনকে পাঠাতে 👥 ইউজার তালিকায় তার নামের পাশে '
+    + '"ট্রান্সফার" চাপো। সবাইকে একসাথে পাঠাতে নিচে পরিমাণ দাও — কয়েন '
+    + 'তোমার অ্যাডমিন ব্যালান্স থেকে যাবে, ব্যান করা ইউজার পাবে না, '
+    + 'তুমি নিজেও পাবে না।</p>'
+    + '<label class="f">সব ইউজারকে একসাথে — প্রতি জন কত কয়েন?</label>'
+    + '<input class="inp num" id="adm-transfer-all-amount" type="number" '
+    + 'value="100" min="1" oninput="admTransferAllPreview()">'
+    + '<p class="note" id="adm-transfer-all-preview"></p>'
+    + '<button class="btn btn-blue" id="adm-transfer-all-btn" '
+    + 'style="margin-top:10px" onclick="adminTransferAll()">'
+    + '👥 সবাইকে পাঠাও</button>'
+
     + '</details><details class="adm-sec"><summary>👥 ইউজার</summary>'
     + '<div id="adm-users">' + d.users.map(userRow).join("") + '</div>'
     + '<label class="f">ইউজার খোঁজো (নাম / username / ID)</label>'
@@ -1763,6 +1776,7 @@ function renderAdminLive(d){
     + '</details><details class="adm-sec"><summary>⚙️ সেটিংস</summary>' + settingsForm() + '</details>'
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
   window._admUserRow = userRow;
+  admTransferAllPreview(true);
 }
 function adminSale(id, action){
   if (!confirm(action === "paid"
@@ -1847,6 +1861,55 @@ function adminTransfer(id){
   if (!amt || amt <= 0) return;
   apiCall("/api/admin/transfer", {user_id:id, amount:amt})
     .then(function(d){ toast(d.ok ? "ট্রান্সফার হয়েছে ✅" : (d.error || "হয়নি")); openAdmin(); });
+}
+var _transferAllKey = "";
+function admTransferAllPreview(keepKey){
+  var inp = $("adm-transfer-all-amount"), pv = $("adm-transfer-all-preview");
+  if (!inp || !pv || !ADM) return;
+  if (!keepKey) _transferAllKey = "";
+  var amt = parseInt(inp.value) || 0;
+  var n = (ADM.stats && ADM.stats.transfer_recipients) || 0;
+  var bal = (ADM.stats && ADM.stats.admin_balance) || 0;
+  var total = amt * n;
+  pv.textContent = amt > 0
+    ? (fmt(n) + " জন × 🪙 " + fmt(amt) + " = মোট 🪙 " + fmt(total)
+       + " যাবে · তোমার অ্যাডমিন ব্যালান্স 🪙 " + fmt(bal)
+       + (total > bal ? " · ⚠️ ব্যালান্স কম, পাঠানো যাবে না" : ""))
+    : "প্রতি জন কত কয়েন পাবে, পরিমাণ দাও";
+  var btn = $("adm-transfer-all-btn");
+  if (btn) btn.disabled = !(amt > 0 && n > 0 && total <= bal);
+}
+function adminTransferAll(){
+  var inp = $("adm-transfer-all-amount"), btn = $("adm-transfer-all-btn");
+  var amt = parseInt(inp && inp.value) || 0;
+  var n = (ADM && ADM.stats && ADM.stats.transfer_recipients) || 0;
+  var bal = (ADM && ADM.stats && ADM.stats.admin_balance) || 0;
+  if (amt <= 0 || n <= 0) { toast("পরিমাণ ঠিক করে দাও"); return; }
+  if (amt * n > bal) { toast("অ্যাডমিন ব্যালান্সে যথেষ্ট কয়েন নেই"); return; }
+  if (!confirm("সব ইউজারকে একসাথে পাঠাবে?\n\n" + fmt(n) + " জন × 🪙 "
+      + fmt(amt) + " = মোট 🪙 " + fmt(amt * n)
+      + "\nতোমার অ্যাডমিন ব্যালান্স থেকে যাবে।")) return;
+  if (!_transferAllKey)
+    _transferAllKey = "ta-" + Date.now() + "-"
+      + Math.random().toString(36).slice(2, 10);
+  if (btn) btn.disabled = true;
+  apiCall("/api/admin/transfer-all",
+          {amount: amt, idempotency_key: _transferAllKey})
+    .then(function(d){
+      if (d.ok) {
+        _transferAllKey = "";
+        toast("✅ " + fmt(d.recipients) + " জনকে 🪙 " + fmt(d.amount_each)
+              + " করে পাঠানো হয়েছে (মোট 🪙 " + fmt(d.total) + ")");
+        openAdmin();
+      } else {
+        toast(d.error || "হয়নি");
+        if (btn) btn.disabled = false;
+      }
+    })
+    .catch(function(){
+      toast("সার্ভারে পৌঁছানো যাচ্ছে না — আবার চাপলে একই পাঠানো আবার যাবে না");
+      if (btn) btn.disabled = false;
+    });
 }
 function adminBan(id, banned){
   apiCall("/api/admin/ban", {user_id:id, banned:!!banned})

@@ -433,6 +433,11 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_reminder TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT DEFAULT 0",
+            # সব user-কে একসাথে transfer: একই পাঠানো দুইবার যেন না হয়
+            """CREATE TABLE IF NOT EXISTS admin_transfers(
+              idempotency_key TEXT PRIMARY KEY, admin_id BIGINT,
+              amount_each BIGINT, recipients INTEGER, total BIGINT,
+              at BIGINT)""",
         ]:
             c.execute(stmt)
         c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',100,1000)"
@@ -1204,6 +1209,14 @@ class handler(BaseHTTPRequestHandler):
                         """SELECT COALESCE(SUM(usd_cents),0) AS n FROM coin_sales
                            WHERE status='paid'""").fetchone()["n"],
                 }
+                _excl = sorted(ADMIN_IDS | {user["id"]})
+                _marks = ",".join("?" * len(_excl))
+                stats["transfer_recipients"] = c.execute(
+                    "SELECT COUNT(*) AS n FROM users WHERE banned=0"
+                    f" AND id NOT IN ({_marks})", tuple(_excl)).fetchone()["n"]
+                _bal = c.execute("SELECT balance FROM users WHERE id=?",
+                                 (user["id"],)).fetchone()
+                stats["admin_balance"] = int(_bal["balance"]) if _bal else 0
                 campaigns = [dict(r) for r in c.execute(
                     """SELECT cp.*, u.name AS owner_name, u.username AS owner_username
                        FROM campaigns cp LEFT JOIN users u ON u.id=cp.owner
@@ -1794,6 +1807,114 @@ class handler(BaseHTTPRequestHandler):
                 tg_api("sendMessage", {"chat_id": target, "text":
                        f"🎁 অ্যাডমিন তোমাকে 🪙 {amount} কয়েন পাঠিয়েছে!"})
                 return self.send_json({"ok": True})
+            if path == "/api/admin/transfer-all":
+                # সব user-কে একসাথে: admin balance থেকেই যাবে (একজনের
+                # transfer-এর একই নিয়ম), banned ও admin-রা বাদ।
+                try:
+                    amount = int(data.get("amount", 0))
+                except (TypeError, ValueError):
+                    amount = 0
+                key = str(data.get("idempotency_key", "")).strip()
+                if amount <= 0 or amount > 1000000:
+                    return self.send_json({"ok": False,
+                        "error": "প্রতি ইউজার কত কয়েন, ঠিক করে দাও"})
+                if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", key):
+                    return self.send_json({"ok": False,
+                        "error": "আবার চেষ্টা করো"})
+                exclude = sorted(ADMIN_IDS | {uid})
+                marks = ",".join("?" * len(exclude))
+                now = int(time.time())
+                result, recipients = None, []
+                try:
+                    with db() as c:
+                        prev = c.execute(
+                            "SELECT * FROM admin_transfers"
+                            " WHERE idempotency_key=?", (key,)).fetchone()
+                        if prev:
+                            result = {"ok": True, "duplicate": True,
+                                      "recipients": prev["recipients"],
+                                      "amount_each": int(prev["amount_each"]),
+                                      "total": int(prev["total"])}
+                        else:
+                            recipients = [r["id"] for r in c.execute(
+                                "SELECT id FROM users WHERE banned=0"
+                                f" AND id NOT IN ({marks}) ORDER BY id",
+                                tuple(exclude))]
+                            if not recipients:
+                                result = {"ok": False,
+                                          "error": "পাঠানোর মতো ইউজার নেই"}
+                            else:
+                                total = amount * len(recipients)
+                                cur = c.execute(
+                                    "UPDATE users SET balance=balance-?,"
+                                    " spent=spent+? WHERE id=?"
+                                    " AND balance>=?",
+                                    (total, total, uid, total))
+                                if cur.rowcount == 0:
+                                    bal = c.execute(
+                                        "SELECT balance FROM users"
+                                        " WHERE id=?", (uid,)).fetchone()
+                                    have = int(bal["balance"]) if bal else 0
+                                    result = {"ok": False,
+                                        "error": "অ্যাডমিন ব্যালান্সে যথেষ্ট"
+                                                 f" কয়েন নেই — লাগবে"
+                                                 f" 🪙 {total:,}, আছে"
+                                                 f" 🪙 {have:,}",
+                                        "needed": total, "balance": have}
+                                else:
+                                    c.execute(
+                                        "UPDATE users SET"
+                                        " balance=balance+?, earned=earned+?"
+                                        " WHERE banned=0"
+                                        f" AND id NOT IN ({marks})",
+                                        (amount, amount, *exclude))
+                                    c.execute(
+                                        "INSERT INTO history(user_id,text,"
+                                        "amount,at,type) SELECT id,?,?,?,"
+                                        "'admin_transfer_all' FROM users"
+                                        " WHERE banned=0"
+                                        f" AND id NOT IN ({marks})",
+                                        ("অ্যাডমিন থেকে ট্রান্সফার (সবাইকে)",
+                                         amount, now, *exclude))
+                                    c.execute(
+                                        "INSERT INTO history(user_id,text,"
+                                        "amount,at,type) VALUES(?,?,?,?,?)",
+                                        (uid, "সব ইউজারকে ট্রান্সফার"
+                                              f" ({len(recipients)} জন"
+                                              f" × {amount})",
+                                         -total, now, "admin_transfer_all"))
+                                    c.execute(
+                                        "INSERT INTO admin_transfers"
+                                        "(idempotency_key,admin_id,"
+                                        "amount_each,recipients,total,at)"
+                                        " VALUES(?,?,?,?,?,?)",
+                                        (key, uid, amount, len(recipients),
+                                         total, now))
+                                    result = {"ok": True,
+                                              "recipients": len(recipients),
+                                              "amount_each": amount,
+                                              "total": total}
+                except Exception:
+                    # একই key একসাথে দুইবার এলে একটা transaction rollback
+                    # হবে; আগেরটা হয়ে থাকলে duplicate হিসেবে জানাও।
+                    with db() as c:
+                        prev = c.execute(
+                            "SELECT * FROM admin_transfers"
+                            " WHERE idempotency_key=?", (key,)).fetchone()
+                    if not prev:
+                        raise
+                    return self.send_json({"ok": True, "duplicate": True,
+                        "recipients": prev["recipients"],
+                        "amount_each": int(prev["amount_each"]),
+                        "total": int(prev["total"])})
+                if not result.get("ok") or result.get("duplicate"):
+                    return self.send_json(result)
+                result["notified"] = sum(
+                    1 for i in recipients
+                    if tg_api("sendMessage", {"chat_id": i, "text":
+                        f"🎁 অ্যাডমিন তোমাকে 🪙 {amount} কয়েন"
+                        " পাঠিয়েছে!"}).get("ok"))
+                return self.send_json(result)
             if path == "/api/admin/broadcast":
                 text = str(data.get("text", "")).strip()
                 if not text:
