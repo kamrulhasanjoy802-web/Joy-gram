@@ -1018,6 +1018,45 @@ def ga_demo_expand_once():
     except Exception:
         pass
 
+def ga_demo_delete_once():
+    """একবারই: জয়ের নির্দেশে demo giveaway ভোট পোস্ট channel থেকে
+    মুছে demo DB record পরিষ্কার। meta flag দিয়ে আটকানো, পরে no-op।
+    শুধু is_demo=1 — আসল giveaway ছোঁয়া হয় না।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return
+    try:
+        init_db()
+        with db() as c:
+            if c.execute("SELECT 1 AS n FROM meta WHERE key='ga_demo_del_v1'"
+                         ).fetchone():
+                return
+            rows = [dict(r) for r in c.execute(
+                "SELECT id, channel, message_id FROM giveaways"
+                " WHERE is_demo=1")]
+        for g in rows:
+            if g.get("message_id"):
+                tg_api("deleteMessage",
+                       {"chat_id": "@" + (g["channel"] or "joygramofficial"),
+                        "message_id": int(g["message_id"])})
+            with db() as c:
+                c.execute("DELETE FROM giveaway_votes WHERE giveaway_id=?",
+                          (g["id"],))
+                c.execute("DELETE FROM giveaway_adjust_log"
+                          " WHERE giveaway_id=?", (g["id"],))
+                c.execute("DELETE FROM giveaway_candidates"
+                          " WHERE giveaway_id=?", (g["id"],))
+                c.execute("DELETE FROM giveaways WHERE id=? AND is_demo=1",
+                          (g["id"],))
+        with db() as c:
+            # demo seed/restyle/expand যেন আবার তৈরি না করে
+            for k in ("ga_demo_v1", "ga_demo_v2", "ga_demo_v3",
+                      "ga_demo_del_v1"):
+                c.execute("INSERT INTO meta(key,value) VALUES(?,?)"
+                          " ON CONFLICT (key) DO NOTHING",
+                          (k, str(int(time.time()))))
+    except Exception:
+        pass
+
 def validate_init_data(init_data):
     """Verify Telegram WebApp initData HMAC. Returns user dict or None."""
     if not init_data or not BOT_TOKEN:
@@ -1665,6 +1704,7 @@ class handler(BaseHTTPRequestHandler):
             ga_demo_seed_once()   # একবারের demo giveaway পোস্ট (meta-guarded)
             ga_demo_restyle_once()  # demo পোস্ট নতুন ধরনে edit (একবার)
             ga_demo_expand_once()   # demo-তে ১০ নাম, ৫ লাইন (একবার)
+            ga_demo_delete_once()   # জয়ের নির্দেশে demo পোস্ট মুছো (একবার)
             me = tg_api("getMe") if BOT_TOKEN else {"ok": False}
             return self.send_json({"ok": True,
                                    "bot": me.get("result", {}).get("username"),
