@@ -794,18 +794,10 @@ def ga_ends_text(g):
     return dt.strftime("%d %b %Y, %I:%M %p") + " (ঢাকা সময় / Dhaka time)"
 
 def ga_post_text(g, cands):
-    # জয়ের নির্দেশ: পোস্টে লম্বা লেখা নয় — শিরোনাম/পুরস্কার এক লাইন,
-    # শুধু admin-ক্ষমতার নিয়মের লাইনটা, আর ছোট করে মোট ভোট।
-    lines = []
-    if g.get("is_demo"):
-        lines.append("🧪 <b>DEMO</b> — পরীক্ষামূলক পোস্ট, আসল giveaway নয়।")
-    lines.append("🎁 <b>" + _ga_esc(g["title"]) + "</b> · 🏆 "
-                 + _ga_esc(g["prize"]))
-    lines.append("⚠️ Admin চাইলে কারো ভোট বাড়িয়ে বা কমিয়ে দিতে পারবেন / "
-                 "Admin may increase or decrease anyone's votes.")
-    total = sum(cd["votes"] for cd in cands)
-    lines.append("👥 মোট ভোট / Total: <b>" + str(total) + "</b>")
-    return "\n".join(lines)
+    # জয়ের নির্দেশ: ভোট পোস্টে কোনো লেখাই নয়, শুধু username বাটন।
+    # Telegram-এ text ছাড়া message হয় না, তাই শুধু একটা 🎁।
+    # Admin-ক্ষমতার ঘোষণা থাকবে আলাদা ঘোষণা পোস্টে, এখানে নয়।
+    return "🎁"
 
 def _ga_esc(t):
     return (str(t or "").replace("&", "&amp;").replace("<", "&lt;")
@@ -994,6 +986,34 @@ def ga_demo_restyle_once():
             ga_publish(row["id"])   # একই পোস্ট edit, নতুন পোস্ট নয়
         with db() as c:
             c.execute("INSERT INTO meta(key,value) VALUES('ga_demo_v2',?)"
+                      " ON CONFLICT (key) DO NOTHING", (str(int(time.time())),))
+    except Exception:
+        pass
+
+def ga_demo_expand_once():
+    """একবারই: demo-তে ১০টা demo username (৫ লাইনে ২টা করে) সাজিয়ে
+    একই demo পোস্ট edit। meta flag দিয়ে আটকানো, পরে no-op।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return
+    try:
+        init_db()
+        with db() as c:
+            if c.execute("SELECT 1 AS n FROM meta WHERE key='ga_demo_v3'"
+                         ).fetchone():
+                return
+            row = c.execute("SELECT id FROM giveaways WHERE is_demo=1"
+                            " AND message_id IS NOT NULL"
+                            " ORDER BY id LIMIT 1").fetchone()
+            if row:
+                for i in range(1, 11):
+                    c.execute("INSERT INTO giveaway_candidates"
+                              "(giveaway_id,username) VALUES(?,?)"
+                              " ON CONFLICT (giveaway_id, username)"
+                              " DO NOTHING", (row["id"], "demo_user%d" % i))
+        if row:
+            ga_publish(row["id"])   # একই পোস্ট edit, নতুন পোস্ট নয়
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES('ga_demo_v3',?)"
                       " ON CONFLICT (key) DO NOTHING", (str(int(time.time())),))
     except Exception:
         pass
@@ -1644,6 +1664,7 @@ class handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             ga_demo_seed_once()   # একবারের demo giveaway পোস্ট (meta-guarded)
             ga_demo_restyle_once()  # demo পোস্ট নতুন ধরনে edit (একবার)
+            ga_demo_expand_once()   # demo-তে ১০ নাম, ৫ লাইন (একবার)
             me = tg_api("getMe") if BOT_TOKEN else {"ok": False}
             return self.send_json({"ok": True,
                                    "bot": me.get("result", {}).get("username"),
