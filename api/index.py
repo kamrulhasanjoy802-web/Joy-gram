@@ -87,7 +87,7 @@ DEFAULT_SETTINGS = {
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 7500,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 15000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 12,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 13,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     # বাকি বিজ্ঞাপন (2026-12-26): streak বাঁচানো, task coin দ্বিগুণ,
     # daily quest, tab বদলে interstitial — সব admin on/off করা যায়
     "streak_save_enabled": 1,             # বিজ্ঞাপন দেখে streak বাঁচানো
@@ -101,6 +101,9 @@ DEFAULT_SETTINGS = {
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
     "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
     "ad_watch_min_ads": [100, 50, 30],   # পুরস্কার পেতে কমপক্ষে এত বিজ্ঞাপন               # ১=দৈনিক reminder message চালু, ০=বন্ধ
+    # Force-join gate (2026-12-26): channel-এ join না হলে app খুলবে না
+    "force_join_enabled": 1,              # ১=gate চালু, ০=বন্ধ
+    "force_join_channel": "joygramofficial",  # channel username (@ ছাড়া)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -306,6 +309,22 @@ def get_settings():
                                 (json.dumps(data),))
                     except Exception:
                         pass
+                # মাইগ্রেশন v13 (2026-12-26): force-join gate —
+                # @joygramofficial channel-এ join না হলে app খুলবে না।
+                # একবারই; পরে admin বদলালে সেটাই থাকবে।
+                if _ver < 13:
+                    data.setdefault("force_join_enabled", 1)
+                    if not str(data.get("force_join_channel") or "").strip():
+                        data["force_join_channel"] = "joygramofficial"
+                    data["settings_version"] = 13
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
         except Exception:
             pass
     _SETTINGS_CACHE.update(at=now, data=data)
@@ -349,7 +368,8 @@ def save_settings(new):
                       ("daily_quest_enabled",0,1),
                       ("daily_quest_ads",1,1000),
                       ("daily_quest_coins",0,100000),
-                      ("tab_switch_ad_enabled",0,1)]:
+                      ("tab_switch_ad_enabled",0,1),
+                      ("force_join_enabled",0,1)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -357,6 +377,11 @@ def save_settings(new):
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
     if "announcement" in new:
         cur["announcement"] = str(new["announcement"])[:500]
+    if "force_join_channel" in new:
+        _ch = str(new["force_join_channel"] or "").strip()
+        _ch = _ch.replace("https://t.me/", "").replace("http://t.me/", "")
+        _ch = _ch.lstrip("@").split("/")[0].split("?")[0]
+        cur["force_join_channel"] = re.sub(r"[^A-Za-z0-9_]", "", _ch)[:64] or "joygramofficial"
     for k in ("adsgram_reward_block_id", "adsgram_interstitial_block_id"):
         if k in new:
             # Adsgram block ID: অক্ষর/সংখ্যা/ড্যাশ/আন্ডারস্কোর (যেমন int-1234)
@@ -644,6 +669,79 @@ def tg_api(method, payload=None):
             return json.loads(r.read())
     except Exception as e:  # noqa: BLE001 - report to caller
         return {"ok": False, "description": str(e)}
+
+
+# ── Force-join gate: channel-এ join না হলে app খুলবে না ──
+# বট channel-এর admin না থাকলে getChatMember fail করে — তখন fail-open
+# (app খুলবে), নাহলে সব user আটকে যাবে। Admin panel-এ সতর্কতা দেখায়।
+_GATE_CACHE = {}          # (channel, uid) -> (at, member_bool)
+_GATE_BOT_CACHE = {"at": 0, "data": None}
+_GATE_LAST_ERROR = {"at": 0, "error": ""}
+
+def gate_channel(st=None):
+    st = st or get_settings()
+    ch = str(st.get("force_join_channel") or "joygramofficial").strip()
+    ch = ch.replace("https://t.me/", "").lstrip("@").split("/")[0]
+    return re.sub(r"[^A-Za-z0-9_]", "", ch) or "joygramofficial"
+
+def gate_status(uid, fresh=False):
+    """{enabled, channel, member, blocked, error}
+    member: True/False, অথবা None = যাচাই করা যায়নি (fail-open)।"""
+    st = get_settings()
+    ch = gate_channel(st)
+    out = {"enabled": bool(st.get("force_join_enabled", 1)),
+           "channel": ch, "member": True, "blocked": False, "error": ""}
+    if not out["enabled"] or uid in ADMIN_IDS:
+        return out
+    if not BOT_TOKEN:
+        out["member"] = None
+        out["error"] = "BOT_TOKEN not set"
+        return out
+    key = (ch, int(uid))
+    now = time.time()
+    if not fresh and key in _GATE_CACHE and now - _GATE_CACHE[key][0] < 120:
+        out["member"] = _GATE_CACHE[key][1]
+        out["blocked"] = not out["member"]
+        return out
+    res = tg_api("getChatMember", {"chat_id": "@" + ch, "user_id": int(uid)})
+    if not res.get("ok"):
+        # বট channel admin নয় / channel পাওয়া যায়নি — fail-open
+        out["member"] = None
+        out["error"] = str(res.get("description") or "getChatMember failed")[:200]
+        _GATE_LAST_ERROR.update(at=now, error=out["error"])
+        return out
+    status = (res.get("result") or {}).get("status")
+    member = status in ("member", "administrator", "creator", "restricted")
+    _GATE_CACHE[key] = (now, member)
+    out["member"] = member
+    out["blocked"] = not member
+    return out
+
+def gate_bot_status():
+    """বট নিজে channel-এর admin কিনা — admin panel-এর সতর্কতার জন্য।"""
+    st = get_settings()
+    ch = gate_channel(st)
+    now = time.time()
+    if _GATE_BOT_CACHE["data"] and now - _GATE_BOT_CACHE["at"] < 60 \
+            and _GATE_BOT_CACHE["data"].get("channel") == ch:
+        return _GATE_BOT_CACHE["data"]
+    out = {"enabled": bool(st.get("force_join_enabled", 1)), "channel": ch,
+           "bot_admin": None, "bot_status": "", "error": _GATE_LAST_ERROR["error"]}
+    if BOT_TOKEN:
+        me = tg_api("getMe")
+        bot_id = ((me.get("result") or {}).get("id")) if me.get("ok") else None
+        if bot_id:
+            res = tg_api("getChatMember", {"chat_id": "@" + ch, "user_id": bot_id})
+            if res.get("ok"):
+                out["bot_status"] = (res.get("result") or {}).get("status") or ""
+                out["bot_admin"] = out["bot_status"] in ("administrator", "creator")
+            else:
+                out["bot_admin"] = False
+                out["error"] = str(res.get("description") or "")[:200]
+        else:
+            out["error"] = str(me.get("description") or "getMe failed")[:200]
+    _GATE_BOT_CACHE.update(at=now, data=out)
+    return out
 
 
 def validate_init_data(init_data):
@@ -1302,6 +1400,11 @@ class handler(BaseHTTPRequestHandler):
         user = self.auth_user()
         if not user:
             return self.send_json({"ok": False, "error": "unauthorized"}, 401)
+        if path == "/api/gate":
+            _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            _fresh = _qs.get("fresh", ["0"])[0] in ("1", "true")
+            return self.send_json({"ok": True,
+                                   "gate": gate_status(user["id"], fresh=_fresh)})
         with db() as c:
             if path == "/api/balance":
                 return self.send_json({"ok": True, "balance": user["balance"],
@@ -1487,6 +1590,7 @@ class handler(BaseHTTPRequestHandler):
                 _bal = c.execute("SELECT balance FROM users WHERE id=?",
                                  (user["id"],)).fetchone()
                 stats["admin_balance"] = int(_bal["balance"]) if _bal else 0
+                stats["gate"] = gate_bot_status()
                 campaigns = [dict(r) for r in c.execute(
                     """SELECT cp.*, u.name AS owner_name, u.username AS owner_username
                        FROM campaigns cp LEFT JOIN users u ON u.id=cp.owner
@@ -2742,6 +2846,32 @@ class handler(BaseHTTPRequestHandler):
                        "/app — Mini App খোলো\n/balance — ব্যালান্স দেখো"})
             else:
                 _st = get_settings()
+                _gate = gate_status(user["id"], fresh=True)
+                if _gate["blocked"]:
+                    _ch = _gate["channel"]
+                    _lang = str(frm.get("language_code") or "")
+                    if _lang.startswith("bn"):
+                        _txt = ("📢 আগে আমাদের channel-এ join করো!\n\n"
+                                f"JoyGram-এর সব খবর, অফার আর বোনাসের খবর পেতে "
+                                f"@{_ch} channel-এ join থাকতে হবে।\n"
+                                "Join না করলে app খুলবে না।\n\n"
+                                "👇 নিচের বাটনে channel-এ join করে তারপর app খোলো।")
+                        _join_lbl, _app_lbl = "📢 Channel-এ join করো", "🚀 অ্যাপ খোলো"
+                    else:
+                        _txt = ("📢 Please join our channel first!\n\n"
+                                f"Join @{_ch} to get all JoyGram news, offers "
+                                "and bonus updates.\n"
+                                "The app won't open until you join.\n\n"
+                                "👇 Join the channel below, then open the app.")
+                        _join_lbl, _app_lbl = "📢 Join the channel", "🚀 Open App"
+                    _kb = [[{"text": _join_lbl,
+                             "url": f"https://t.me/{_ch}"}]]
+                    if PUBLIC_URL:
+                        _kb.append([{"text": _app_lbl,
+                                     "web_app": {"url": PUBLIC_URL + "/?v=6"}}])
+                    tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
+                                           "reply_markup": {"inline_keyboard": _kb}})
+                    return self.send_json({"ok": True})
                 payload = {"chat_id": chat_id,
                            "text": "👋 JoyGram-এ স্বাগতম!\n\n"
                                    "🎁 সহজ কাজ করে Joy Coin আয় করো\n"

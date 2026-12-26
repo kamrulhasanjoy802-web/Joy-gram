@@ -442,9 +442,29 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   background:linear-gradient(145deg,#ffffff,#ffe9a8 60%,#ffc94d);border:0;cursor:pointer}
 .ad-mini-btn:active{transform:scale(.97)}
 .ad-mini-btn:disabled{opacity:.55}
+/* force-join gate */
+#gate{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
+  padding:20px;background:linear-gradient(180deg,var(--bg),var(--bg2))}
+#gate.on{display:flex}
+.gate-card{max-width:420px;width:100%;background:var(--card);border:1px solid var(--line);
+  border-radius:24px;padding:28px 22px;text-align:center;box-shadow:var(--shadow)}
+.gate-ico{font-size:52px;line-height:1;margin-bottom:10px}
+.gate-card h2{margin:0 0 8px;font-size:22px}
+.gate-card p{margin:0 0 6px;color:var(--muted);line-height:1.55}
+.gate-chan{font-weight:800;color:var(--blue2);font-size:17px;margin:10px 0 18px}
+.gate-card .btn{width:100%;margin-top:10px;min-height:50px;font-size:16px;font-weight:700}
 </style>
 </head>
 <body>
+<div id="gate" role="dialog" aria-modal="true"><div class="gate-card">
+  <div class="gate-ico">📢</div>
+  <h2 id="gate-title">আগে আমাদের channel-এ join করো</h2>
+  <p id="gate-text">JoyGram-এর সব খবর, অফার আর বোনাসের খবর পেতে channel-এ join থাকতে হবে। Join না করলে app খুলবে না।</p>
+  <div class="gate-chan" id="gate-chan">@joygramofficial</div>
+  <button class="btn btn-blue" id="gate-join" onclick="gateJoin()">📢 Channel-এ join করো</button>
+  <button class="btn btn-soft" id="gate-recheck" onclick="checkGate(true)">✅ Join করেছি, আবার check করো</button>
+  <p id="gate-msg" style="margin-top:12px;font-size:13.5px"></p>
+</div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
 <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></symbol>
@@ -1798,6 +1818,53 @@ function apiCall(path, body){
               "X-Init-Data": (tg && tg.initData) || ""},
     body: body ? JSON.stringify(body) : undefined}).then(function(r){ return r.json(); });
 }
+/* ── Force-join gate: channel-এ join না হলে app খুলবে না ── */
+var GATE_CHANNEL = "joygramofficial";
+function gateAdminNote(g){
+  if (!g) return "";
+  if (!g.enabled) return '<p class="note">📢 Channel gate বন্ধ আছে (সেটিংস থেকে চালু করা যাবে)।</p>';
+  if (g.bot_admin) return '<p class="note">📢 Channel gate চালু ও কার্যকর — @'
+    + esc(g.channel) + '-এ join না করলে app খুলবে না ✅</p>';
+  return '<p class="note" style="color:var(--red);font-weight:700">⚠️ বট channel-এর admin নয়, '
+    + 'তাই gate কাজ করছে না — user-রা এখন আটকাচ্ছে না। @joygrom_bot-কে @'
+    + esc(g.channel) + ' channel-এর admin করে দাও, তারপর এখানে ✅ দেখাবে।</p>';
+}
+function gateJoin(){
+  var url = "https://t.me/" + GATE_CHANNEL;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, "_blank");
+}
+function showGate(channel){
+  GATE_CHANNEL = channel || GATE_CHANNEL;
+  var g = document.getElementById("gate"); if (!g) return;
+  $("gate-title").textContent = trText("আগে আমাদের channel-এ join করো");
+  $("gate-text").textContent = trText("JoyGram-এর সব খবর, অফার আর বোনাসের খবর পেতে channel-এ join থাকতে হবে। Join না করলে app খুলবে না।");
+  $("gate-chan").textContent = "@" + GATE_CHANNEL;
+  $("gate-join").textContent = trText("📢 Channel-এ join করো");
+  $("gate-recheck").textContent = trText("✅ Join করেছি, আবার check করো");
+  g.classList.add("on");
+}
+function hideGate(){ var g = document.getElementById("gate"); if (g) g.classList.remove("on"); }
+var _gateChecking = false;
+function checkGate(fresh){
+  if (!(tg && tg.initData)) return;          // browser/demo-তে gate নেই
+  if (myTgId() === ADMIN_ID) { hideGate(); return; }  // মালিক কখনো আটকাবে না
+  if (_gateChecking) return;
+  _gateChecking = true;
+  var msg = document.getElementById("gate-msg");
+  if (fresh && msg) msg.textContent = trText("Check করা হচ্ছে…");
+  apiCall("/api/gate" + (fresh ? "?fresh=1" : "")).then(function(d){
+    _gateChecking = false;
+    if (!d.ok || !d.gate) { hideGate(); return; }   // fail-open
+    if (d.gate.blocked) {
+      showGate(d.gate.channel);
+      if (fresh && msg) msg.textContent = trText("এখনো join হয়নি — channel-এ join করে আবার check করো।");
+    } else {
+      hideGate();
+      if (fresh) { haptic("success"); toast("✅ " + trText("স্বাগতম!")); syncFromServer(); }
+    }
+  }).catch(function(){ _gateChecking = false; hideGate(); });  // fail-open
+}
 var ADMIN_ID = 8326835410;   // শুধু এই Telegram ID-ই অ্যাডমিন
 function myTgId(){ return (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0; }
 function openAdmin(){
@@ -2138,7 +2205,7 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
-  sellEnabled:1, sellRate:7500, sellMin:15000, reminders:1,
+  sellEnabled:1, sellRate:7500, sellMin:15000, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -2177,6 +2244,8 @@ function applyServerSettings(st){
   if (st.sell_coins_per_usd) SETTINGS.sellRate = st.sell_coins_per_usd;
   if (st.sell_min_coins) SETTINGS.sellMin = st.sell_min_coins;
   if (st.reminders_enabled != null) SETTINGS.reminders = st.reminders_enabled;
+  if (st.force_join_enabled != null) SETTINGS.forceJoin = st.force_join_enabled;
+  if (st.force_join_channel) SETTINGS.forceJoinChannel = st.force_join_channel;
   if (st.rewards) SETTINGS.rewards = st.rewards;
   if (st.margins) SETTINGS.margins = st.margins;
   if (st.milestones) MILESTONES = st.milestones.map(function(m){ return [m[0], m[1]]; });
@@ -2244,6 +2313,7 @@ function saveSettings(){
     sell_enabled:"set-sellEnabled", sell_coins_per_usd:"set-sellRate",
     sell_min_coins:"set-sellMin", reminders_enabled:"set-reminders",
     ad_watch_enabled:"set-adWatchEnabled",
+    force_join_enabled:"set-forceJoin",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -2281,6 +2351,8 @@ function saveSettings(){
   if (arb) st.adsgram_reward_block_id = arb.value.trim();
   var aib = document.getElementById("set-adInterBlock");
   if (aib) st.adsgram_interstitial_block_id = aib.value.trim();
+  var fjc = document.getElementById("set-forceJoinChannel");
+  if (fjc) st.force_join_channel = fjc.value.trim();
   apiCall("/api/admin/settings", st).then(function(d){
     if (!d.ok) { toast(d.error || "সেভ হয়নি"); return; }
     SERVER_SETTINGS = d.settings; applyServerSettings(d.settings);
@@ -2361,7 +2433,15 @@ function settingsForm(){
     + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 15000)
     + '<h3 style="margin-top:18px">🔔 Reminder message</h3>'
     + '<p class="note">সন্ধ্যায় daily bonus / streak / নতুন task-এর খবর bot থেকে যাবে। একজন user দিনে সর্বোচ্চ ১টা message পাবে।</p>'
-    + row("set-reminders","Reminder চালু (১) / বন্ধ (০)", st.reminders_enabled == null ? 1 : st.reminders_enabled);
+    + row("set-reminders","Reminder চালু (১) / বন্ধ (০)", st.reminders_enabled == null ? 1 : st.reminders_enabled)
+    + '<h3 style="margin-top:18px">📢 Force-join channel gate</h3>'
+    + '<p class="note">চালু থাকলে channel-এ join না করা user app খুলতে পারবে না। '
+    + 'বটকে (@joygrom_bot) channel-এর admin করে রাখতে হবে, নাহলে gate কাজ করবে না '
+    + '(তখন user আটকাবে না, app খুলবে — উপরে সতর্কতা দেখাবে)। তুমি নিজে কখনো আটকাবে না।</p>'
+    + row("set-forceJoin","📢 Channel gate চালু (১) / বন্ধ (০)", st.force_join_enabled == null ? 1 : st.force_join_enabled)
+    + '<label class="f">Channel username (@ ছাড়া)</label>'
+    + '<input class="inp" id="set-forceJoinChannel" value="' + esc(st.force_join_channel || "joygramofficial")
+    + '" placeholder="joygramofficial">';
   html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
     + '<textarea class="inp num" id="set-milestones" rows="4">'
     + st.milestones.map(function(m){ return m[0] + "=" + m[1]; }).join("\n") + '</textarea>'
@@ -2757,7 +2837,13 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "বিজ্ঞাপন দেখে streak বাঁচাও":"Watch an ad to save your streak","দিনের streak":"day streak",
 "টা বিজ্ঞাপন দেখো,":" ads today,","বিজ্ঞাপন দেখা হয়েছে":"ads watched",
 "আজকের quest বোনাস নেওয়া হয়েছে — কাল আবার!":"Today's quest bonus claimed — come back tomorrow!",
-"টা দেখলেই বোনাস":" more to get the bonus","বিজ্ঞাপন দেখে আরও":"Watch an ad for another"},
+"টা দেখলেই বোনাস":" more to get the bonus","বিজ্ঞাপন দেখে আরও":"Watch an ad for another",
+"আগে আমাদের channel-এ join করো":"Please join our channel first",
+"JoyGram-এর সব খবর, অফার আর বোনাসের খবর পেতে channel-এ join থাকতে হবে। Join না করলে app খুলবে না।":"Join the channel to get all JoyGram news, offers and bonus updates. The app won't open until you join.",
+"📢 Channel-এ join করো":"📢 Join the channel",
+"✅ Join করেছি, আবার check করো":"✅ I joined, check again",
+"এখনো join হয়নি — channel-এ join করে আবার check করো।":"Not joined yet — join the channel and check again.",
+"Check করা হচ্ছে…":"Checking…"},
 hi:{"হোম":"होम","টাস্ক":"टास्क","প্রমোশন":"प्रमोशन","বন্ধু":"दोस्त","প্রোফাইল":"प्रोफ़ाइल","ওয়ালেট":"वॉलेट",
 "আমার ব্যালান্স":"मेरा बैलेंस","টাস্ক করে আয় করুন":"टास्क करके कमाएँ","দৈনিক বোনাস":"रोज़ का बोनस","নিন":"लें",
 "করুন":"करें","সম্পন্ন":"पूरा","চলমান":"चालू","বাতিল":"रद्द","অনুমোদন":"मंज़ूर","ঠিক আছে":"ठीक है","বন্ধ করুন":"बंद करें",
@@ -2962,7 +3048,7 @@ function openLangPicker(){
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
   renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) { syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 100); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
+  if (LIVE) { checkGate(false); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 100); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
