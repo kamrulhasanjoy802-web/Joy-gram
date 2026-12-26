@@ -524,6 +524,14 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <h2>লিডারবোর্ড — এই সপ্তাহ</h2>
   <div class="rows" id="leaderboard"></div>
 
+  <div class="card" id="adwatch-card" style="display:none;margin-top:14px">
+    <b id="adwatch-title">📺 এই সপ্তাহে সবচেয়ে বেশি বিজ্ঞাপন দেখে জেতো ১,০০০ coin!</b>
+    <p class="note" id="adwatch-sub">প্রতি সপ্তাহে সেরা ৩ জন বিজ্ঞাপন-দর্শক পাবে বড় পুরস্কার — বিজ্ঞাপন দেখলেই coin, আবার সাপ্তাহিক পুরস্কারও!</p>
+    <div class="rows" id="adwatch-top" style="margin-top:10px"></div>
+    <p class="note" id="adwatch-my" style="margin-top:10px"></p>
+    <button class="btn btn-blue bonus-ready" style="margin-top:10px" onclick="watchRewardAd()">📺 বিজ্ঞাপন দেখো</button>
+  </div>
+
   <h2>খবর</h2>
   <div class="rows">
     <div class="row-card"><span class="ic" style="background:linear-gradient(145deg,#37b6f2,#1478ad)"><svg class="icn"><use href="#i-boost"/></svg></span>
@@ -1396,6 +1404,34 @@ function shareRef(){
   if (tg && tg.openTelegramLink) { try { tg.openTelegramLink(url); return; } catch(e){} }
   window.open(url, '_blank');
 }
+function renderAdWatch(aw){
+  var card = $("adwatch-card"); if (!card) return;
+  if (!aw || !aw.enabled) { card.style.display = "none"; return; }
+  card.style.display = "";
+  var prizes = aw.prizes || [1000,500,300];
+  $("adwatch-title").textContent = "📺 এই সপ্তাহে সবচেয়ে বেশি বিজ্ঞাপন দেখে জেতো "
+    + fmt(prizes[0]) + " coin!";
+  var left = Math.max(0, (aw.ends_at || 0) - Math.floor(Date.now()/1000));
+  var d = Math.floor(left/86400), h = Math.floor((left%86400)/3600);
+  $("adwatch-sub").textContent = "সেরা ৩ জন পাবে 🥇 " + fmt(prizes[0])
+    + " · 🥈 " + fmt(prizes[1]) + " · 🥉 " + fmt(prizes[2])
+    + " Joy Coin — সপ্তাহ শেষ হতে বাকি " + d + " দিন " + h + " ঘণ্টা";
+  var medals = ["🥇","🥈","🥉"];
+  $("adwatch-top").innerHTML = (aw.top && aw.top.length)
+    ? aw.top.map(function(r,i){
+        return '<div class="row-card" style="box-shadow:none;margin-bottom:8px'
+          + (r.me ? ';border:1.5px solid var(--blue)' : '') + '">'
+          + '<div class="grow"><b>' + medals[i] + ' ' + esc(r.name || "ইউজার")
+          + (r.me ? ' (তুমি)' : '') + '</b><p>' + fmt(r.ads) + 'টা বিজ্ঞাপন এই সপ্তাহে</p></div>'
+          + '<b class="num">🪙 ' + fmt(r.prize) + '</b></div>';
+      }).join("")
+    : '<div class="empty">এখনো কেউ বিজ্ঞাপন দেখেনি — প্রথম হয়ে যাও! 🚀</div>';
+  var my = aw.my || {};
+  $("adwatch-my").textContent = my.week_ads
+    ? "তুমি এই সপ্তাহে " + fmt(my.week_ads) + "টা বিজ্ঞাপন দেখেছ (আজ " + fmt(my.today_ads)
+      + "টা) — তোমার অবস্থান #" + my.rank + (my.rank <= 3 ? " 🎉 পুরস্কারের জায়গায় আছ!" : " — আরও দেখলেই উপরে উঠবে!")
+    : "তুমি এই সপ্তাহে এখনো বিজ্ঞাপন দেখোনি — একটা দেখলেই তালিকায় উঠে যাবে!";
+}
 function renderLeaders(){
   if (!leaders.length) { $('leaderboard').innerHTML = '<div class="empty">এখনো কেউ নেই</div>'; return; }
   var medals = ['🥇','🥈','🥉',''];
@@ -1879,6 +1915,7 @@ function saveSettings(){
     interstitial_interval_min:"set-adInterval",
     sell_enabled:"set-sellEnabled", sell_coins_per_usd:"set-sellRate",
     sell_min_coins:"set-sellMin", reminders_enabled:"set-reminders",
+    ad_watch_enabled:"set-adWatchEnabled",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -1901,6 +1938,9 @@ function saveSettings(){
   }
   var ms = parsePairs("set-milestones"); if (ms) st.milestones = ms;
   var pk = parsePairs("set-packs"); if (pk) st.stars_packs = pk;
+  var awp = document.getElementById("set-adWatchPrizes");
+  if (awp) st.ad_watch_prizes = awp.value.split(/[,\s]+/).filter(Boolean)
+    .map(function(x){ return parseInt(x) || 0; });
   var wp = document.getElementById("set-weekly");
   if (wp) st.weekly_prizes = wp.value.split(/[,\s]+/).filter(Boolean)
     .map(function(x){ return parseInt(x) || 0; });
@@ -1958,7 +1998,11 @@ function settingsForm(){
     + row("set-adCoins","একটা বিজ্ঞাপন দেখলে ইউজার পাবে (Joy Coin)", st.ad_reward_coins)
     + row("set-adLimit","দিনে সর্বোচ্চ কয়টা বিজ্ঞাপন দেখতে পারবে", st.ad_daily_limit)
     + row("set-adCooldown","দুই বিজ্ঞাপনের মাঝে অপেক্ষা (সেকেন্ড)", st.ad_cooldown_sec)
-    + row("set-adInterval","অটো বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (শুধু স্ক্রিন বদলালে)", st.interstitial_interval_min);
+    + row("set-adInterval","অটো বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (শুধু স্ক্রিন বদলালে)", st.interstitial_interval_min)
+    + row("set-adWatchEnabled","📺 সাপ্তাহিক Top Ad Watchers পুরস্কার চালু (১) / বন্ধ (০)", st.ad_watch_enabled == null ? 1 : st.ad_watch_enabled)
+    + '<label class="f">📺 Top Ad Watchers পুরস্কার ১ম,২য়,৩য় (কমা দিয়ে)</label>'
+    + '<input class="inp num" id="set-adWatchPrizes" value="'
+    + (st.ad_watch_prizes || [1000,500,300]).join(",") + '">';
   html += '<h3 style="margin-top:18px">💸 Joy Coin উত্তোলন (Withdraw)</h3>'
     + '<p class="note">ইউজার ওয়ালেট থেকে উত্তোলনের আবেদন করবে, কয়েন hold থাকবে। '
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
@@ -2238,6 +2282,7 @@ function syncFromServer(){
       return {name:l.name || "ইউজার", pts:l.earned, color:colors[i % colors.length]};
     });
     renderLeaders();
+    renderAdWatch(d.ad_watch);
   }).catch(function(){});
   loadLiveStats();
 }

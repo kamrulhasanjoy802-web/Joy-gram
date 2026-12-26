@@ -77,7 +77,9 @@ DEFAULT_SETTINGS = {
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
     "settings_version": 4,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
-    "reminders_enabled": 1,               # ১=দৈনিক reminder message চালু, ০=বন্ধ
+    "reminders_enabled": 1,
+    "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
+    "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা               # ১=দৈনিক reminder message চালু, ০=বন্ধ
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -171,7 +173,8 @@ def save_settings(new):
                       ("interstitial_interval_min",0,1440),
                       ("sell_enabled",0,1),
                       ("sell_coins_per_usd",1,100000000),
-                      ("sell_min_coins",1,100000000),("reminders_enabled",0,1)]:
+                      ("sell_min_coins",1,100000000),("reminders_enabled",0,1),
+                      ("ad_watch_enabled",0,1)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
@@ -197,6 +200,12 @@ def save_settings(new):
                 except (TypeError, ValueError, IndexError): pass
             if out: cur[key] = sorted(out)
     pairs("milestones"); pairs("stars_packs")
+    if isinstance(new.get("ad_watch_prizes"), list):
+        out = []
+        for it in new["ad_watch_prizes"][:3]:
+            try: out.append(max(0, min(1000000, int(it))))
+            except (TypeError, ValueError): pass
+        if out: cur["ad_watch_prizes"] = (out + [0, 0, 0])[:3]
     if isinstance(new.get("weekly_prizes"), list):
         out = []
         for it in new["weekly_prizes"][:50]:
@@ -374,6 +383,16 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS ad_rewards_user_day"
             " ON ad_rewards(user_id, day)",
             # bonus ad-gate: একবারের token, বিজ্ঞাপন শেষের প্রমাণ
+            # bonus-gate বিজ্ঞাপন দেখার হিসাব (Top Ad Watchers-এর জন্য);
+            # rewarded বিজ্ঞাপন ad_rewards-এই গণনা হয়, অটো (interstitial) নয়
+            """CREATE TABLE IF NOT EXISTS ad_views(
+              id SERIAL PRIMARY KEY, user_id BIGINT, kind TEXT,
+              day TEXT, at BIGINT)""",
+            "CREATE INDEX IF NOT EXISTS ad_views_user_day"
+            " ON ad_views(user_id, day)",
+            """CREATE TABLE IF NOT EXISTS ad_watch_payouts(
+              week TEXT, rank INTEGER, user_id BIGINT, coins INTEGER,
+              ads INTEGER, at BIGINT, PRIMARY KEY(week, rank))""",
             """CREATE TABLE IF NOT EXISTS ad_nonces(
               nonce TEXT PRIMARY KEY, user_id BIGINT, kind TEXT,
               code TEXT DEFAULT '', expires_at BIGINT,
@@ -542,6 +561,11 @@ def ad_gate_consume(uid, kind, nonce, code="", nofill=False):
             (nonce, uid, kind, now))
         if cur.rowcount == 0:
             return False, "এই bonus আগেই নেওয়া হয়েছে"
+        if not nofill and get_settings().get("adsgram_reward_block_id"):
+            # সত্যিই বিজ্ঞাপন দেখেছে — Top Ad Watchers-এ গণনা হবে।
+            # no-fill/বিজ্ঞাপন বন্ধ থাকলে গণনা নয়।
+            c.execute("INSERT INTO ad_views(user_id,kind,day,at)"
+                      " VALUES(?,?,?,?)", (uid, kind, today_str(), now))
     return True, ""
 
 def credit(uid, amount, text, type=""):
@@ -589,6 +613,100 @@ def level_of(earned):
             nxt = need
     return {"level": name, "next_at": nxt}
 
+
+# ── Weekly Top Ad Watchers ──
+# সপ্তাহ: সোমবার 00:00 (ঢাকা) থেকে রবিবার শেষ। গণনা: rewarded বিজ্ঞাপন
+# (ad_rewards) + bonus-gate বিজ্ঞাপন (ad_views)। অটো interstitial নয়।
+def ad_week_bounds(now=None):
+    """(week_key, start_day, end_day, ends_at_epoch) — চলমান সপ্তাহ।"""
+    now = now or datetime.now(TZ)
+    monday = (now - timedelta(days=now.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    sunday = monday + timedelta(days=6)
+    return (monday.strftime("%Y-%m-%d"), monday.strftime("%Y-%m-%d"),
+            sunday.strftime("%Y-%m-%d"),
+            int((monday + timedelta(days=7)).timestamp()))
+
+def ad_watch_standings(start_day, end_day, limit=3):
+    """সপ্তাহে বিজ্ঞাপন দেখার হিসাব অনুযায়ী সেরা user-রা।"""
+    with db() as c:
+        rows = [dict(r) for r in c.execute(
+            """SELECT u.id, u.name, COALESCE(a.n,0)+COALESCE(g.n,0) AS ads
+               FROM users u
+               LEFT JOIN (SELECT user_id, COUNT(*) AS n FROM ad_rewards
+                          WHERE day>=? AND day<=? GROUP BY user_id) a
+                 ON a.user_id=u.id
+               LEFT JOIN (SELECT user_id, COUNT(*) AS n FROM ad_views
+                          WHERE day>=? AND day<=? GROUP BY user_id) g
+                 ON g.user_id=u.id
+               WHERE u.banned=0 AND COALESCE(a.n,0)+COALESCE(g.n,0)>0
+               ORDER BY ads DESC, u.id ASC LIMIT ?""",
+            (start_day, end_day, start_day, end_day, limit))]
+    return rows
+
+def ad_watch_my(uid, start_day, end_day):
+    """নিজের সপ্তাহের/আজকের বিজ্ঞাপন সংখ্যা ও অবস্থান।"""
+    today = today_str()
+    with db() as c:
+        def cnt(table, lo, hi):
+            return c.execute(
+                f"SELECT COUNT(*) AS n FROM {table}"
+                " WHERE user_id=? AND day>=? AND day<=?",
+                (uid, lo, hi)).fetchone()["n"]
+        week_ads = cnt("ad_rewards", start_day, end_day) + cnt("ad_views", start_day, end_day)
+        today_ads = cnt("ad_rewards", today, today) + cnt("ad_views", today, today)
+        ahead = c.execute(
+            """SELECT COUNT(*) AS n FROM (
+                 SELECT u.id, COALESCE(a.n,0)+COALESCE(g.n,0) AS ads
+                 FROM users u
+                 LEFT JOIN (SELECT user_id, COUNT(*) AS n FROM ad_rewards
+                            WHERE day>=? AND day<=? GROUP BY user_id) a
+                   ON a.user_id=u.id
+                 LEFT JOIN (SELECT user_id, COUNT(*) AS n FROM ad_views
+                            WHERE day>=? AND day<=? GROUP BY user_id) g
+                   ON g.user_id=u.id
+                 WHERE u.banned=0) t WHERE t.ads>?""",
+            (start_day, end_day, start_day, end_day, week_ads)).fetchone()["n"]
+    return {"week_ads": int(week_ads), "today_ads": int(today_ads),
+            "rank": int(ahead) + 1 if week_ads else 0}
+
+def ad_watch_payout(now=None):
+    """গত সপ্তাহের Top 3 Ad Watchers-কে অটো পুরস্কার (সোমবার থেকে যেকোনো
+    সময় periodic job-এ)। ad_watch_payouts PRIMARY KEY(week,rank) দিয়ে
+    double-payment অসম্ভব — দ্বিতীয়বার চালালে কিছুই হয় না।"""
+    st = get_settings()
+    if not st.get("ad_watch_enabled", 1):
+        return []
+    now = now or datetime.now(TZ)
+    monday = (now - timedelta(days=now.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    prev_start = monday - timedelta(days=7)
+    week_key = prev_start.strftime("%Y-%m-%d")
+    start_day = week_key
+    end_day = (prev_start + timedelta(days=6)).strftime("%Y-%m-%d")
+    prizes = (list(st.get("ad_watch_prizes") or [1000, 500, 300])
+              + [0, 0, 0])[:3]
+    top = ad_watch_standings(start_day, end_day, 3)
+    paid = []
+    for i, u in enumerate(top):
+        coins = int(prizes[i])
+        if coins <= 0 or int(u["ads"]) <= 0:
+            continue
+        with db() as c:
+            cur = c.execute(
+                "INSERT INTO ad_watch_payouts(week,rank,user_id,coins,ads,at)"
+                " VALUES(?,?,?,?,?,?) ON CONFLICT (week,rank) DO NOTHING",
+                (week_key, i + 1, u["id"], coins, int(u["ads"]),
+                 int(time.time())))
+            if cur.rowcount == 0:
+                continue  # আগেই দেওয়া হয়েছে
+        credit(u["id"], coins, f"📺 সাপ্তাহিক Top Ad Watcher পুরস্কার (#{i+1})")
+        tg_api("sendMessage", {"chat_id": u["id"], "text":
+               f"🏆 অভিনন্দন! গত সপ্তাহে সবচেয়ে বেশি বিজ্ঞাপন দেখে "
+               f"#{i+1} হয়েছো ({int(u['ads'])}টা বিজ্ঞাপন) — "
+               f"🪙 {coins} Joy Coin পুরস্কার পেয়েছো! 🎉"})
+        paid.append((u["id"], i + 1, coins))
+    return paid
 
 def weekly_payout():
     """প্রতি সপ্তাহে একবার সেরা ১০ জনকে অটো পুরস্কার (সোমবার, ঢাকার সময়)।"""
@@ -822,7 +940,7 @@ def run_periodic(force=False):
         c.execute("INSERT INTO meta(key,value) VALUES('periodic_at',?)"
                   " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                   (str(now),))
-    for job in (daily_fee_job, leave_checker, weekly_payout, reminder_job):
+    for job in (daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, reminder_job):
         try:
             job()
         except Exception:  # noqa: BLE001 - একটা ফেল করলে বাকিগুলো চলবে
@@ -994,7 +1112,19 @@ class handler(BaseHTTPRequestHandler):
             if path == "/api/leaderboard":
                 rows = [dict(r) for r in c.execute(
                     "SELECT name,earned FROM users ORDER BY earned DESC LIMIT 5")]
-                return self.send_json({"ok": True, "leaders": rows})
+                st = get_settings()
+                wk, sd, ed, ends_at = ad_week_bounds()
+                prizes = (list(st.get("ad_watch_prizes") or [1000, 500, 300])
+                          + [0, 0, 0])[:3]
+                top = ad_watch_standings(sd, ed, 3)
+                for i, r in enumerate(top):
+                    r["prize"] = int(prizes[i]); r["rank"] = i + 1
+                    r["me"] = (r["id"] == user["id"])
+                return self.send_json({"ok": True, "leaders": rows,
+                    "ad_watch": {"enabled": bool(st.get("ad_watch_enabled", 1)),
+                                 "prizes": [int(x) for x in prizes],
+                                 "top": top, "ends_at": ends_at,
+                                 "my": ad_watch_my(user["id"], sd, ed)}})
             if path == "/api/admin" and user["id"] in ADMIN_IDS:
                 today = int(time.time()) - 86400
                 by_status = {r["status"]: r["n"] for r in c.execute(
