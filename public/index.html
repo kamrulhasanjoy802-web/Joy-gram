@@ -427,6 +427,21 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
 @media(prefers-reduced-motion:reduce){
   .ad-hero,.ad-hero::before,.ad-play,.ad-coin,.view.on>*{animation:none}
 }
+/* ছোট বিজ্ঞাপন কার্ড — সব পেজে একটা করে */
+.ad-mini{display:flex;align-items:center;gap:12px;border-radius:18px;padding:13px 15px;margin:14px 0;
+  color:#fff;background:linear-gradient(135deg,#8a5a00,#d98309 62%,#f5a623);
+  border:1px solid rgba(255,217,122,.8);box-shadow:0 12px 30px rgba(217,131,9,.38)}
+.ad-mini .ad-mini-play{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;
+  color:#5a3800;background:radial-gradient(circle at 32% 28%,#fff3cf,#ffc94d 58%,#e8890c);
+  border:1.5px solid rgba(255,255,255,.75)}
+.ad-mini .ad-mini-play svg.icn{width:21px;height:21px}
+.ad-mini-text{flex:1;min-width:0}
+.ad-mini-text b{display:block;font-size:15.5px;line-height:1.3}
+.ad-mini-text p{margin:2px 0 0;font-size:12.5px;line-height:1.4;color:rgba(255,248,230,.94)}
+.ad-mini-btn{flex:none;padding:10px 16px;border-radius:13px;font-weight:800;color:#4a2c00;
+  background:linear-gradient(145deg,#ffffff,#ffe9a8 60%,#ffc94d);border:0;cursor:pointer}
+.ad-mini-btn:active{transform:scale(.97)}
+.ad-mini-btn:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -546,6 +561,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     <p class="note" id="adwatch-my" style="margin-top:10px"></p>
     <button class="btn btn-blue bonus-ready" style="margin-top:10px" onclick="watchRewardAd()">📺 বিজ্ঞাপন দেখো</button>
   </div>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="সেরা দর্শকের দৌড়ে এগিয়ে যাও, পুরস্কারও জেতো 🏆">সেরা দর্শকের দৌড়ে এগিয়ে যাও, পুরস্কারও জেতো 🏆</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
 
   <h2>খবর</h2>
   <div class="rows">
@@ -567,6 +583,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     <button class="chip" data-f="post">পোস্ট</button>
     <button class="chip" data-f="special">বিশেষ</button>
   </div>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="টাস্ক কম থাকলেও বিজ্ঞাপন দেখে coin আয় করো">টাস্ক কম থাকলেও বিজ্ঞাপন দেখে coin আয় করো</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="rows" id="task-list"></div>
   <p class="note" style="margin-top:14px">টাস্ক সম্পন্ন করার পর কমপক্ষে ৫ দিন সাবস্ক্রিপশন ধরে রাখুন, নইলে Joy Coin ফেরত নেওয়া হবে।</p>
 </section>
@@ -634,6 +651,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <p class="note" style="margin-top:10px">পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।</p>
 
   <h2 id="withdraw-anchor">💸 Withdraw</h2>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="আরও coin জমিয়ে withdraw-এর কাছে যাও 💸">আরও coin জমিয়ে withdraw-এর কাছে যাও 💸</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="card" id="sell-card">
     <b id="sell-rate">10,000 Joy Coin = $3.00</b>
     <p class="note" id="sell-note">Withdraw your Joy Coin balance as USDT. Payment is sent to your saved wallet after admin approval. Coins are held while your request is pending.</p>
@@ -724,6 +742,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     <div class="stat"><b class="num" id="pf-streak">0</b><span>দিনের স্ট্রিক</span></div>
   </div>
 
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="প্রতিদিন বিজ্ঞাপন দেখে ফ্রি coin নাও">প্রতিদিন বিজ্ঞাপন দেখে ফ্রি coin নাও</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <h2>অ্যাকাউন্ট</h2>
   <div class="menu">
     <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">0 Joy Coin</span></button>
@@ -1016,9 +1035,9 @@ $('task-chips').addEventListener('click', function(e){
 /* ── sheet / modal ── */
 function openSheet(html){ $('sheet-body').innerHTML = html; $('overlay').classList.add('on'); }
 function closeSheet(){ $('overlay').classList.remove('on'); }
-function sheetBtns(primary, onclick){
+function sheetBtns(primary, onclick, closeOnclick){
   return '<button class="btn btn-blue" style="margin-top:16px" onclick="'+onclick+'">'+primary+'</button>'
-       + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>';
+       + '<button class="btn" style="width:100%;color:var(--muted)" onclick="'+(closeOnclick || 'closeSheet()')+'">বন্ধ করুন</button>';
 }
 function openTask(id){
   var t = TASKS.find(function(x){return x.id===id;}); if(!t || t.done) return;
@@ -1060,7 +1079,7 @@ function verifyTask(id){
       if (d.note) toast(d.note);
       syncFromServer(); renderTasks(); haptic('success');
       openSheet('<div style="text-align:center;padding:8px 0"><h3>🎉 +' + d.reward + ' Joy Coin!</h3><p>ব্যালান্সে যোগ হয়েছে।</p></div>'
-        + sheetBtns('ঠিক আছে', 'closeSheet()'));
+        + sheetBtns('ঠিক আছে', 'closeSheet();showInterstitial()', 'closeSheet();showInterstitial()'));
     }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); closeSheet(); });
     return;
   }
@@ -1091,6 +1110,7 @@ function answerQuiz(btn, i, id){
       if (!d.ok) { toast(d.error || "হয়নি"); closeSheet(); return; }
       t.done = true; S.tasksDone++; renderTasks(); haptic('success'); closeSheet();
       toast('সঠিক! +' + d.reward + ' Joy Coin যোগ হয়েছে'); syncFromServer();
+      setTimeout(function(){ showInterstitial(); }, 1200);
     }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     return;
   }
@@ -1182,7 +1202,7 @@ function createPromo(){
         $('promo-link').value = ''; syncFromServer(); haptic('success');
         openSheet('<div style="text-align:center;padding:8px 0"><h3>প্রমোশন জমা হয়েছে!</h3>'
           + '<p>টাস্ক চালু হয়ে গেছে — এখনই টাস্ক তালিকায় দেখাচ্ছে।</p></div>'
-          + sheetBtns('ঠিক আছে', 'closeSheet()'));
+          + sheetBtns('ঠিক আছে', 'closeSheet();showInterstitial()', 'closeSheet();showInterstitial()'));
       }).catch(function(){ err.textContent = "সার্ভারে পৌঁছানো যাচ্ছে না"; });
     return;
   }
@@ -1443,30 +1463,11 @@ function openRefShare(){
   if (tg && tg.openTelegramLink) { try { tg.openTelegramLink(url); return; } catch(e){} }
   window.open(url, '_blank');
 }
-var _refShareAdAt = 0;
 function shareRef(){
   // Referral share-এ ক্লিক করলে আগে interstitial বিজ্ঞাপন, তারপর share।
-  // বিজ্ঞাপন না থাকলে/fail হলে সঙ্গে সঙ্গে share খুলবে — user আটকাবে না।
-  // Cooldown (admin setting, default ৫ মিনিট) ছাড়া বারবার বিজ্ঞাপন নয়।
-  var coolMs = (SETTINGS.refShareAdCooldownMin == null ? 5
-    : SETTINGS.refShareAdCooldownMin) * 60000;
-  var last = _refShareAdAt;
-  try { last = Math.max(last, parseInt(localStorage.getItem("joygram_ref_ad_at") || "0", 10) || 0); } catch(e){}
-  if (!LIVE || !coolMs || _adBusy || !_adInterCtl
-      || Date.now() - last < coolMs) {
-    if (LIVE && !_adInterCtl) initAdsgram();
-    openRefShare();
-    return;
-  }
-  _refShareAdAt = Date.now();
-  try { localStorage.setItem("joygram_ref_ad_at", String(_refShareAdAt)); } catch(e){}
-  _adBusy = true;
-  var opened = false;
-  function done(){ _adBusy = false; if (!opened) { opened = true; openRefShare(); } }
-  try {
-    _adInterCtl.show().then(done).catch(done);
-    setTimeout(done, 45000);  // বিজ্ঞাপন আটকে গেলেও share খুলবে
-  } catch(e){ done(); }
+  // সব interstitial-এর shared cooldown (default ৩ মিনিট) মানে;
+  // বিজ্ঞাপন না থাকলে সঙ্গে সঙ্গে share খুলবে — user আটকাবে না।
+  showInterstitial(openRefShare);
 }
 function renderAdWatch(aw){
   var card = $("adwatch-card"); if (!card) return;
@@ -1525,18 +1526,25 @@ function renderMilestones(){
     return '<div class="row-card" style="box-shadow:none;margin-bottom:9px"><div class="grow"><b>'
       + m[0] + ' বন্ধু</b><p>বোনাস 🪙 ' + fmt(m[1]) + ' Joy Coin · এখন ' + Math.min(count,m[0]) + '/' + m[0] + '</p></div>'
       + (got ? '<span class="pill gold">নেওয়া হয়েছে</span>'
-        : done ? '<button class="btn btn-blue" style="min-height:38px;padding:6px 14px" onclick="claimMilestone(' + m[0] + ',' + m[1] + ')">নাও</button>'
+        : done ? '<button class="btn btn-blue bonus-ready" style="min-height:38px;padding:6px 14px" onclick="claimMilestone(' + m[0] + ',' + m[1] + ')">📺 নাও</button>'
         : '<span class="note">বাকি ' + (m[0]-count) + ' জন</span>') + '</div>';
   }).join("");
 }
 function claimMilestone(need, bonus){
   if (LIVE) {
-    apiCall("/api/milestones/claim", {}).then(function(d){
-      if (d.bonus) { claimedMs[need] = 1; haptic("success");
-        toast("মাইলস্টোন বোনাস 🪙 " + fmt(d.bonus) + " Joy Coin!"); }
-      else toast("এখনো হয়নি");
-      renderMilestones(); syncFromServer();
-    }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    // বিজ্ঞাপন দেখলে পুরো বোনাস, বিজ্ঞাপন না আসলে অর্ধেক
+    adGate("milestone", "", function(nonce, nofill, done){
+      apiCall("/api/milestones/claim", {nonce:nonce, nofill:nofill}).then(function(d){
+        done();
+        if (d.bonus) { claimedMs[need] = 1; haptic("success"); coinBurst();
+          toast(d.ad_watched === false
+            ? "বিজ্ঞাপন নেই এখন, তাই মাইলস্টোন বোনাস 🪙 " + fmt(d.bonus)
+              + " পেলে — বিজ্ঞাপন থাকলে " + fmt(d.full_bonus || d.bonus) + " পেতে 📺"
+            : "🎉 মাইলস্টোন বোনাস 🪙 " + fmt(d.bonus) + " Joy Coin!"); }
+        else toast(d.error || "এখনো হয়নি");
+        renderMilestones(); syncFromServer();
+      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    });
     return;
   }
   claimedMs[need] = 1; addBalance(bonus); haptic("success");
@@ -1988,7 +1996,7 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   dailyNoAd:5, dailyStreakNoAd:30, spinMinNoAd:2, spinMaxNoAd:8, promoNoAdPct:50, refBonus:200,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
-  adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5,
+  adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
   sellEnabled:1, sellRate:3333, sellMin:10000, reminders:1,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
@@ -2012,6 +2020,7 @@ function applyServerSettings(st){
   if (st.ad_cooldown_sec != null) SETTINGS.adCooldown = st.ad_cooldown_sec;
   if (st.interstitial_interval_min != null) SETTINGS.adIntervalMin = st.interstitial_interval_min;
   if (st.ref_share_ad_cooldown_min != null) SETTINGS.refShareAdCooldownMin = st.ref_share_ad_cooldown_min;
+  if (st.interstitial_cooldown_min != null) SETTINGS.interCooldownMin = st.interstitial_cooldown_min;
   if (st.sell_enabled != null) SETTINGS.sellEnabled = st.sell_enabled;
   if (st.sell_coins_per_usd) SETTINGS.sellRate = st.sell_coins_per_usd;
   if (st.sell_min_coins) SETTINGS.sellMin = st.sell_min_coins;
@@ -2066,7 +2075,7 @@ function saveSettings(){
     promo_max_coins:"set-promoMax", promo_max_uses:"set-promoUses",
     ad_reward_coins:"set-adCoins", ad_daily_limit:"set-adLimit",
     ad_cooldown_sec:"set-adCooldown",
-    interstitial_interval_min:"set-adInterval", ref_share_ad_cooldown_min:"set-refShareAdCooldown",
+    interstitial_cooldown_min:"set-interCooldown",
     sell_enabled:"set-sellEnabled", sell_coins_per_usd:"set-sellRate",
     sell_min_coins:"set-sellMin", reminders_enabled:"set-reminders",
     ad_watch_enabled:"set-adWatchEnabled",
@@ -2160,8 +2169,7 @@ function settingsForm(){
     + row("set-adCoins","একটা বিজ্ঞাপন দেখলে ইউজার পাবে (Joy Coin)", st.ad_reward_coins)
     + row("set-adLimit","দিনে সর্বোচ্চ কয়টা বিজ্ঞাপন দেখতে পারবে", st.ad_daily_limit)
     + row("set-adCooldown","দুই বিজ্ঞাপনের মাঝে অপেক্ষা (সেকেন্ড)", st.ad_cooldown_sec)
-    + row("set-adInterval","অটো বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (শুধু স্ক্রিন বদলালে)", st.interstitial_interval_min)
-    + row("set-refShareAdCooldown","👥 Referral share-এ বিজ্ঞাপন সর্বোচ্চ কত মিনিটে একবার (0 = বন্ধ)", st.ref_share_ad_cooldown_min == null ? 5 : st.ref_share_ad_cooldown_min)
+    + row("set-interCooldown","📺 অটো বিজ্ঞাপন (সব জায়গা মিলিয়ে) সর্বোচ্চ কত মিনিটে একবার (0 = বন্ধ)", st.interstitial_cooldown_min == null ? 3 : st.interstitial_cooldown_min)
     + row("set-adWatchEnabled","📺 সাপ্তাহিক Top Ad Watchers পুরস্কার চালু (১) / বন্ধ (০)", st.ad_watch_enabled == null ? 1 : st.ad_watch_enabled)
     + '<label class="f">📺 Top Ad Watchers পুরস্কার ১ম,২য়,৩য় (কমা দিয়ে)</label>'
     + '<input class="inp num" id="set-adWatchPrizes" value="'
@@ -2235,19 +2243,39 @@ var _adRewardBlock = "", _adInterBlock = "", _adSdkLoading = false, _adBusy = fa
 var _adLastMem = 0;  // sessionStorage না চললেও interval মানা হবে
 function adsEnabled(){ return !!(LIVE && (SETTINGS.adRewardBlock || SETTINGS.adInterBlock)); }
 function renderAdCard(){
-  var card = document.getElementById("ad-card"); if (!card) return;
   var show = !!(LIVE && SETTINGS.adRewardBlock && SETTINGS.adCoins > 0 && SETTINGS.adLimit > 0);
-  card.style.display = show ? "" : "none";
-  if (!show) return;
-  var t = $("ad-title"), sub = $("ad-sub"), btn = $("ad-btn");
-  if (t) t.textContent = trText("📺 বিজ্ঞাপন দেখে") + " " + SETTINGS.adCoins + " " + trText("কয়েন নাও");
-  if (sub) sub.textContent = (AD_REMAINING != null)
-    ? trText("আজ আর") + " " + AD_REMAINING + " " + trText("বার দেখতে পারবে")
-    : trText("ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে");
-  if (btn) {
-    btn.disabled = _adBusy || AD_REMAINING === 0;
-    btn.textContent = AD_REMAINING === 0 ? trText("আজ শেষ") : trText("দেখো");
+  var title = trText("📺 বিজ্ঞাপন দেখে") + " " + SETTINGS.adCoins + " " + trText("কয়েন নাও");
+  var remainTxt = (AD_REMAINING != null)
+    ? " · " + trText("আজ আর") + " " + AD_REMAINING + " " + trText("বার দেখতে পারবে") : "";
+  var card = document.getElementById("ad-card");
+  if (card) {
+    card.style.display = show ? "" : "none";
+    if (show) {
+      var t = $("ad-title"), sub = $("ad-sub"), btn = $("ad-btn");
+      if (t) t.textContent = title;
+      if (sub) sub.textContent = (AD_REMAINING != null)
+        ? trText("আজ আর") + " " + AD_REMAINING + " " + trText("বার দেখতে পারবে")
+        : trText("ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে");
+      if (btn) {
+        btn.disabled = _adBusy || AD_REMAINING === 0;
+        btn.textContent = AD_REMAINING === 0 ? trText("আজ শেষ") : trText("দেখো");
+      }
+    }
   }
+  // বাকি সব পেজের ছোট কার্ড — একই হিসাব, একই limit
+  document.querySelectorAll(".ad-mini").forEach(function(mini){
+    mini.style.display = show ? "" : "none";
+    if (!show) return;
+    var mt = mini.querySelector(".ad-mini-title");
+    var ms = mini.querySelector(".ad-mini-sub");
+    var mb = mini.querySelector(".ad-mini-btn");
+    if (mt) mt.textContent = title;
+    if (ms) ms.textContent = trText(ms.getAttribute("data-sub") || "") + remainTxt;
+    if (mb) {
+      mb.disabled = _adBusy || AD_REMAINING === 0;
+      mb.textContent = AD_REMAINING === 0 ? trText("আজ শেষ") : trText("দেখো");
+    }
+  });
 }
 function initAdsgram(){
   if (!adsEnabled()) return;
@@ -2356,17 +2384,61 @@ function watchRewardAd(){
     renderAdCard();
   });
 }
+/* ── Interstitial: সব জায়গা মিলিয়ে একটা shared cooldown ──
+   entry (১ মিনিট পর), referral share, task শেষ, campaign বানানো —
+   সব একই cooldown (admin setting, default ৩ মিনিট, 0 = বন্ধ) মানে,
+   যাতে পরপর বিজ্ঞাপন না আসে। Sheet খোলা থাকলে কখনো নয়।
+   No-fill হলে user আটকায় না, কাজ এগিয়ে যায়। */
+var _interLastAt = 0;
+function interCooldownMs(){
+  var m = SETTINGS.interCooldownMin == null ? 3 : SETTINGS.interCooldownMin;
+  return m * 60000;
+}
+function interLastAt(){
+  var last = _interLastAt;
+  try { last = Math.max(last, parseInt(localStorage.getItem("joygram_inter_at") || "0", 10) || 0); } catch(e){}
+  return last;
+}
+function markInterShown(){
+  _interLastAt = Date.now();
+  try { localStorage.setItem("joygram_inter_at", String(_interLastAt)); } catch(e){}
+}
+function sheetOpen(){
+  var overlay = document.getElementById("overlay");
+  return !!(overlay && overlay.classList.contains("on"));
+}
+/* Interstitial দেখানোর চেষ্টা; done() সবসময় ডাকা হবে (বিজ্ঞাপন
+   দেখানো হোক, cooldown-এ আটকাক, বা no-fill হোক) — কাজ আটকাবে না। */
+function showInterstitial(done){
+  done = done || function(){};
+  var cool = interCooldownMs();
+  if (!LIVE || !cool || _adBusy || !_adInterCtl || sheetOpen()
+      || Date.now() - interLastAt() < cool) {
+    if (LIVE && !_adInterCtl) initAdsgram();
+    done(); return;
+  }
+  markInterShown();
+  _adBusy = true; renderAdCard();
+  var finished = false;
+  function fin(){ if (!finished) { finished = true; _adBusy = false; renderAdCard(); done(); } }
+  try {
+    _adInterCtl.show().then(fin).catch(fin);
+    setTimeout(fin, 45000);  // বিজ্ঞাপন আটকে গেলেও কাজ এগোবে
+  } catch(e){ fin(); }
+}
 var _interShownThisSession = false;
 function maybeShowInterstitial(){
-  // অ্যাপে ঢোকার ১ মিনিট পর, প্রতি সেশনে মাত্র একবার
+  // অ্যাপে ঢোকার ১ মিনিট পর একবার, shared cooldown মেনে
   if (!LIVE || _interShownThisSession || _adBusy) return;
   if (!_adInterCtl) { initAdsgram(); setTimeout(maybeShowInterstitial, 5000); return; }
-  var overlay = document.getElementById("overlay");
-  if (overlay && overlay.classList.contains("on")) { setTimeout(maybeShowInterstitial, 10000); return; }
+  if (sheetOpen()) { setTimeout(maybeShowInterstitial, 10000); return; }
+  var waitMs = interCooldownMs() - (Date.now() - interLastAt());
+  if (interCooldownMs() && waitMs > 0) {
+    setTimeout(maybeShowInterstitial, Math.min(waitMs + 1000, 10 * 60000));
+    return;
+  }
   _interShownThisSession = true;
-  _adBusy = true;
-  _adInterCtl.show().then(function(){ _adBusy = false; })
-    .catch(function(){ _adBusy = false; });
+  showInterstitial();
 }
 setTimeout(maybeShowInterstitial, 60000);
 
@@ -2490,7 +2562,11 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "বিজ্ঞাপন তৈরি হচ্ছে, একটু পরে আবার চেষ্টা করো":"Ad is loading, try again in a moment",
 "বিজ্ঞাপন শেষ করলেই কয়েন পাবে":"Finish the ad to get your coins",
 "এখন বিজ্ঞাপন নেই, পরে আবার চেষ্টা করো":"No ad available now, try again later",
-"যোগ হয়েছে":"added","হয়নি":"It didn't work","সার্ভারে পৌঁছানো যাচ্ছে না":"Can't reach the server"},
+"যোগ হয়েছে":"added","হয়নি":"It didn't work","সার্ভারে পৌঁছানো যাচ্ছে না":"Can't reach the server",
+"সেরা দর্শকের দৌড়ে এগিয়ে যাও, পুরস্কারও জেতো 🏆":"Race ahead in the top-viewer contest and win prizes 🏆",
+"টাস্ক কম থাকলেও বিজ্ঞাপন দেখে coin আয় করো":"Few tasks? Watch ads and earn coins anyway",
+"আরও coin জমিয়ে withdraw-এর কাছে যাও 💸":"Earn more coins and get closer to withdrawal 💸",
+"প্রতিদিন বিজ্ঞাপন দেখে ফ্রি coin নাও":"Watch ads daily for free coins"},
 hi:{"হোম":"होम","টাস্ক":"टास्क","প্রমোশন":"प्रमोशन","বন্ধু":"दोस्त","প্রোফাইল":"प्रोफ़ाइल","ওয়ালেট":"वॉलेट",
 "আমার ব্যালান্স":"मेरा बैलेंस","টাস্ক করে আয় করুন":"टास्क करके कमाएँ","দৈনিক বোনাস":"रोज़ का बोनस","নিন":"लें",
 "করুন":"करें","সম্পন্ন":"पूरा","চলমান":"चालू","বাতিল":"रद्द","অনুমোদন":"मंज़ूर","ঠিক আছে":"ठीक है","বন্ধ করুন":"बंद करें",

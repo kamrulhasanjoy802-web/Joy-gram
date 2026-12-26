@@ -75,13 +75,14 @@ DEFAULT_SETTINGS = {
     "ad_reward_coins": 20,                # একটা rewarded বিজ্ঞাপনে কয়েন
     "ad_daily_limit": 20,                 # দিনে সর্বোচ্চ কয়টা rewarded
     "ad_cooldown_sec": 60,                # দুই rewarded-এর মাঝে অপেক্ষা (সেকেন্ড)
-    "interstitial_interval_min": 2,       # অটো বিজ্ঞাপন সর্বোচ্চ এত মিনিটে একবার
-    "ref_share_ad_cooldown_min": 5,       # referral share-এ বিজ্ঞাপন: এত মিনিটে সর্বোচ্চ একবার
+    "interstitial_interval_min": 2,       # পুরনো সেটিং (এখন shared cooldown-ই চলে)
+    "ref_share_ad_cooldown_min": 5,       # পুরনো সেটিং (এখন shared cooldown-ই চলে)
+    "interstitial_cooldown_min": 3,       # সব interstitial মিলিয়ে shared cooldown (মিনিট, 0=বন্ধ)
     # Joy Coin উত্তোলন: ১০,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 8,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 9,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     "reminders_enabled": 1,
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
     "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
@@ -217,6 +218,21 @@ def get_settings():
                                 (json.dumps(data),))
                     except Exception:
                         pass
+                # মাইগ্রেশন v9 (2026-12-26): সব interstitial (entry,
+                # referral share, task শেষ, campaign বানানো) মিলিয়ে
+                # একটা shared cooldown — জয়ের সিদ্ধান্তে ৩ মিনিট।
+                # একবারই; পরে admin বদলালে সেটাই থাকবে (0 = বন্ধ)।
+                if _ver < 9:
+                    data["interstitial_cooldown_min"] = 3
+                    data["settings_version"] = 9
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
         except Exception:
             pass
     _SETTINGS_CACHE.update(at=now, data=data)
@@ -245,6 +261,7 @@ def save_settings(new):
                       ("ad_cooldown_sec",0,86400),
                       ("interstitial_interval_min",0,1440),
                       ("ref_share_ad_cooldown_min",0,1440),
+                      ("interstitial_cooldown_min",0,1440),
                       ("sell_enabled",0,1),
                       ("sell_coins_per_usd",1,100000000),
                       ("sell_min_coins",1,100000000),("reminders_enabled",0,1),
@@ -599,14 +616,14 @@ def get_or_create_user(tg_user):
                f"{get_settings()['ref_first_task_bonus']} Joy Coin বোনাস।"})
     return user, True
 
-# ── Bonus ad-gate (daily / spin / promo) ──
+# ── Bonus ad-gate (daily / spin / promo / milestone) ──
 # User bonus-এ ক্লিক করলে আগে /api/ad/start থেকে একবারের nonce নেয়,
 # Adsgram বিজ্ঞাপন দেখে, তারপর nonce সহ claim করে। Nonce ছাড়া claim
 # reject — API সরাসরি ডেকে বিজ্ঞাপন ছাড়া bonus নেওয়া যায় না।
 # এই বিজ্ঞাপনে আলাদা 20 coin নয় (bonus-টাই পুরস্কার, double নয়) এবং
 # দিনের 20টা rewarded limit-এ গণনা হয় না (নাহলে limit শেষ হলে bonus
 # আটকে যেত)। Daily/spin দিনে একবার, promo একবার/code — সেটাই সীমা।
-AD_GATE_KINDS = ("daily", "spin", "promo")
+AD_GATE_KINDS = ("daily", "spin", "promo", "milestone")
 AD_GATE_TTL = 180        # nonce মেয়াদ (সেকেন্ড)
 AD_GATE_MIN_AGE = 3      # বিজ্ঞাপন দেখতে অন্তত এত সেকেন্ড লাগবেই
 AD_GATE_NOFILL_AGE = 8   # বিজ্ঞাপন না থাকলে (no-fill) অপেক্ষার পর claim
@@ -1350,6 +1367,19 @@ class handler(BaseHTTPRequestHandler):
             if kind == "spin" and user.get("last_spin") == today:
                 return self.send_json({"ok": False,
                     "error": "আজকের স্পিন শেষ, কাল আবার এসো"})
+            if kind == "milestone":
+                with db() as c:
+                    refs_n = c.execute(
+                        "SELECT COUNT(*) AS n FROM users WHERE referrer=?",
+                        (uid,)).fetchone()["n"]
+                    claimed_n = {r["milestone"] for r in c.execute(
+                        "SELECT milestone FROM milestone_claims"
+                        " WHERE user_id=?", (uid,))}
+                ms = {int(a): int(b) for a, b in get_settings()["milestones"]}
+                if not any(refs_n >= need and need not in claimed_n
+                           for need in ms):
+                    return self.send_json({"ok": False,
+                        "error": "এখনো মাইলস্টোন বোনাস হয়নি"})
             if kind == "promo":
                 if not code:
                     return self.send_json({"ok": False, "error": "আগে কোড লিখো"})
@@ -1676,21 +1706,35 @@ class handler(BaseHTTPRequestHandler):
                                    "full_coins": full_coins})
 
         if path == "/api/milestones/claim":
+            # বিজ্ঞাপন দেখলে পুরো বোনাস, বিজ্ঞাপন না আসলে (no-fill)
+            # promo-র মতোই promo_noad_pct % — daily/spin-এর একই nonce।
+            nofill = bool(data.get("nofill"))
+            ok, err = ad_gate_consume(uid, "milestone", data.get("nonce"),
+                                      nofill=nofill)
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
             with db() as c:
                 refs = c.execute("SELECT COUNT(*) AS n FROM users WHERE referrer=?",
                                  (uid,)).fetchone()["n"]
                 claimed = {r["milestone"] for r in c.execute(
                     "SELECT milestone FROM milestone_claims WHERE user_id=?", (uid,))}
-                total = 0
+                full_total = 0
                 milestones = {int(a): int(b) for a, b in get_settings()["milestones"]}
                 for need, bonus in sorted(milestones.items()):
                     if refs >= need and need not in claimed:
                         c.execute("INSERT INTO milestone_claims(user_id,milestone)"
                                   " VALUES(?,?)", (uid, need))
-                        total += bonus
+                        full_total += bonus
+            st = get_settings()
+            watched = ad_watched(nofill)
+            total = full_total if watched else int(
+                full_total * max(0, min(100, st.get("promo_noad_pct", 50))) / 100)
             if total:
                 credit(uid, total, "ইনভাইট মাইলস্টোন বোনাস")
             return self.send_json({"ok": True, "refs": refs, "bonus": total,
+                                   "full_bonus": full_total,
+                                   "ad_watched": watched,
                                    "milestones": milestones})
 
         if path == "/api/stars/invoice":
