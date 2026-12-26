@@ -673,7 +673,7 @@ def init_db():
     _INIT_DONE = True
 
 
-def tg_api(method, payload=None):
+def tg_api(method, payload=None, timeout=20):
     if not BOT_TOKEN:
         return {"ok": False, "description": "BOT_TOKEN not set"}
     req = urllib.request.Request(
@@ -682,7 +682,7 @@ def tg_api(method, payload=None):
         headers={"Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())
     except Exception as e:  # noqa: BLE001 - report to caller
         return {"ok": False, "description": str(e)}
@@ -701,9 +701,27 @@ def gate_channel(st=None):
     ch = ch.replace("https://t.me/", "").lstrip("@").split("/")[0]
     return re.sub(r"[^A-Za-z0-9_]", "", ch) or "joygramofficial"
 
+def _gate_error_kind(desc):
+    """getChatMember error-এর ধরন: 'not_admin' (বট admin নয়/channel নেই —
+    fail-open), 'not_member' (user-ই নেই = member নয়), 'network' (সাময়িক)।"""
+    d = str(desc or "").lower()
+    if any(x in d for x in ("member list is inaccessible", "chat not found",
+                            "bot is not a member", "not enough rights",
+                            "have no rights", "chat_admin_required",
+                            "bot was kicked", "bot was blocked")):
+        return "not_admin"
+    if "user not found" in d or "participant_id_invalid" in d:
+        return "not_member"
+    return "network"
+
 def gate_status(uid, fresh=False):
     """{enabled, channel, member, blocked, error}
-    member: True/False, অথবা None = যাচাই করা যায়নি (fail-open)।"""
+    member: True/False, অথবা None = যাচাই করা যায়নি।
+    - প্রতিবার app খুললে fresh check (frontend fresh=1 পাঠায়); cache শুধু
+      ৫ সেকেন্ডের dedupe, যাতে leave করার পর পুরনো ফলাফলে ঢুকতে না পারে।
+    - বট সত্যিই channel admin না হলে fail-open (সবাই আটকে যাবে নাহলে)।
+    - সাময়িক network error হলে একবার retry; তবু fail হলে blocked
+      (gate স্ক্রিনে আবার check), সরাসরি ঢুকিয়ে দেওয়া নয়।"""
     st = get_settings()
     ch = gate_channel(st)
     out = {"enabled": bool(st.get("force_join_enabled", 1)),
@@ -716,16 +734,39 @@ def gate_status(uid, fresh=False):
         return out
     key = (ch, int(uid))
     now = time.time()
-    if not fresh and key in _GATE_CACHE and now - _GATE_CACHE[key][0] < 120:
+    if not fresh and key in _GATE_CACHE and now - _GATE_CACHE[key][0] < 5:
         out["member"] = _GATE_CACHE[key][1]
         out["blocked"] = not out["member"]
         return out
-    res = tg_api("getChatMember", {"chat_id": "@" + ch, "user_id": int(uid)})
+    res = None
+    for attempt in range(2):          # network error হলে একবার retry
+        res = tg_api("getChatMember",
+                     {"chat_id": "@" + ch, "user_id": int(uid)}, timeout=4)
+        if res.get("ok"):
+            break
+        if _gate_error_kind(res.get("description")) != "network":
+            break
     if not res.get("ok"):
-        # বট channel admin নয় / channel পাওয়া যায়নি — fail-open
-        out["member"] = None
-        out["error"] = str(res.get("description") or "getChatMember failed")[:200]
-        _GATE_LAST_ERROR.update(at=now, error=out["error"])
+        desc = str(res.get("description") or "getChatMember failed")[:200]
+        kind = _gate_error_kind(desc)
+        _GATE_LAST_ERROR.update(at=now, error=desc)
+        out["error"] = desc
+        if kind == "not_member":
+            _GATE_CACHE[key] = (now, False)
+            out["member"] = False
+            out["blocked"] = True
+        elif kind == "not_admin":
+            out["member"] = None      # fail-open + admin panel-এ সতর্কতা
+            out["blocked"] = False
+        else:
+            # সাময়িক সমস্যা: বট admin নয় বলে জানা থাকলেই fail-open,
+            # নাহলে আটকে রেখে আবার check করতে বলা হবে
+            bot_known_not_admin = bool(
+                _GATE_BOT_CACHE.get("data")
+                and _GATE_BOT_CACHE["data"].get("channel") == ch
+                and _GATE_BOT_CACHE["data"].get("bot_admin") is False)
+            out["member"] = None
+            out["blocked"] = not bot_known_not_admin
         return out
     status = (res.get("result") or {}).get("status")
     member = status in ("member", "administrator", "creator", "restricted")
@@ -745,10 +786,10 @@ def gate_bot_status():
     out = {"enabled": bool(st.get("force_join_enabled", 1)), "channel": ch,
            "bot_admin": None, "bot_status": "", "error": _GATE_LAST_ERROR["error"]}
     if BOT_TOKEN:
-        me = tg_api("getMe")
+        me = tg_api("getMe", timeout=4)
         bot_id = ((me.get("result") or {}).get("id")) if me.get("ok") else None
         if bot_id:
-            res = tg_api("getChatMember", {"chat_id": "@" + ch, "user_id": bot_id})
+            res = tg_api("getChatMember", {"chat_id": "@" + ch, "user_id": bot_id}, timeout=4)
             if res.get("ok"):
                 out["bot_status"] = (res.get("result") or {}).get("status") or ""
                 out["bot_admin"] = out["bot_status"] in ("administrator", "creator")

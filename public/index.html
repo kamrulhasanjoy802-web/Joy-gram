@@ -453,6 +453,9 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
 .gate-card p{margin:0 0 6px;color:var(--muted);line-height:1.55}
 .gate-chan{font-weight:800;color:var(--blue2);font-size:17px;margin:10px 0 18px}
 .gate-card .btn{width:100%;margin-top:10px;min-height:50px;font-size:16px;font-weight:700}
+.gate-spin{width:44px;height:44px;margin:6px auto 14px;border-radius:50%;
+  border:4px solid var(--line);border-top-color:var(--blue2);animation:gspin .7s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -462,7 +465,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
   <p id="gate-text">JoyGram-এর সব খবর, অফার আর বোনাসের খবর পেতে channel-এ join থাকতে হবে। Join না করলে app খুলবে না।</p>
   <div class="gate-chan" id="gate-chan">@joygramofficial</div>
   <button class="btn btn-blue" id="gate-join" onclick="gateJoin()">📢 Channel-এ join করো</button>
-  <button class="btn btn-soft" id="gate-recheck" onclick="checkGate(true)">✅ Join করেছি, আবার check করো</button>
+  <button class="btn btn-soft" id="gate-recheck" onclick="checkGate(true,true)">✅ Join করেছি, আবার check করো</button>
   <p id="gate-msg" style="margin-top:12px;font-size:13.5px"></p>
 </div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1840,30 +1843,62 @@ function showGate(channel){
   $("gate-title").textContent = trText("আগে আমাদের channel-এ join করো");
   $("gate-text").textContent = trText("JoyGram-এর সব খবর, অফার আর বোনাসের খবর পেতে channel-এ join থাকতে হবে। Join না করলে app খুলবে না।");
   $("gate-chan").textContent = "@" + GATE_CHANNEL;
+  $("gate-chan").style.display = "";
   $("gate-join").textContent = trText("📢 Channel-এ join করো");
+  $("gate-join").style.display = "";
   $("gate-recheck").textContent = trText("✅ Join করেছি, আবার check করো");
+  $("gate-recheck").style.display = "";
+  var ico = g.querySelector(".gate-ico");
+  if (ico) { ico.textContent = "📢"; ico.classList.remove("gate-spin"); }
+  g.classList.add("on");
+}
+function showGateLoading(){
+  var g = document.getElementById("gate"); if (!g) return;
+  var ico = g.querySelector(".gate-ico");
+  if (ico) { ico.textContent = ""; ico.classList.add("gate-spin"); }
+  $("gate-title").textContent = trText("একটু অপেক্ষা করো…");
+  $("gate-text").textContent = trText("Check করা হচ্ছে…");
+  $("gate-chan").style.display = "none";
+  $("gate-join").style.display = "none";
+  $("gate-recheck").style.display = "none";
+  var msg = document.getElementById("gate-msg"); if (msg) msg.textContent = "";
   g.classList.add("on");
 }
 function hideGate(){ var g = document.getElementById("gate"); if (g) g.classList.remove("on"); }
-var _gateChecking = false;
-function checkGate(fresh){
+var _gateChecking = false, _gateLastCheck = 0, _gatePassed = false;
+function checkGate(fresh, fromRecheck){
   if (!(tg && tg.initData)) return;          // browser/demo-তে gate নেই
   if (myTgId() === ADMIN_ID) { hideGate(); return; }  // মালিক কখনো আটকাবে না
   if (_gateChecking) return;
   _gateChecking = true;
+  _gateLastCheck = Date.now();
   var msg = document.getElementById("gate-msg");
-  if (fresh && msg) msg.textContent = trText("Check করা হচ্ছে…");
-  apiCall("/api/gate" + (fresh ? "?fresh=1" : "")).then(function(d){
+  if (!_gatePassed && !fromRecheck) showGateLoading();
+  if (fromRecheck && msg) msg.textContent = trText("Check করা হচ্ছে…");
+  apiCall("/api/gate?fresh=1").then(function(d){   // সবসময় fresh check
     _gateChecking = false;
-    if (!d.ok || !d.gate) { hideGate(); return; }   // fail-open
-    if (d.gate.blocked) {
-      showGate(d.gate.channel);
-      if (fresh && msg) msg.textContent = trText("এখনো join হয়নি — channel-এ join করে আবার check করো।");
-    } else {
-      hideGate();
-      if (fresh) { haptic("success"); toast("✅ " + trText("স্বাগতম!")); syncFromServer(); }
+    if (!d.ok || !d.gate) {           // যাচাই হয়নি — ঢুকিয়ে না দিয়ে আটকাও
+      showGate(GATE_CHANNEL);
+      if (msg) msg.textContent = trText("Check করা যায়নি — আবার check করো।");
+      return;
     }
-  }).catch(function(){ _gateChecking = false; hideGate(); });  // fail-open
+    if (d.gate.blocked) {
+      _gatePassed = false;
+      showGate(d.gate.channel);
+      if (msg) msg.textContent = d.gate.member === null
+        ? trText("Check করা যায়নি — আবার check করো।")
+        : (fromRecheck ? trText("এখনো join হয়নি — channel-এ join করে আবার check করো।") : "");
+    } else {
+      var wasBlocked = !_gatePassed;
+      _gatePassed = true;
+      hideGate();
+      if (fromRecheck && wasBlocked) { haptic("success"); toast("✅ " + trText("স্বাগতম!")); syncFromServer(); }
+    }
+  }).catch(function(){
+    _gateChecking = false;
+    showGate(GATE_CHANNEL);           // network fail — gate-এ আটকে recheck
+    if (msg) msg.textContent = trText("Check করা যায়নি — আবার check করো।");
+  });
 }
 var ADMIN_ID = 8326835410;   // শুধু এই Telegram ID-ই অ্যাডমিন
 function myTgId(){ return (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0; }
@@ -2946,7 +2981,7 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "📢 Channel-এ join করো":"📢 Join the channel",
 "✅ Join করেছি, আবার check করো":"✅ I joined, check again",
 "এখনো join হয়নি — channel-এ join করে আবার check করো।":"Not joined yet — join the channel and check again.",
-"Check করা হচ্ছে…":"Checking…"},
+"Check করা হচ্ছে…":"Checking…","একটু অপেক্ষা করো…":"Please wait a moment…","Check করা যায়নি — আবার check করো।":"Could not check — please check again."},
 hi:{"হোম":"होम","টাস্ক":"टास्क","প্রমোশন":"प्रमोशन","বন্ধু":"दोस्त","প্রোফাইল":"प्रोफ़ाइल","ওয়ালেট":"वॉलेट",
 "আমার ব্যালান্স":"मेरा बैलेंस","টাস্ক করে আয় করুন":"टास्क करके कमाएँ","দৈনিক বোনাস":"रोज़ का बोनस","নিন":"लें",
 "করুন":"करें","সম্পন্ন":"पूरा","চলমান":"चालू","বাতিল":"रद्द","অনুমোদন":"मंज़ूर","ঠিক আছে":"ठीक है","বন্ধ করুন":"बंद करें",
@@ -3151,7 +3186,7 @@ function openLangPicker(){
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
   renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) { checkGate(false); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 100); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncFromServer(); }); }
+  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 100); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
