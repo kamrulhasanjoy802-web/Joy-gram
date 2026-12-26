@@ -107,7 +107,8 @@ DEFAULT_SETTINGS = {
     # দৈনিক promo code (2026-12-26): প্রতিদিন নতুন code channel-এ পোস্ট
     "daily_code_enabled": 1,              # ১=দৈনিক code চালু, ০=বন্ধ
     "daily_code_coins": 100,              # বিজ্ঞাপন দেখলে coin (ছাড়া promo_noad_pct%)
-    "daily_code_hour": 9,                 # ঢাকার সকাল কটায় পোস্ট (catch-up আছে)
+    "daily_code_hour": 8,                 # পোস্টের জানালা শুরু (ঢাকা সকাল ৮টা)
+    "daily_code_hour_end": 12,            # জানালা শেষ (দুপুর ১২টা), মাঝে random সময়
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -376,7 +377,8 @@ def save_settings(new):
                       ("force_join_enabled",0,1),
                       ("daily_code_enabled",0,1),
                       ("daily_code_coins",0,100000),
-                      ("daily_code_hour",0,23)]:
+                      ("daily_code_hour",0,23),
+                      ("daily_code_hour_end",0,24)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -1762,6 +1764,16 @@ def daily_code_post_text(code, coins, noad_coins):
         "How: open the bot → enter the code in Promo Code → watch ad → get coins!\n\n"
         "👉 https://t.me/joygrom_bot")
 
+def daily_code_target(day, st):
+    """ওই দিনের random পোস্টের সময় (ঢাকা): জানালার মধ্যে প্রতিদিন
+    আলাদা মিনিট, দিনের hash থেকে — তাই সব run-এ একই সিদ্ধান্ত।"""
+    start = max(0, min(23, int(st.get("daily_code_hour", 8))))
+    end = max(start + 1, min(24, int(st.get("daily_code_hour_end", 12))))
+    span_min = (end - start) * 60
+    h = int(hashlib.sha256(("daily-code-" + day).encode()).hexdigest()[:8], 16)
+    base = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=TZ)
+    return base + timedelta(hours=start, minutes=h % span_min)
+
 def ensure_daily_code(force=False, manual_new=False):
     """আজকের code না থাকলে বানিয়ে channel-এ পোস্ট করো (dedupe সহ)।
     force=True হলে সকালের সময় না হলেও; manual_new=True হলে আজকেরটা
@@ -1773,8 +1785,8 @@ def ensure_daily_code(force=False, manual_new=False):
         return None
     now_dhaka = datetime.now(TZ)
     day = now_dhaka.strftime("%Y-%m-%d")
-    if not force and not manual_new and now_dhaka.hour < int(st.get("daily_code_hour", 9)):
-        return None
+    if not force and not manual_new and now_dhaka < daily_code_target(day, st):
+        return None   # আজকের random সময় এখনো আসেনি (পরে catch-up হবে)
     init_db()
     with db() as c:
         row = c.execute("SELECT * FROM daily_codes WHERE day=?", (day,)).fetchone()
@@ -1837,7 +1849,8 @@ def daily_code_info():
     """Admin panel-এর জন্য আজকের code-এর অবস্থা।"""
     day = today_str()
     info = {"day": day, "code": "", "expires_at": 0, "message_id": 0,
-            "redeemed": 0, "link": ""}
+            "redeemed": 0, "link": "",
+            "target_time": daily_code_target(day, get_settings()).strftime("%H:%M")}
     try:
         init_db()
         with db() as c:
