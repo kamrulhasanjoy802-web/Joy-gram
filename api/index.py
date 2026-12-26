@@ -79,7 +79,8 @@ DEFAULT_SETTINGS = {
     "settings_version": 4,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     "reminders_enabled": 1,
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
-    "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা               # ১=দৈনিক reminder message চালু, ০=বন্ধ
+    "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
+    "ad_watch_min_ads": [100, 50, 30],   # পুরস্কার পেতে কমপক্ষে এত বিজ্ঞাপন               # ১=দৈনিক reminder message চালু, ০=বন্ধ
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -206,6 +207,12 @@ def save_settings(new):
             try: out.append(max(0, min(1000000, int(it))))
             except (TypeError, ValueError): pass
         if out: cur["ad_watch_prizes"] = (out + [0, 0, 0])[:3]
+    if isinstance(new.get("ad_watch_min_ads"), list):
+        out = []
+        for it in new["ad_watch_min_ads"][:3]:
+            try: out.append(max(0, min(100000, int(it))))
+            except (TypeError, ValueError): pass
+        if out: cur["ad_watch_min_ads"] = (out + [0, 0, 0])[:3]
     if isinstance(new.get("weekly_prizes"), list):
         out = []
         for it in new["weekly_prizes"][:50]:
@@ -633,14 +640,18 @@ def ad_watch_standings(start_day, end_day, limit=3):
         rows = [dict(r) for r in c.execute(
             """SELECT u.id, u.name, COALESCE(a.n,0)+COALESCE(g.n,0) AS ads
                FROM users u
-               LEFT JOIN (SELECT user_id, COUNT(*) AS n FROM ad_rewards
+               LEFT JOIN (SELECT user_id, COUNT(*) AS n, MAX(at) AS last_at
+                          FROM ad_rewards
                           WHERE day>=? AND day<=? GROUP BY user_id) a
                  ON a.user_id=u.id
-               LEFT JOIN (SELECT user_id, COUNT(*) AS n FROM ad_views
+               LEFT JOIN (SELECT user_id, COUNT(*) AS n, MAX(at) AS last_at
+                          FROM ad_views
                           WHERE day>=? AND day<=? GROUP BY user_id) g
                  ON g.user_id=u.id
                WHERE u.banned=0 AND COALESCE(a.n,0)+COALESCE(g.n,0)>0
-               ORDER BY ads DESC, u.id ASC LIMIT ?""",
+               ORDER BY ads DESC,
+                        GREATEST(COALESCE(a.last_at,0), COALESCE(g.last_at,0)) ASC,
+                        u.id ASC LIMIT ?""",
             (start_day, end_day, start_day, end_day, limit))]
     return rows
 
@@ -686,11 +697,16 @@ def ad_watch_payout(now=None):
     end_day = (prev_start + timedelta(days=6)).strftime("%Y-%m-%d")
     prizes = (list(st.get("ad_watch_prizes") or [1000, 500, 300])
               + [0, 0, 0])[:3]
+    min_ads = (list(st.get("ad_watch_min_ads") or [100, 50, 30])
+               + [0, 0, 0])[:3]
     top = ad_watch_standings(start_day, end_day, 3)
     paid = []
     for i, u in enumerate(top):
         coins = int(prizes[i])
-        if coins <= 0 or int(u["ads"]) <= 0:
+        # Rank অনুযায়ী শর্ত: ১ম ≥১০০, ২য় ≥৫০, ৩য় ≥৩০ বিজ্ঞাপন।
+        # শর্ত পূরণ না হলে ওই rank-এর পুরস্কার দেওয়া হয় না, পরের
+        # জনকে সরিয়েও দেওয়া হয় না — rank যার, শর্তও তার।
+        if coins <= 0 or int(u["ads"]) < max(1, int(min_ads[i])):
             continue
         with db() as c:
             cur = c.execute(
@@ -1117,12 +1133,17 @@ class handler(BaseHTTPRequestHandler):
                 prizes = (list(st.get("ad_watch_prizes") or [1000, 500, 300])
                           + [0, 0, 0])[:3]
                 top = ad_watch_standings(sd, ed, 3)
+                min_ads = (list(st.get("ad_watch_min_ads") or [100, 50, 30])
+                           + [0, 0, 0])[:3]
                 for i, r in enumerate(top):
                     r["prize"] = int(prizes[i]); r["rank"] = i + 1
+                    r["min_ads"] = int(min_ads[i])
+                    r["eligible"] = int(r["ads"]) >= int(min_ads[i])
                     r["me"] = (r["id"] == user["id"])
                 return self.send_json({"ok": True, "leaders": rows,
                     "ad_watch": {"enabled": bool(st.get("ad_watch_enabled", 1)),
                                  "prizes": [int(x) for x in prizes],
+                                 "min_ads": [int(x) for x in min_ads],
                                  "top": top, "ends_at": ends_at,
                                  "my": ad_watch_my(user["id"], sd, ed)}})
             if path == "/api/admin" and user["id"] in ADMIN_IDS:

@@ -1409,28 +1409,36 @@ function renderAdWatch(aw){
   if (!aw || !aw.enabled) { card.style.display = "none"; return; }
   card.style.display = "";
   var prizes = aw.prizes || [1000,500,300];
+  var mins = aw.min_ads || [100,50,30];
   $("adwatch-title").textContent = "📺 এই সপ্তাহে সবচেয়ে বেশি বিজ্ঞাপন দেখে জেতো "
     + fmt(prizes[0]) + " coin!";
   var left = Math.max(0, (aw.ends_at || 0) - Math.floor(Date.now()/1000));
   var d = Math.floor(left/86400), h = Math.floor((left%86400)/3600);
-  $("adwatch-sub").textContent = "সেরা ৩ জন পাবে 🥇 " + fmt(prizes[0])
-    + " · 🥈 " + fmt(prizes[1]) + " · 🥉 " + fmt(prizes[2])
-    + " Joy Coin — সপ্তাহ শেষ হতে বাকি " + d + " দিন " + h + " ঘণ্টা";
+  $("adwatch-sub").textContent = "🥇 " + fmt(prizes[0]) + " coin (কমপক্ষে " + fmt(mins[0]) + " বিজ্ঞাপন)"
+    + " · 🥈 " + fmt(prizes[1]) + " (কমপক্ষে " + fmt(mins[1]) + ")"
+    + " · 🥉 " + fmt(prizes[2]) + " (কমপক্ষে " + fmt(mins[2]) + ")"
+    + " — সপ্তাহ শেষ হতে বাকি " + d + " দিন " + h + " ঘণ্টা";
   var medals = ["🥇","🥈","🥉"];
   $("adwatch-top").innerHTML = (aw.top && aw.top.length)
     ? aw.top.map(function(r,i){
         return '<div class="row-card" style="box-shadow:none;margin-bottom:8px'
           + (r.me ? ';border:1.5px solid var(--blue)' : '') + '">'
           + '<div class="grow"><b>' + medals[i] + ' ' + esc(r.name || "ইউজার")
-          + (r.me ? ' (তুমি)' : '') + '</b><p>' + fmt(r.ads) + 'টা বিজ্ঞাপন এই সপ্তাহে</p></div>'
+          + (r.me ? ' (তুমি)' : '') + '</b><p>' + fmt(r.ads) + 'টা বিজ্ঞাপন এই সপ্তাহে'
+          + (r.eligible ? ' ✅ শর্ত পূরণ' : ' — শর্ত ' + fmt(r.min_ads) + 'টা, বাকি ' + fmt(r.min_ads - r.ads) + 'টা')
+          + '</p></div>'
           + '<b class="num">🪙 ' + fmt(r.prize) + '</b></div>';
       }).join("")
     : '<div class="empty">এখনো কেউ বিজ্ঞাপন দেখেনি — প্রথম হয়ে যাও! 🚀</div>';
   var my = aw.my || {};
+  var nextMin = null, nextRank = 0;
+  for (var i=2;i>=0;i--) { if ((my.week_ads||0) < mins[i]) { nextMin = mins[i]; nextRank = i+1; break; } }
   $("adwatch-my").textContent = my.week_ads
     ? "তুমি এই সপ্তাহে " + fmt(my.week_ads) + "টা বিজ্ঞাপন দেখেছ (আজ " + fmt(my.today_ads)
-      + "টা) — তোমার অবস্থান #" + my.rank + (my.rank <= 3 ? " 🎉 পুরস্কারের জায়গায় আছ!" : " — আরও দেখলেই উপরে উঠবে!")
-    : "তুমি এই সপ্তাহে এখনো বিজ্ঞাপন দেখোনি — একটা দেখলেই তালিকায় উঠে যাবে!";
+      + "টা) — অবস্থান #" + my.rank
+      + (nextMin ? " · " + nextRank + "য় পুরস্কারের শর্ত " + fmt(nextMin) + "টা, আর " + fmt(nextMin - my.week_ads) + "টা দেখলেই শর্ত পূরণ!"
+                 : " 🎉 সব শর্ত পূরণ — পুরস্কারের দৌড়ে আছ!")
+    : "তুমি এই সপ্তাহে এখনো বিজ্ঞাপন দেখোনি — ৩য় পুরস্কারের শর্ত মাত্র " + fmt(mins[2]) + "টা, শুরু করো!";
 }
 function renderLeaders(){
   if (!leaders.length) { $('leaderboard').innerHTML = '<div class="empty">এখনো কেউ নেই</div>'; return; }
@@ -1941,6 +1949,9 @@ function saveSettings(){
   var awp = document.getElementById("set-adWatchPrizes");
   if (awp) st.ad_watch_prizes = awp.value.split(/[,\s]+/).filter(Boolean)
     .map(function(x){ return parseInt(x) || 0; });
+  var awm = document.getElementById("set-adWatchMinAds");
+  if (awm) st.ad_watch_min_ads = awm.value.split(/[,\s]+/).filter(Boolean)
+    .map(function(x){ return parseInt(x) || 0; });
   var wp = document.getElementById("set-weekly");
   if (wp) st.weekly_prizes = wp.value.split(/[,\s]+/).filter(Boolean)
     .map(function(x){ return parseInt(x) || 0; });
@@ -2002,7 +2013,10 @@ function settingsForm(){
     + row("set-adWatchEnabled","📺 সাপ্তাহিক Top Ad Watchers পুরস্কার চালু (১) / বন্ধ (০)", st.ad_watch_enabled == null ? 1 : st.ad_watch_enabled)
     + '<label class="f">📺 Top Ad Watchers পুরস্কার ১ম,২য়,৩য় (কমা দিয়ে)</label>'
     + '<input class="inp num" id="set-adWatchPrizes" value="'
-    + (st.ad_watch_prizes || [1000,500,300]).join(",") + '">';
+    + (st.ad_watch_prizes || [1000,500,300]).join(",") + '">'
+    + '<label class="f">📺 পুরস্কারের শর্ত — কমপক্ষে বিজ্ঞাপন ১ম,২য়,৩য় (কমা দিয়ে)</label>'
+    + '<input class="inp num" id="set-adWatchMinAds" value="'
+    + (st.ad_watch_min_ads || [100,50,30]).join(",") + '">';
   html += '<h3 style="margin-top:18px">💸 Joy Coin উত্তোলন (Withdraw)</h3>'
     + '<p class="note">ইউজার ওয়ালেট থেকে উত্তোলনের আবেদন করবে, কয়েন hold থাকবে। '
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
