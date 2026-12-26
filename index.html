@@ -2092,6 +2092,8 @@ function renderAdminLive(d){
     + '<input class="inp num" id="new-promo-uses" type="number" value="1000" style="flex:1" placeholder="কতজন"></div>'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminCreatePromo()">প্রোমো কোড বানাও</button>'
 
+    + '</details><details class="adm-sec"><summary>🎟️ দৈনিক code</summary>'
+    + dailyCodeAdminHtml(d)
     + '</details><details class="adm-sec"><summary>🎁 Giveaway ভোট ('
     + ((d.giveaways||[]).length) + ')</summary>' + giveawayAdminHtml(d)
 
@@ -2102,6 +2104,33 @@ function renderAdminLive(d){
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
   window._admUserRow = userRow;
   admTransferAllPreview(true);
+}
+/* ── 🎟️ দৈনিক promo code (channel-এ অটো পোস্ট) ── */
+function dailyCodeAdminHtml(d){
+  var dc = (d.stats && d.stats.daily_code) || {};
+  var st = d.settings || {};
+  var h = '<p class="note">প্রতিদিন সকাল ' + (st.daily_code_hour == null ? 9 : st.daily_code_hour)
+    + 'টায় (ঢাকা) নতুন code নিজে থেকে বানিয়ে @joygramofficial channel-এ পোস্ট হবে। '
+    + 'মেয়াদ সেই দিন রাত ১২টা পর্যন্ত। বিজ্ঞাপন দেখলে ' + (st.daily_code_coins == null ? 100 : st.daily_code_coins)
+    + ' coin, বিজ্ঞাপন না এলে অর্ধেক। চালু/বন্ধ ও coin বদলাতে নিচে ⚙️ সেটিংসে যাও।</p>';
+  if (dc.code) {
+    h += '<p class="note">আজকের code: <b class="num">' + esc(dc.code) + '</b>'
+      + '<br>মেয়াদ শেষ: আজ রাত ১২টা (ঢাকা)'
+      + '<br>এখন পর্যন্ত নিয়েছে: <b class="num">' + (dc.redeemed || 0) + '</b> জন'
+      + (dc.link ? '<br>পোস্ট: <a href="' + esc(dc.link) + '" target="_blank">' + esc(dc.link) + '</a>' : '<br>পোস্ট এখনো যায়নি')
+      + '</p>';
+  } else {
+    h += '<p class="note">আজকের code এখনো বানানো হয়নি।</p>';
+  }
+  h += '<button class="btn btn-blue" style="margin-top:10px" onclick="adminDailyCodePost()">🎟️ এখনই নতুন code পোস্ট করো</button>';
+  return h;
+}
+function adminDailyCodePost(){
+  if (!confirm("নতুন দৈনিক code বানিয়ে channel-এ পোস্ট যাবে। আগের আজকের code থাকলে সেটা বন্ধ হয়ে যাবে। নিশ্চিত?")) return;
+  apiCall("/api/admin/daily-code", {action:"post_now"}).then(function(d){
+    if (d && d.ok) { toast("🎟️ Code পোস্ট হয়েছে: " + d.code); openAdmin(); }
+    else toast((d && d.error) || "পোস্ট হয়নি");
+  });
 }
 /* ── 🎁 Giveaway ভোট (channel পোস্টে username বাটন) ── */
 function giveawayAdminHtml(d){
@@ -2458,6 +2487,9 @@ function saveSettings(){
     sell_min_coins:"set-sellMin", reminders_enabled:"set-reminders",
     ad_watch_enabled:"set-adWatchEnabled",
     force_join_enabled:"set-forceJoin",
+    daily_code_enabled:"set-dailyCodeEnabled",
+    daily_code_coins:"set-dailyCodeCoins",
+    daily_code_hour:"set-dailyCodeHour",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -2585,7 +2617,13 @@ function settingsForm(){
     + row("set-forceJoin","📢 Channel gate চালু (১) / বন্ধ (০)", st.force_join_enabled == null ? 1 : st.force_join_enabled)
     + '<label class="f">Channel username (@ ছাড়া)</label>'
     + '<input class="inp" id="set-forceJoinChannel" value="' + esc(st.force_join_channel || "joygramofficial")
-    + '" placeholder="joygramofficial">';
+    + '" placeholder="joygramofficial">'
+    + '<h3 style="margin-top:18px">🎟️ দৈনিক promo code</h3>'
+    + '<p class="note">প্রতিদিন নতুন code channel-এ পোস্ট হবে, মেয়াদ সেই দিন রাত ১২টা। '
+    + 'বিজ্ঞাপন না এলে উপরের promo শতাংশ অনুযায়ী কম coin পাবে।</p>'
+    + row("set-dailyCodeEnabled","🎟️ দৈনিক code চালু (১) / বন্ধ (০)", st.daily_code_enabled == null ? 1 : st.daily_code_enabled)
+    + row("set-dailyCodeCoins","বিজ্ঞাপন দেখলে coin", st.daily_code_coins == null ? 100 : st.daily_code_coins)
+    + row("set-dailyCodeHour","পোস্টের সময় (ঢাকার সকাল, ঘণ্টা)", st.daily_code_hour == null ? 9 : st.daily_code_hour);
   html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
     + '<textarea class="inp num" id="set-milestones" rows="4">'
     + st.milestones.map(function(m){ return m[0] + "=" + m[1]; }).join("\n") + '</textarea>'

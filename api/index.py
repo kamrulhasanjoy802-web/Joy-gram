@@ -104,6 +104,10 @@ DEFAULT_SETTINGS = {
     # Force-join gate (2026-12-26): channel-এ join না হলে app খুলবে না
     "force_join_enabled": 1,              # ১=gate চালু, ০=বন্ধ
     "force_join_channel": "joygramofficial",  # channel username (@ ছাড়া)
+    # দৈনিক promo code (2026-12-26): প্রতিদিন নতুন code channel-এ পোস্ট
+    "daily_code_enabled": 1,              # ১=দৈনিক code চালু, ০=বন্ধ
+    "daily_code_coins": 100,              # বিজ্ঞাপন দেখলে coin (ছাড়া promo_noad_pct%)
+    "daily_code_hour": 9,                 # ঢাকার সকাল কটায় পোস্ট (catch-up আছে)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -369,7 +373,10 @@ def save_settings(new):
                       ("daily_quest_ads",1,1000),
                       ("daily_quest_coins",0,100000),
                       ("tab_switch_ad_enabled",0,1),
-                      ("force_join_enabled",0,1)]:
+                      ("force_join_enabled",0,1),
+                      ("daily_code_enabled",0,1),
+                      ("daily_code_coins",0,100000),
+                      ("daily_code_hour",0,23)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -576,6 +583,10 @@ def init_db():
               used INTEGER DEFAULT 0, active INTEGER DEFAULT 1)""",
             """CREATE TABLE IF NOT EXISTS promo_redemptions(
               user_id BIGINT, code TEXT, PRIMARY KEY(user_id, code))""",
+            # দৈনিক promo code: দিনে একটাই (dedupe), পোস্টের message id সহ
+            """CREATE TABLE IF NOT EXISTS daily_codes(
+              day TEXT PRIMARY KEY, code TEXT, expires_at BIGINT,
+              message_id BIGINT DEFAULT 0, created BIGINT)""",
             """CREATE TABLE IF NOT EXISTS milestone_claims(
               user_id BIGINT, milestone INTEGER, PRIMARY KEY(user_id, milestone))""",
             """CREATE TABLE IF NOT EXISTS payments(
@@ -606,6 +617,9 @@ def init_db():
               code TEXT DEFAULT '', expires_at BIGINT,
               used INTEGER NOT NULL DEFAULT 0, created BIGINT)""",
             "ALTER TABLE history ADD COLUMN IF NOT EXISTS type TEXT DEFAULT ''",
+            # promo মেয়াদ (দৈনিক code): 0 = মেয়াদ নেই (পুরনো code অক্ষত)
+            "ALTER TABLE promos ADD COLUMN IF NOT EXISTS expires_at BIGINT DEFAULT 0",
+            "ALTER TABLE promos ADD COLUMN IF NOT EXISTS daily_date TEXT DEFAULT ''",
             """CREATE TABLE IF NOT EXISTS coin_sales(
               id SERIAL PRIMARY KEY, user_id BIGINT, coins BIGINT,
               usd_cents BIGINT, rate BIGINT, provider TEXT, network TEXT,
@@ -1724,6 +1738,124 @@ def notify_new_task(reward, exclude_id=None):
     return sent
 
 
+# ── দৈনিক promo code (2026-12-26) ──
+# প্রতিদিন ঢাকার সকালে নতুন code নিজে থেকে বানিয়ে @joygramofficial
+# channel-এ পোস্ট হয়; মেয়াদ সেই দিন রাত ১২টা (ঢাকা) পর্যন্ত।
+# বিজ্ঞাপন দেখলে পুরো coin, না আসলে promo_noad_pct% (আগের নিয়ম)।
+DAILY_CODE_WORDS = ["STAR", "GOLD", "MOON", "FIRE", "KING", "LUCK",
+                    "HERO", "DIAMOND", "SUPER", "MEGA", "ROYAL", "POWER"]
+
+def _dhaka_day_end(day):
+    """ঢাকার ওই দিনের রাত ১২টা (পরের দিন 00:00) epoch সেকেন্ডে।"""
+    d = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=TZ)
+    return int((d + timedelta(days=1)).timestamp())
+
+def daily_code_post_text(code, coins, noad_coins):
+    return (
+        "🎟️ আজকের ফ্রি কোড! Today's Free Code! 🎟️\n\n"
+        f"কোড / Code: <code>{code}</code>\n"
+        f"🪙 বিজ্ঞাপন দেখলে {coins} coin, বিজ্ঞাপন না এলে {noad_coins} coin\n"
+        f"🪙 {coins} coins with ad, {noad_coins} coins without\n\n"
+        "⏰ মেয়াদ: আজ রাত ১২টা পর্যন্ত (ঢাকা সময়)\n"
+        "⏰ Valid until tonight 12 AM (Dhaka time)\n\n"
+        "কীভাবে নেবে: বট খোলো → প্রোমো কোডের জায়গায় কোডটা বসাও → বিজ্ঞাপন দেখো → coin পেয়ে যাও!\n"
+        "How: open the bot → enter the code in Promo Code → watch ad → get coins!\n\n"
+        "👉 https://t.me/joygrom_bot")
+
+def ensure_daily_code(force=False, manual_new=False):
+    """আজকের code না থাকলে বানিয়ে channel-এ পোস্ট করো (dedupe সহ)।
+    force=True হলে সকালের সময় না হলেও; manual_new=True হলে আজকেরটা
+    বদলে নতুন code পোস্ট (admin বাটন)।"""
+    if not DATABASE_URL:
+        return None
+    st = get_settings()
+    if not st.get("daily_code_enabled", 1) and not manual_new:
+        return None
+    now_dhaka = datetime.now(TZ)
+    day = now_dhaka.strftime("%Y-%m-%d")
+    if not force and not manual_new and now_dhaka.hour < int(st.get("daily_code_hour", 9)):
+        return None
+    init_db()
+    with db() as c:
+        row = c.execute("SELECT * FROM daily_codes WHERE day=?", (day,)).fetchone()
+        if row and row["message_id"] and not manual_new:
+            return dict(row)
+        if row and manual_new:
+            c.execute("UPDATE promos SET active=0 WHERE code=?", (row["code"],))
+            c.execute("DELETE FROM daily_codes WHERE day=?", (day,))
+            row = None
+        if row and not row["message_id"]:
+            code, expires = row["code"], int(row["expires_at"])
+        else:
+            coins = max(0, int(st.get("daily_code_coins", 100)))
+            expires = _dhaka_day_end(day)
+            word = DAILY_CODE_WORDS[now_dhaka.toordinal() % len(DAILY_CODE_WORDS)]
+            base = f"JOY{word}{now_dhaka.strftime('%d%m')}"
+            code = base
+            n = 0
+            while c.execute("SELECT 1 AS x FROM promos WHERE code=?",
+                            (code,)).fetchone():
+                n += 1
+                code = f"{base}{n}"
+            c.execute("INSERT INTO promos(code,coins,max_uses,active,expires_at,daily_date)"
+                      " VALUES(?,?,100000,1,?,?)", (code, coins, expires, day))
+            claimed = c.execute(
+                "INSERT OR IGNORE INTO daily_codes(day,code,expires_at,message_id,created)"
+                " VALUES(?,?,?,0,?)", (day, code, expires, int(time.time()))).rowcount
+            if not claimed:   # অন্য run আগে বানিয়ে ফেলেছে — দ্বিতীয় পোস্ট নয়
+                c.execute("UPDATE promos SET active=0 WHERE code=?", (code,))
+                r2 = c.execute("SELECT * FROM daily_codes WHERE day=?",
+                               (day,)).fetchone()
+                return dict(r2) if r2 else None
+        promo = c.execute("SELECT coins FROM promos WHERE code=?",
+                          (code,)).fetchone()
+        coins = int(promo["coins"]) if promo else int(st.get("daily_code_coins", 100))
+    noad = int(coins * max(0, min(100, st.get("promo_noad_pct", 50))) / 100)
+    res = tg_api("sendMessage", {
+        "chat_id": "@" + gate_channel(st),
+        "text": daily_code_post_text(code, coins, noad),
+        "parse_mode": "HTML",
+        "reply_markup": {"inline_keyboard": [[
+            {"text": "🤖 বট খোলো / Open Bot",
+             "url": "https://t.me/joygrom_bot"}]]}})
+    mid = (res.get("result") or {}).get("message_id") if res.get("ok") else 0
+    if mid:
+        with db() as c:
+            c.execute("UPDATE daily_codes SET message_id=? WHERE day=? AND code=?",
+                      (mid, day, code))
+    return {"day": day, "code": code, "expires_at": expires,
+            "message_id": mid or 0, "posted": bool(mid),
+            "error": "" if mid else str(res.get("description", "post failed"))}
+
+def daily_code_job():
+    try:
+        ensure_daily_code()
+    except Exception:  # noqa: BLE001 - periodic-এর বাকি কাজ চলবে
+        pass
+
+def daily_code_info():
+    """Admin panel-এর জন্য আজকের code-এর অবস্থা।"""
+    day = today_str()
+    info = {"day": day, "code": "", "expires_at": 0, "message_id": 0,
+            "redeemed": 0, "link": ""}
+    try:
+        init_db()
+        with db() as c:
+            row = c.execute("SELECT * FROM daily_codes WHERE day=?",
+                            (day,)).fetchone()
+            if row:
+                info.update(dict(row))
+                info["redeemed"] = c.execute(
+                    "SELECT COUNT(*) AS n FROM promo_redemptions WHERE code=?",
+                    (row["code"],)).fetchone()["n"]
+                if row["message_id"]:
+                    info["link"] = ("https://t.me/%s/%d"
+                                    % (gate_channel(), row["message_id"]))
+    except Exception:  # noqa: BLE001
+        pass
+    return info
+
+
 def run_periodic(force=False):
     """Serverless-এ ব্যাকগ্রাউন্ড থ্রেড নেই: ঘণ্টায় একবার (meta টেবিলে
     থ্রটল) দৈনিক ফি + লিভ-চেক + সাপ্তাহিক পুরস্কার চালানো হয় —
@@ -1740,7 +1872,7 @@ def run_periodic(force=False):
         c.execute("INSERT INTO meta(key,value) VALUES('periodic_at',?)"
                   " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                   (str(now),))
-    for job in (daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, reminder_job):
+    for job in (daily_code_job, daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, reminder_job):
         try:
             job()
         except Exception:  # noqa: BLE001 - একটা ফেল করলে বাকিগুলো চলবে
@@ -1807,6 +1939,7 @@ class handler(BaseHTTPRequestHandler):
             ga_demo_restyle_once()  # demo পোস্ট নতুন ধরনে edit (একবার)
             ga_demo_expand_once()   # demo-তে ১০ নাম, ৫ লাইন (একবার)
             ga_demo_delete_once()   # জয়ের নির্দেশে demo পোস্ট মুছো (একবার)
+            daily_code_job()        # দৈনিক code catch-up (দিনে একবারই পোস্ট)
             me = tg_api("getMe") if BOT_TOKEN else {"ok": False}
             return self.send_json({"ok": True,
                                    "bot": me.get("result", {}).get("username"),
@@ -2042,6 +2175,7 @@ class handler(BaseHTTPRequestHandler):
                 _ga_err = c.execute("SELECT value FROM meta"
                                     " WHERE key='ga_demo_err'").fetchone()
                 stats["ga_demo_err"] = _ga_err["value"] if _ga_err else ""
+                stats["daily_code"] = daily_code_info()
                 return self.send_json({"ok": True, "stats": stats,
                                        "giveaways": _gas,
                                        "campaigns": campaigns, "tasks": tasks,
@@ -2138,6 +2272,9 @@ class handler(BaseHTTPRequestHandler):
                     if not promo:
                         return self.send_json({"ok": False,
                             "error": "কোডটা ঠিক নয়"})
+                    if promo["expires_at"] and promo["expires_at"] < int(time.time()):
+                        return self.send_json({"ok": False,
+                            "error": "কোডের মেয়াদ শেষ"})
                     if promo["used"] >= promo["max_uses"]:
                         return self.send_json({"ok": False,
                             "error": "কোডের সীমা শেষ"})
@@ -2629,6 +2766,8 @@ class handler(BaseHTTPRequestHandler):
                                   (code,)).fetchone()
                 if not promo:
                     return self.send_json({"ok": False, "error": "কোডটা ঠিক নয়"})
+                if promo["expires_at"] and promo["expires_at"] < int(time.time()):
+                    return self.send_json({"ok": False, "error": "কোডের মেয়াদ শেষ"})
                 if promo["used"] >= promo["max_uses"]:
                     return self.send_json({"ok": False, "error": "কোডের সীমা শেষ"})
                 fresh = c.execute(
@@ -3011,6 +3150,19 @@ class handler(BaseHTTPRequestHandler):
                            if tg_api("sendMessage", {"chat_id": i, "text": text}).get("ok"))
                 return self.send_json({"ok": True, "sent": sent, "total": total_users,
                                        "truncated": total_users > len(ids)})
+            if path == "/api/admin/daily-code":
+                # 🎟️ দৈনিক code: এখনই নতুন code বানিয়ে channel-এ পোস্ট
+                action = data.get("action", "post_now")
+                if action == "post_now":
+                    info = ensure_daily_code(force=True, manual_new=True)
+                    if not info:
+                        return self.send_json({"ok": False,
+                            "error": "দৈনিক code বন্ধ আছে"})
+                    info = dict(info); info["ok"] = bool(info.get("posted"))
+                    if not info["ok"]:
+                        info["error"] = "পোস্ট হয়নি: " + str(info.get("error", ""))
+                    return self.send_json(info)
+                return self.send_json({"ok": False, "error": "অজানা action"})
             if path == "/api/admin/promo":
                 code = str(data.get("code", "")).strip().upper()
                 action = data.get("action", "create")
