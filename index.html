@@ -1873,9 +1873,14 @@ function checkGate(fresh, fromRecheck){
   _gateChecking = true;
   _gateLastCheck = Date.now();
   var msg = document.getElementById("gate-msg");
-  if (!_gatePassed && !fromRecheck) showGateLoading();
+  // member হলে loading চোখে পড়ার আগেই শেষ: ২৫০ms-এর বেশি লাগলেই দেখাও
+  var _loadTimer = null;
+  if (!_gatePassed && !fromRecheck)
+    _loadTimer = setTimeout(showGateLoading, 250);
   if (fromRecheck && msg) msg.textContent = trText("Check করা হচ্ছে…");
-  apiCall("/api/gate?fresh=1").then(function(d){   // সবসময় fresh check
+  // app খোলা = DB থেকে তাৎক্ষণিক সিদ্ধান্ত; recheck = API দিয়ে fresh যাচাই
+  apiCall(fromRecheck ? "/api/gate?verify=1" : "/api/gate").then(function(d){
+    if (_loadTimer) clearTimeout(_loadTimer);
     _gateChecking = false;
     if (!d.ok || !d.gate) {           // যাচাই হয়নি — ঢুকিয়ে না দিয়ে আটকাও
       showGate(GATE_CHANNEL);
@@ -1895,6 +1900,7 @@ function checkGate(fresh, fromRecheck){
       if (fromRecheck && wasBlocked) { haptic("success"); toast("✅ " + trText("স্বাগতম!")); syncFromServer(); }
     }
   }).catch(function(){
+    if (_loadTimer) clearTimeout(_loadTimer);
     _gateChecking = false;
     showGate(GATE_CHANNEL);           // network fail — gate-এ আটকে recheck
     if (msg) msg.textContent = trText("Check করা যায়নি — আবার check করো।");

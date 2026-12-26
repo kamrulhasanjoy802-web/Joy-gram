@@ -649,6 +649,12 @@ def init_db():
               id SERIAL PRIMARY KEY, giveaway_id INTEGER,
               candidate_id INTEGER, delta BIGINT, reason TEXT, at BIGINT)""",
             # সব user-কে একসাথে transfer: একই পাঠানো দুইবার যেন না হয়
+            # Force-join gate: chat_member webhook থেকে membership সঙ্গে সঙ্গে
+            # DB-তে, যাতে app খুললে API call ছাড়াই প্রায় সঙ্গে সঙ্গে সিদ্ধান্ত হয়
+            """CREATE TABLE IF NOT EXISTS channel_members(
+              channel TEXT, user_id BIGINT, status TEXT,
+              member INTEGER NOT NULL DEFAULT 0, at BIGINT,
+              PRIMARY KEY(channel, user_id))""",
             """CREATE TABLE IF NOT EXISTS admin_transfers(
               idempotency_key TEXT PRIMARY KEY, admin_id BIGINT,
               amount_each BIGINT, recipients INTEGER, total BIGINT,
@@ -701,6 +707,54 @@ def gate_channel(st=None):
     ch = ch.replace("https://t.me/", "").lstrip("@").split("/")[0]
     return re.sub(r"[^A-Za-z0-9_]", "", ch) or "joygramofficial"
 
+_GATE_WEBHOOK_OK = {"done": False}
+
+def _gate_ensure_webhook():
+    """chat_member update যেন webhook-এ আসে — প্রতি cold start-এ একবার।"""
+    if _GATE_WEBHOOK_OK["done"] or not (BOT_TOKEN and PUBLIC_URL):
+        return
+    _GATE_WEBHOOK_OK["done"] = True
+    try:
+        tg_api("setWebhook", {"url": PUBLIC_URL + "/webhook/" + WEBHOOK_SECRET,
+               "allowed_updates": ["message", "chat_member",
+                                   "pre_checkout_query", "callback_query"]},
+               timeout=4)
+    except Exception:  # noqa: BLE001
+        pass
+
+def gate_member_save(channel, uid, status):
+    """membership DB-তে রাখো (webhook join/leave + API যাচাই দুটো থেকেই)।"""
+    member = 1 if status in ("member", "administrator", "creator",
+                             "restricted") else 0
+    try:
+        init_db()
+        with db() as c:
+            c.execute(
+                "INSERT INTO channel_members(channel,user_id,status,member,at)"
+                " VALUES(?,?,?,?,?) ON CONFLICT(channel,user_id) DO UPDATE SET"
+                " status=EXCLUDED.status, member=EXCLUDED.member,"
+                " at=EXCLUDED.at",
+                (channel.lower(), int(uid), status or "", member,
+                 int(time.time())))
+    except Exception:  # noqa: BLE001 - DB fail হলে gate API পথে চলবে
+        pass
+    return bool(member)
+
+def _gate_member_db(channel, uid):
+    """DB-তে থাকা membership: (member_bool, at) অথবা None।"""
+    try:
+        init_db()
+        with db() as c:
+            row = c.execute(
+                "SELECT member, at FROM channel_members"
+                " WHERE channel=? AND user_id=?",
+                (channel.lower(), int(uid))).fetchone()
+        if row:
+            return bool(row["member"]), int(row["at"] or 0)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
 def _gate_error_kind(desc):
     """getChatMember error-এর ধরন: 'not_admin' (বট admin নয়/channel নেই —
     fail-open), 'not_member' (user-ই নেই = member নয়), 'network' (সাময়িক)।"""
@@ -734,10 +788,16 @@ def gate_status(uid, fresh=False):
         return out
     key = (ch, int(uid))
     now = time.time()
-    if not fresh and key in _GATE_CACHE and now - _GATE_CACHE[key][0] < 5:
-        out["member"] = _GATE_CACHE[key][1]
-        out["blocked"] = not out["member"]
-        return out
+    _gate_ensure_webhook()
+    if not fresh:
+        # app খোলা: DB-তে membership থাকলে API call ছাড়াই সঙ্গে সঙ্গে
+        # সিদ্ধান্ত (join/leave webhook দিয়ে DB update হয়)। ৬ ঘণ্টার বেশি
+        # পুরনো হলে একবার API দিয়ে মিলিয়ে নেওয়া হয়।
+        hit = _gate_member_db(ch, uid)
+        if hit and now - hit[1] < 6 * 3600:
+            out["member"] = hit[0]
+            out["blocked"] = not hit[0]
+            return out
     res = None
     for attempt in range(2):          # network error হলে একবার retry
         res = tg_api("getChatMember",
@@ -752,6 +812,7 @@ def gate_status(uid, fresh=False):
         _GATE_LAST_ERROR.update(at=now, error=desc)
         out["error"] = desc
         if kind == "not_member":
+            gate_member_save(ch, uid, "left")
             _GATE_CACHE[key] = (now, False)
             out["member"] = False
             out["blocked"] = True
@@ -769,7 +830,7 @@ def gate_status(uid, fresh=False):
             out["blocked"] = not bot_known_not_admin
         return out
     status = (res.get("result") or {}).get("status")
-    member = status in ("member", "administrator", "creator", "restricted")
+    member = gate_member_save(ch, uid, status)
     _GATE_CACHE[key] = (now, member)
     out["member"] = member
     out["blocked"] = not member
@@ -1760,7 +1821,8 @@ class handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "unauthorized"}, 401)
         if path == "/api/gate":
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            _fresh = _qs.get("fresh", ["0"])[0] in ("1", "true")
+            _fresh = (_qs.get("verify", ["0"])[0] in ("1", "true")
+                      or _qs.get("fresh", ["0"])[0] in ("1", "true"))
             return self.send_json({"ok": True,
                                    "gate": gate_status(user["id"], fresh=_fresh)})
         with db() as c:
@@ -3258,6 +3320,11 @@ class handler(BaseHTTPRequestHandler):
         cm = update.get("chat_member") or {}
         if cm:
             new = cm.get("new_chat_member") or {}
+            _chat = cm.get("chat") or {}
+            _uid = (new.get("user") or {}).get("id")
+            if _uid and _chat.get("username"):
+                # join/leave সঙ্গে সঙ্গে DB-তে — gate check প্রায় তাৎক্ষণিক
+                gate_member_save(_chat["username"], _uid, new.get("status"))
             if new.get("status") in ("left", "kicked"):
                 uid = (new.get("user") or {}).get("id")
                 chat = cm.get("chat") or {}
@@ -3335,7 +3402,7 @@ class handler(BaseHTTPRequestHandler):
                        "/app — Mini App খোলো\n/balance — ব্যালান্স দেখো"})
             else:
                 _st = get_settings()
-                _gate = gate_status(user["id"], fresh=True)
+                _gate = gate_status(user["id"])
                 if _gate["blocked"]:
                     _ch = _gate["channel"]
                     _lang = str(frm.get("language_code") or "")
