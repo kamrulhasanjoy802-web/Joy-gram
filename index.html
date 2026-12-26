@@ -543,6 +543,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
       <button class="btn btn-soft" id="daily-btn" onclick="claimDaily()">📺 +<span class="num">25</span> নিন</button>
     </div>
     <div class="streak" id="streak"></div>
+    <button class="btn btn-blue bonus-ready" id="daily2-btn" style="display:none;width:100%;margin-top:10px" onclick="claimSecondDaily()">📺 বিজ্ঞাপন দেখে আবার +25 coin নাও</button>
   </div>
 
   <h2>চলমান প্রমোশন <button class="more" onclick="go('promote')">সব দেখুন ›</button></h2>
@@ -959,6 +960,28 @@ function renderStreak(){
   b.disabled = S.dailyClaimed;
   b.classList.toggle('bonus-ready', !S.dailyClaimed);
   b.innerHTML = S.dailyClaimed ? '✓ নেওয়া হয়েছে' : '📺 +<span class="num">' + (typeof SETTINGS!=='undefined'?SETTINGS.daily:25) + '</span> নিন';
+  var b2 = $('daily2-btn');
+  if (b2) {
+    var show2 = S.dailyClaimed && !secondDailyClaimed
+      && (typeof SETTINGS==='undefined' || SETTINGS.secondDailyEnabled);
+    b2.style.display = show2 ? '' : 'none';
+    if (show2) b2.innerHTML = '📺 বিজ্ঞাপন দেখে আবার +<span class="num">'
+      + (typeof SETTINGS!=='undefined'?SETTINGS.secondDaily:25) + '</span> coin নাও 🎁';
+  }
+}
+function claimSecondDaily(){
+  if (!LIVE) { toast("অ্যাপটা Telegram থেকে খোলো"); return; }
+  adGate("daily2", "", function(nonce, nofill, done){
+    apiCall("/api/daily/second", {nonce:nonce, nofill:nofill}).then(function(d){
+      done();
+      if (d.ok) { secondDailyClaimed = true; renderStreak(); syncFromServer();
+        haptic('success'); coinBurst();
+        toast(d.ad_watched === false
+          ? 'বিজ্ঞাপন নেই এখন, তাই +' + d.bonus + ' coin পেলে — বিজ্ঞাপন থাকলে +' + (d.full_bonus || SETTINGS.secondDaily) + ' পেতে 📺'
+          : '🎉 দ্বিতীয় bonus +' + d.bonus + ' Joy Coin!'); }
+      else toast(d.error || "হয়নি");
+    }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+  });
 }
 function claimDaily(){
   if (LIVE) {
@@ -1519,6 +1542,7 @@ function renderLeaders(){
 /* ── growth: milestones, spin, promo ── */
 var MILESTONES = [[5,200],[20,1000],[50,3000],[100,8000]];
 var claimedMs = {}, spunToday = false, usedPromos = {};
+var extraSpinsLeft = 3, secondDailyClaimed = false;
 function renderMilestones(){
   var count = parseInt($("ref-count").textContent) || 0;
   $("milestones").innerHTML = MILESTONES.map(function(m){
@@ -1550,24 +1574,55 @@ function claimMilestone(need, bonus){
   claimedMs[need] = 1; addBalance(bonus); haptic("success");
   toast("মাইলস্টোন বোনাস 🪙 " + fmt(bonus)); renderMilestones();
 }
+function renderSpinBtn(){
+  var b = $("spin-btn"); if (!b) return;
+  if (!spunToday) {
+    b.disabled = false; b.classList.add("bonus-ready");
+    b.innerHTML = "📺 স্পিন করো";
+  } else if (extraSpinsLeft > 0) {
+    b.disabled = false; b.classList.add("bonus-ready");
+    b.innerHTML = "📺 বিজ্ঞাপন দেখে আরেকটা spin 🎡 (বাকি " + extraSpinsLeft + "টা)";
+  } else {
+    b.disabled = true; b.classList.remove("bonus-ready");
+    b.innerHTML = "✓ আজকের spin শেষ, কাল আবার এসো";
+  }
+}
 function spin(){
-  if (spunToday) { toast("আজকের স্পিন শেষ, কাল আবার এসো"); return; }
   haptic("medium");
   if (tg && tg.initData) {
-    adGate("spin", "", function(nonce, nofill, done){
-      apiCall("/api/spin", {nonce:nonce, nofill:nofill}).then(function(d){
+    if (!spunToday) {
+      adGate("spin", "", function(nonce, nofill, done){
+        apiCall("/api/spin", {nonce:nonce, nofill:nofill}).then(function(d){
+          done();
+          if (d.ok) { spunToday = true; renderSpinBtn(); coinBurst(); haptic("success");
+            toast(d.ad_watched === false
+              ? "বিজ্ঞাপন নেই এখন, তাই স্পিনে 🪙 " + d.prize + " পেলে — বিজ্ঞাপন থাকলে " + (d.full_max || SETTINGS.spinMax) + " পর্যন্ত পেতে 📺"
+              : "🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin! বিজ্ঞাপন দেখে আরও spin আছে 🎡");
+            syncFromServer(); }
+          else toast(d.error || "হয়নি");
+        }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+      });
+      return;
+    }
+    if (extraSpinsLeft <= 0) { toast("আজকের extra spin শেষ, কাল আবার এসো 🎡"); return; }
+    adGate("spin_extra", "", function(nonce, nofill, done){
+      apiCall("/api/spin/extra", {nonce:nonce, nofill:nofill}).then(function(d){
         done();
-        if (d.ok) { spunToday = true; coinBurst(); haptic("success");
+        if (d.ok) {
+          if (d.extra_spins_left != null) extraSpinsLeft = d.extra_spins_left;
+          else extraSpinsLeft = Math.max(0, extraSpinsLeft - 1);
+          renderSpinBtn(); coinBurst(); haptic("success");
           toast(d.ad_watched === false
-            ? "বিজ্ঞাপন নেই এখন, তাই স্পিনে 🪙 " + d.prize + " পেলে — বিজ্ঞাপন থাকলে " + (d.full_max || SETTINGS.spinMax) + " পর্যন্ত পেতে 📺"
-            : "🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin! কাল আবার স্পিন 🎡");
+            ? "বিজ্ঞাপন নেই এখন, তাই extra spin-এ 🪙 " + d.prize + " পেলে — বিজ্ঞাপন থাকলে " + (d.full_max || SETTINGS.spinMax) + " পর্যন্ত পেতে 📺"
+            : "🎉 Extra spin-এ জিতলে 🪙 " + d.prize + " Joy Coin! বাকি " + extraSpinsLeft + "টা 🎡");
           syncFromServer(); }
         else toast(d.error || "হয়নি");
       }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
     });
     return;
   }
-  spunToday = true;
+  if (spunToday) { toast("আজকের স্পিন শেষ, কাল আবার এসো"); return; }
+  spunToday = true; renderSpinBtn();
   var prizes = [10,15,20,25,30,SETTINGS.spinMax];
   var prize = prizes[Math.floor(Math.pow(Math.random(),1.6) * prizes.length)];
   setTimeout(function(){ addBalance(prize); haptic("success");
@@ -1994,6 +2049,7 @@ function adminBan(id, banned){
 /* ── অ্যাডমিন সেটিংস: সার্ভারে থাকে, সব ইউজারের জন্য প্রযোজ্য ── */
 var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   dailyNoAd:5, dailyStreakNoAd:30, spinMinNoAd:2, spinMaxNoAd:8, promoNoAdPct:50, refBonus:200,
+  extraSpinLimit:3, secondDailyEnabled:1, secondDaily:25, secondDailyNoAd:5,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
@@ -2010,6 +2066,10 @@ function applyServerSettings(st){
   if (st.spin_min_noad != null) SETTINGS.spinMinNoAd = st.spin_min_noad;
   if (st.spin_max_noad != null) SETTINGS.spinMaxNoAd = st.spin_max_noad;
   if (st.promo_noad_pct != null) SETTINGS.promoNoAdPct = st.promo_noad_pct;
+  if (st.extra_spin_daily_limit != null) SETTINGS.extraSpinLimit = st.extra_spin_daily_limit;
+  if (st.second_daily_enabled != null) SETTINGS.secondDailyEnabled = st.second_daily_enabled;
+  if (st.second_daily_bonus != null) SETTINGS.secondDaily = st.second_daily_bonus;
+  if (st.second_daily_bonus_noad != null) SETTINGS.secondDailyNoAd = st.second_daily_bonus_noad;
   SETTINGS.refBonus = st.ref_join_bonus; SETTINGS.refFirstTask = st.ref_first_task_bonus;
   SETTINGS.commissionPct = st.commission_pct; SETTINGS.holdDays = st.hold_days;
   SETTINGS.announce = st.announcement || "";
@@ -2049,8 +2109,9 @@ function applySettings(){
     + SETTINGS.refBonus + ", প্রথম টাস্কে তুমিও পাবে " + SETTINGS.refFirstTask;
   if (typeof renderRefHome === 'function') renderRefHome();
   var sn = $("spin-note");
-  if (sn) sn.textContent = "প্রতিদিন একবার — 📺 বিজ্ঞাপন দেখে স্পিন করলে " + SETTINGS.spinMin + "–"
-    + SETTINGS.spinMax + " Joy Coin, বিজ্ঞাপন না আসলে " + SETTINGS.spinMinNoAd + "–" + SETTINGS.spinMaxNoAd + " coin!";
+  if (sn) sn.textContent = "📺 বিজ্ঞাপন দেখে স্পিন করলে " + SETTINGS.spinMin + "–"
+    + SETTINGS.spinMax + " Joy Coin, বিজ্ঞাপন না আসলে " + SETTINGS.spinMinNoAd + "–" + SETTINGS.spinMaxNoAd
+    + " coin! Free spin-এর পর বিজ্ঞাপন দেখে আরও " + SETTINGS.extraSpinLimit + "টা extra spin 🎡";
   var sp = $("spin-prizes");
   if (sp) sp.textContent = SETTINGS.spinMin + "–" + SETTINGS.spinMax;
   var ds = $("daily-sub");
@@ -2058,7 +2119,7 @@ function applySettings(){
     + SETTINGS.dailyNoAd + ") — টানা ৭ দিন এলে বিজ্ঞাপনসহ +" + SETTINGS.dailyStreak + " coin বড় বোনাস!";
   var pn = $("promo-note");
   if (pn) pn.textContent = "বিজ্ঞাপন না আসলে কোডের " + SETTINGS.promoNoAdPct + "% coin পাবে — বিজ্ঞাপন দেখলেই পুরোটা!";
-  renderPromoTypes(); calcPromo(); renderPacks(); renderStreak(); renderMilestones();
+  renderPromoTypes(); calcPromo(); renderPacks(); renderStreak(); renderMilestones(); renderSpinBtn();
   renderAdCard(); initAdsgram(); renderSell();
 }
 function saveSettings(){
@@ -2069,6 +2130,10 @@ function saveSettings(){
     daily_bonus_noad:"set-dailyNoAd", daily_streak_bonus_noad:"set-dailyStreakNoAd",
     spin_min_noad:"set-spinMinNoAd", spin_max_noad:"set-spinMaxNoAd",
     promo_noad_pct:"set-promoNoAdPct", ref_join_bonus:"set-refBonus",
+    extra_spin_daily_limit:"set-extraSpinLimit",
+    second_daily_enabled:"set-secondDailyEnabled",
+    second_daily_bonus:"set-secondDaily",
+    second_daily_bonus_noad:"set-secondDailyNoAd",
     ref_first_task_bonus:"set-refFirstTask", commission_pct:"set-commissionPct",
     commission_days:"set-commissionDays", daily_fee:"set-fee", hold_days:"set-holdDays",
     qty_min:"set-qtyMin", qty_max:"set-qtyMax", promo_min_coins:"set-promoMin",
@@ -2142,6 +2207,10 @@ function settingsForm(){
     + row("set-spinMinNoAd","স্পিন সর্বনিম্ন — বিজ্ঞাপন না আসলে (কম)", st.spin_min_noad == null ? 2 : st.spin_min_noad)
     + row("set-spinMaxNoAd","স্পিন সর্বোচ্চ — বিজ্ঞাপন না আসলে (কম)", st.spin_max_noad == null ? 8 : st.spin_max_noad)
     + row("set-promoNoAdPct","প্রোমো কোড — বিজ্ঞাপন না আসলে কত % পাবে", st.promo_noad_pct == null ? 50 : st.promo_noad_pct)
+    + row("set-extraSpinLimit","🎡 বিজ্ঞাপন দেখে extra spin — দিনে সর্বোচ্চ কয়টা (0 = বন্ধ)", st.extra_spin_daily_limit == null ? 3 : st.extra_spin_daily_limit)
+    + row("set-secondDailyEnabled","🎁 দ্বিতীয় daily bonus চালু (১) / বন্ধ (০)", st.second_daily_enabled == null ? 1 : st.second_daily_enabled)
+    + row("set-secondDaily","🎁 দ্বিতীয় daily bonus — বিজ্ঞাপন দেখলে (Joy Coin)", st.second_daily_bonus == null ? 25 : st.second_daily_bonus)
+    + row("set-secondDailyNoAd","🎁 দ্বিতীয় daily bonus — বিজ্ঞাপন না আসলে (কম)", st.second_daily_bonus_noad == null ? 5 : st.second_daily_bonus_noad)
     + row("set-refBonus","রেফারেলে নতুন ইউজার পাবে (জয়েন বোনাস)", st.ref_join_bonus)
     + row("set-refFirstTask","বন্ধুর প্রথম টাস্কে রেফারার পাবে", st.ref_first_task_bonus)
     + row("set-commissionPct","রেফারেল কমিশন (%)", st.commission_pct)
@@ -2459,6 +2528,12 @@ function syncFromServer(){
     S.tasksDone = d.tasks_done || 0;
     S.streakDay = d.user.streak || 0;
     S.dailyClaimed = d.user.last_daily === new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Dhaka"});
+    if (d.bonus_state) {
+      spunToday = !!d.bonus_state.spin_claimed;
+      if (d.bonus_state.extra_spins_left != null) extraSpinsLeft = d.bonus_state.extra_spins_left;
+      secondDailyClaimed = !!d.bonus_state.second_daily_claimed;
+      renderSpinBtn();
+    }
     if (d.claimed_milestones) d.claimed_milestones.forEach(function(m){ claimedMs[m] = 1; });
     if (d.ad && d.ad.remaining != null) AD_REMAINING = d.ad.remaining;
     if (d.wallet) { SELL.wallet = d.wallet;

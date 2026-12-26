@@ -56,6 +56,11 @@ DEFAULT_SETTINGS = {
     # বিজ্ঞাপন না আসলে (no-fill) আগের কম পরিমাণ — বিজ্ঞাপন দেখলে উপরের বেশি
     "daily_bonus_noad": 5, "daily_streak_bonus_noad": 30,
     "spin_min_noad": 2, "spin_max_noad": 8,
+    # বিজ্ঞাপন দেখে extra spin (দিনে সর্বোচ্চ) + দ্বিতীয় daily bonus
+    "extra_spin_daily_limit": 3,
+    "second_daily_enabled": 1,
+    "second_daily_bonus": 25,       # বিজ্ঞাপন দেখলে (streak 150 নয়)
+    "second_daily_bonus_noad": 5,   # বিজ্ঞাপন না আসলে (কম)
     "promo_noad_pct": 50,  # বিজ্ঞাপন না আসলে promo code-এর এই % পাবে
     "ref_join_bonus": 200,        # রেফারেল লিংকে এলে নতুন ইউজার পাবে
     "ref_first_task_bonus": 200,  # বন্ধুর প্রথম টাস্কে রেফারার পাবে
@@ -82,7 +87,7 @@ DEFAULT_SETTINGS = {
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 9,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 10,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     "reminders_enabled": 1,
     "ad_watch_enabled": 1,               # সাপ্তাহিক Top Ad Watchers পুরস্কার চালু
     "ad_watch_prizes": [1000, 500, 300], # ১ম/২য়/৩য় সবচেয়ে বেশি বিজ্ঞাপন দেখা
@@ -233,6 +238,23 @@ def get_settings():
                                 (json.dumps(data),))
                     except Exception:
                         pass
+                # মাইগ্রেশন v10 (2026-12-26): বিজ্ঞাপন দেখে extra spin
+                # (দিনে ৩টা) + দ্বিতীয় daily bonus (25 / no-fill 5)।
+                # একবারই; পরে admin বদলালে সেটাই থাকবে।
+                if _ver < 10:
+                    data.setdefault("extra_spin_daily_limit", 3)
+                    data.setdefault("second_daily_enabled", 1)
+                    data.setdefault("second_daily_bonus", 25)
+                    data.setdefault("second_daily_bonus_noad", 5)
+                    data["settings_version"] = 10
+                    try:
+                        with db() as c2:
+                            c2.execute(
+                                "INSERT INTO meta(key,value) VALUES('settings',?)"
+                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                                (json.dumps(data),))
+                    except Exception:
+                        pass
         except Exception:
             pass
     _SETTINGS_CACHE.update(at=now, data=data)
@@ -251,6 +273,10 @@ def save_settings(new):
                       ("daily_streak_bonus_noad",0,100000),
                       ("spin_min_noad",0,100000),("spin_max_noad",0,100000),
                       ("promo_noad_pct",0,100),
+                      ("extra_spin_daily_limit",0,100),
+                      ("second_daily_enabled",0,1),
+                      ("second_daily_bonus",0,100000),
+                      ("second_daily_bonus_noad",0,100000),
                       ("ref_join_bonus",0,100000),("ref_first_task_bonus",0,100000),
                       ("commission_pct",0,100),("commission_days",0,3650),
                       ("daily_fee",0,1000),("hold_days",0,365),
@@ -511,6 +537,10 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_reminder TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT DEFAULT 0",
+            # বিজ্ঞাপন দেখে extra spin + দ্বিতীয় daily bonus (additive)
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spin_day TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spins INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily2 TEXT DEFAULT ''",
             # সব user-কে একসাথে transfer: একই পাঠানো দুইবার যেন না হয়
             """CREATE TABLE IF NOT EXISTS admin_transfers(
               idempotency_key TEXT PRIMARY KEY, admin_id BIGINT,
@@ -623,7 +653,7 @@ def get_or_create_user(tg_user):
 # এই বিজ্ঞাপনে আলাদা 20 coin নয় (bonus-টাই পুরস্কার, double নয়) এবং
 # দিনের 20টা rewarded limit-এ গণনা হয় না (নাহলে limit শেষ হলে bonus
 # আটকে যেত)। Daily/spin দিনে একবার, promo একবার/code — সেটাই সীমা।
-AD_GATE_KINDS = ("daily", "spin", "promo", "milestone")
+AD_GATE_KINDS = ("daily", "spin", "promo", "milestone", "spin_extra", "daily2")
 AD_GATE_TTL = 180        # nonce মেয়াদ (সেকেন্ড)
 AD_GATE_MIN_AGE = 3      # বিজ্ঞাপন দেখতে অন্তত এত সেকেন্ড লাগবেই
 AD_GATE_NOFILL_AGE = 8   # বিজ্ঞাপন না থাকলে (no-fill) অপেক্ষার পর claim
@@ -686,6 +716,12 @@ def ad_watched(nofill):
     """সত্যিই বিজ্ঞাপন দেখা হয়েছে কিনা — no-fill বা বিজ্ঞাপন বন্ধ থাকলে
     কম পরিমাণ, বিজ্ঞাপন দেখলেই বেশি পরিমাণ।"""
     return not nofill and bool(get_settings().get("adsgram_reward_block_id"))
+
+def extra_spins_used(user, today):
+    """আজ কয়টা extra spin নেওয়া হয়েছে (server-side হিসাব)।"""
+    if (user.get("extra_spin_day") or "") != today:
+        return 0
+    return int(user.get("extra_spins") or 0)
 
 def credit(uid, amount, text, type=""):
     with db() as c:
@@ -1192,7 +1228,19 @@ class handler(BaseHTTPRequestHandler):
                           "network": user.get("wallet_network") or "",
                           "address": user.get("wallet_address") or "",
                           "saved": bool(user.get("wallet_address"))}
+                _st = get_settings(); _today = today_str()
+                _xs_used = extra_spins_used(user, _today)
+                _xs_limit = int(_st.get("extra_spin_daily_limit", 3))
+                bonus_state = {
+                    "spin_claimed": user.get("last_spin") == _today,
+                    "extra_spins_used": _xs_used,
+                    "extra_spins_left": max(0, _xs_limit - _xs_used),
+                    "extra_spin_limit": _xs_limit,
+                    "second_daily_enabled": bool(_st.get("second_daily_enabled", 1)),
+                    "second_daily_claimed": (user.get("last_daily2") or "") == _today,
+                }
                 return self.send_json({"ok": True, "user": user, "history": hist,
+                                       "bonus_state": bonus_state,
                                        "referrals": refs, "friends": friends,
                                        "ref_earned": int(ref_earned),
                                        "claimed_milestones": claimed,
@@ -1367,6 +1415,24 @@ class handler(BaseHTTPRequestHandler):
             if kind == "spin" and user.get("last_spin") == today:
                 return self.send_json({"ok": False,
                     "error": "আজকের স্পিন শেষ, কাল আবার এসো"})
+            if kind == "spin_extra":
+                _limit = int(get_settings().get("extra_spin_daily_limit", 3))
+                if user.get("last_spin") != today:
+                    return self.send_json({"ok": False,
+                        "error": "আগে আজকের free spin করো 🎡"})
+                if _limit <= 0 or extra_spins_used(user, today) >= _limit:
+                    return self.send_json({"ok": False,
+                        "error": "আজকের extra spin শেষ, কাল আবার এসো 🎡"})
+            if kind == "daily2":
+                if not get_settings().get("second_daily_enabled", 1):
+                    return self.send_json({"ok": False,
+                        "error": "দ্বিতীয় bonus এখন বন্ধ আছে"})
+                if user["last_daily"] != today:
+                    return self.send_json({"ok": False,
+                        "error": "আগে আজকের bonus নাও 🎁"})
+                if (user.get("last_daily2") or "") == today:
+                    return self.send_json({"ok": False,
+                        "error": "আজকের দ্বিতীয় bonus নেওয়া হয়েছে"})
             if kind == "milestone":
                 with db() as c:
                     refs_n = c.execute(
@@ -1673,6 +1739,96 @@ class handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True, "prize": prize,
                                    "ad_watched": watched,
                                    "full_max": st["spin_max"]})
+
+        if path == "/api/spin/extra":
+            # বিজ্ঞাপন দেখে extra spin: free spin-এর পর, দিনে সীমিত
+            # (admin setting, default 3)। বিজ্ঞাপন দেখলে 10–40, no-fill-এ
+            # 2–8। দিনের 20 rewarded limit-এ গণনা নয় (bonus-gate-এর
+            # মতোই), কিন্তু Top Ad Watchers-এ গণনা হবে (ad_views)।
+            today = today_str()
+            st = get_settings()
+            limit = int(st.get("extra_spin_daily_limit", 3))
+            if user.get("last_spin") != today:
+                return self.send_json({"ok": False,
+                    "error": "আগে আজকের free spin করো 🎡"})
+            if limit <= 0 or extra_spins_used(user, today) >= limit:
+                return self.send_json({"ok": False,
+                    "error": "আজকের extra spin শেষ, কাল আবার এসো 🎡"})
+            nofill = bool(data.get("nofill"))
+            ok, err = ad_gate_consume(uid, "spin_extra", data.get("nonce"),
+                                      nofill=nofill)
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
+            with db() as c:
+                # atomic: একসাথে দুই request এলেও limit ছাড়াবে না
+                cur = c.execute(
+                    "UPDATE users SET extra_spins=CASE WHEN extra_spin_day=?"
+                    " THEN extra_spins+1 ELSE 1 END, extra_spin_day=?"
+                    " WHERE id=? AND (extra_spin_day IS NULL"
+                    " OR extra_spin_day<>? OR extra_spins<?)",
+                    (today, today, uid, today, limit))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False,
+                        "error": "আজকের extra spin শেষ, কাল আবার এসো 🎡"})
+                used = c.execute("SELECT extra_spins FROM users WHERE id=?",
+                                 (uid,)).fetchone()["extra_spins"]
+            watched = ad_watched(nofill)
+            if watched:
+                lo, hi = st["spin_min"], st["spin_max"]
+            else:
+                lo = st.get("spin_min_noad", 2)
+                hi = max(lo, st.get("spin_max_noad", 8))
+            prizes = sorted({lo, lo + (hi-lo)//5, lo + 2*(hi-lo)//5,
+                             lo + 3*(hi-lo)//5, lo + 4*(hi-lo)//5, hi})
+            weights = [35, 28, 18, 10, 6, 3][:len(prizes)]
+            prize = random.choices(prizes, weights=weights)[0]
+            credit(uid, prize, "লাকি স্পিন (extra, বিজ্ঞাপন)")
+            return self.send_json({"ok": True, "prize": prize,
+                                   "ad_watched": watched,
+                                   "full_max": st["spin_max"],
+                                   "extra_spins_used": int(used),
+                                   "extra_spins_left": max(0, limit - int(used))})
+
+        if path == "/api/daily/second":
+            # দ্বিতীয় daily bonus: বিজ্ঞাপন দেখলে আবার 25 coin (streak-এর
+            # 150 দ্বিতীয়বার নয়), no-fill-এ 5, দিনে একবারই। দিনের 20
+            # rewarded limit-এ গণনা নয়, Top Ad Watchers-এ গণনা হবে।
+            today = today_str()
+            st = get_settings()
+            if not st.get("second_daily_enabled", 1):
+                return self.send_json({"ok": False,
+                    "error": "দ্বিতীয় bonus এখন বন্ধ আছে"})
+            if user["last_daily"] != today:
+                return self.send_json({"ok": False,
+                    "error": "আগে আজকের bonus নাও 🎁"})
+            if (user.get("last_daily2") or "") == today:
+                return self.send_json({"ok": False,
+                    "error": "আজকের দ্বিতীয় bonus নেওয়া হয়েছে"})
+            nofill = bool(data.get("nofill"))
+            ok, err = ad_gate_consume(uid, "daily2", data.get("nonce"),
+                                      nofill=nofill)
+            if not ok:
+                return self.send_json({"ok": False, "error": err,
+                                       "need_ad": True})
+            with db() as c:
+                # atomic: একই দিনে দ্বিতীয়বার যেন না হয়
+                cur = c.execute(
+                    "UPDATE users SET last_daily2=? WHERE id=?"
+                    " AND last_daily=? AND (last_daily2 IS NULL"
+                    " OR last_daily2<>?)",
+                    (today, uid, today, today))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False,
+                        "error": "আজকের দ্বিতীয় bonus নেওয়া হয়েছে"})
+            watched = ad_watched(nofill)
+            full_bonus = int(st.get("second_daily_bonus", 25))
+            bonus = full_bonus if watched else int(
+                st.get("second_daily_bonus_noad", 5))
+            credit(uid, bonus, "দ্বিতীয় দৈনিক বোনাস (বিজ্ঞাপন)")
+            return self.send_json({"ok": True, "bonus": bonus,
+                                   "ad_watched": watched,
+                                   "full_bonus": full_bonus})
 
         if path == "/api/promo/redeem":
             code = str(data.get("code", "")).strip().upper()
