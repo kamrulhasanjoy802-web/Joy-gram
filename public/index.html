@@ -2094,6 +2094,8 @@ function renderAdminLive(d){
 
     + '</details><details class="adm-sec"><summary>🎟️ দৈনিক code</summary>'
     + dailyCodeAdminHtml(d)
+    + '</details><details class="adm-sec"><summary>💌 দৈনিক সুন্দর মেসেজ</summary>'
+    + dailyMsgAdminHtml(d)
     + '</details><details class="adm-sec"><summary>🎁 Giveaway ভোট ('
     + ((d.giveaways||[]).length) + ')</summary>' + giveawayAdminHtml(d)
 
@@ -2131,6 +2133,32 @@ function adminDailyCodePost(){
   apiCall("/api/admin/daily-code", {action:"post_now"}).then(function(d){
     if (d && d.ok) { toast("🎟️ Code পোস্ট হয়েছে: " + d.code); openAdmin(); }
     else toast((d && d.error) || "পোস্ট হয়নি");
+  });
+}
+/* ── 💌 দৈনিক সুন্দর মেসেজ (bn+en, code ছাড়া) ── */
+function dailyMsgAdminHtml(d){
+  var dm = (d.stats && d.stats.daily_msg) || {};
+  var st = d.settings || {};
+  var h = '<p class="note">প্রতিদিন সকাল ' + (dm.hour == null ? 8 : dm.hour)
+    + 'টা–দুপুর ' + (dm.hour_end == null ? 12 : dm.hour_end)
+    + 'টার মধ্যে random সময়ে (একেক দিন একেক সময়) সব user-কে একটা করে '
+    + 'সুন্দর বাংলা+ইংরেজি মেসেজ যাবে, প্রতিদিন নতুন লেখা ('
+    + (dm.pool_size || 32) + 'টা লেখা ঘুরবে)। আজকের নির্ধারিত সময়: '
+    + ((dm.target_times || []).join(", ") || "—")
+    + '। সন্ধ্যার reminder-এর সঙ্গে মিলিয়ে দিনে মোট একটাই প্রচারণামূলক মেসেজ যাবে। '
+    + 'নতুন task/campaign এলে আলাদা করে সঙ্গে সঙ্গে খবর যাবে। '
+    + 'চালু/বন্ধ, সংখ্যা ও সময় বদলাতে নিচে ⚙️ সেটিংসে যাও।</p>';
+  (dm.preview || []).forEach(function(t, i){
+    h += '<p class="note" style="white-space:pre-wrap;border:1px solid var(--border);'
+      + 'border-radius:10px;padding:10px">আজকের মেসেজের preview:\n' + esc(t) + '</p>';
+  });
+  h += '<button class="btn btn-blue" style="margin-top:10px" onclick="adminDailyMsgTest()">💌 এখনই test পাঠাও (শুধু আমাকে)</button>';
+  return h;
+}
+function adminDailyMsgTest(){
+  apiCall("/api/admin/daily-msg", {action:"test"}).then(function(d){
+    if (d && d.ok) toast("💌 Test মেসেজ পাঠানো হয়েছে, বটে দেখো");
+    else toast((d && d.error) || "Test মেসেজ যায়নি");
   });
 }
 /* ── 🎁 Giveaway ভোট (channel পোস্টে username বাটন) ── */
@@ -2492,6 +2520,11 @@ function saveSettings(){
     daily_code_coins:"set-dailyCodeCoins",
     daily_code_hour:"set-dailyCodeHour",
     daily_code_hour_end:"set-dailyCodeHourEnd",
+    daily_msg_enabled:"set-dailyMsgEnabled",
+    daily_msg_per_day:"set-dailyMsgPerDay",
+    daily_msg_hour:"set-dailyMsgHour",
+    daily_msg_hour_end:"set-dailyMsgHourEnd",
+    new_task_msg_enabled:"set-newTaskMsg",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -2626,7 +2659,15 @@ function settingsForm(){
     + row("set-dailyCodeEnabled","🎟️ দৈনিক code চালু (১) / বন্ধ (০)", st.daily_code_enabled == null ? 1 : st.daily_code_enabled)
     + row("set-dailyCodeCoins","বিজ্ঞাপন দেখলে coin", st.daily_code_coins == null ? 100 : st.daily_code_coins)
     + row("set-dailyCodeHour","পোস্টের জানালা শুরু (ঢাকা, ঘণ্টা)", st.daily_code_hour == null ? 8 : st.daily_code_hour)
-    + row("set-dailyCodeHourEnd","পোস্টের জানালা শেষ (ঢাকা, ঘণ্টা)", st.daily_code_hour_end == null ? 12 : st.daily_code_hour_end);
+    + row("set-dailyCodeHourEnd","পোস্টের জানালা শেষ (ঢাকা, ঘণ্টা)", st.daily_code_hour_end == null ? 12 : st.daily_code_hour_end)
+    + '<h3 style="margin-top:18px">💌 দৈনিক সুন্দর মেসেজ</h3>'
+    + '<p class="note">সকালের জানালার মধ্যে random সময়ে প্রতিদিন নতুন bn+en মেসেজ। '
+    + 'বেশি মেসেজে মানুষ বট block করে, তাই দিনে ১টাই ভালো।</p>'
+    + row("set-dailyMsgEnabled","💌 দৈনিক মেসেজ চালু (১) / বন্ধ (০)", st.daily_msg_enabled == null ? 1 : st.daily_msg_enabled)
+    + row("set-dailyMsgPerDay","দিনে কয়টা মেসেজ", st.daily_msg_per_day == null ? 1 : st.daily_msg_per_day)
+    + row("set-dailyMsgHour","জানালা শুরু (ঢাকা, ঘণ্টা)", st.daily_msg_hour == null ? 8 : st.daily_msg_hour)
+    + row("set-dailyMsgHourEnd","জানালা শেষ (ঢাকা, ঘণ্টা)", st.daily_msg_hour_end == null ? 12 : st.daily_msg_hour_end)
+    + row("set-newTaskMsg","🆕 নতুন task এলে সবাইকে মেসেজ (১/০)", st.new_task_msg_enabled == null ? 1 : st.new_task_msg_enabled);
   html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
     + '<textarea class="inp num" id="set-milestones" rows="4">'
     + st.milestones.map(function(m){ return m[0] + "=" + m[1]; }).join("\n") + '</textarea>'

@@ -109,6 +109,13 @@ DEFAULT_SETTINGS = {
     "daily_code_coins": 100,              # বিজ্ঞাপন দেখলে coin (ছাড়া promo_noad_pct%)
     "daily_code_hour": 8,                 # পোস্টের জানালা শুরু (ঢাকা সকাল ৮টা)
     "daily_code_hour_end": 12,            # জানালা শেষ (দুপুর ১২টা), মাঝে random সময়
+    # দৈনিক সুন্দর মেসেজ (2026-12-26): প্রতিদিন সন্ধ্যায় unique bn+en মেসেজ,
+    # বিদ্যমান reminder-এর সঙ্গে মিলিয়ে দিনে সর্বোচ্চ ১টা প্রচারণামূলক মেসেজ
+    "daily_msg_enabled": 1,               # ১=দৈনিক মেসেজ চালু, ০=বন্ধ
+    "daily_msg_hour": 8,                  # মেসেজের জানালা শুরু (ঢাকা সকাল ৮টা)
+    "daily_msg_hour_end": 12,             # জানালা শেষ (দুপুর ১২টা), মাঝে random সময়
+    "daily_msg_per_day": 1,               # দিনে কয়টা মেসেজ (admin বদলাতে পারবে)
+    "new_task_msg_enabled": 1,            # নতুন task/campaign এলে সবাইকে মেসেজ
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -378,7 +385,12 @@ def save_settings(new):
                       ("daily_code_enabled",0,1),
                       ("daily_code_coins",0,100000),
                       ("daily_code_hour",0,23),
-                      ("daily_code_hour_end",0,24)]:
+                      ("daily_code_hour_end",0,24),
+                      ("daily_msg_enabled",0,1),
+                      ("daily_msg_hour",0,23),
+                      ("daily_msg_per_day",1,5),
+                      ("daily_msg_hour_end",0,24),
+                      ("new_task_msg_enabled",0,1)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -635,6 +647,14 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_saved_at BIGINT DEFAULT 0",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_reminder TEXT DEFAULT ''",
+            # দৈনিক সুন্দর মেসেজ: কোন দিন কয়টা গেছে (additive)
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_msg_day TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_msg_count INTEGER NOT NULL DEFAULT 0",
+            # নতুন task-এর খবর batch করার queue (additive)
+            """CREATE TABLE IF NOT EXISTS task_news_queue(
+              id SERIAL PRIMARY KEY, title TEXT, type TEXT DEFAULT '',
+              reward INTEGER DEFAULT 0, exclude_id BIGINT DEFAULT 0,
+              created BIGINT, sent INTEGER NOT NULL DEFAULT 0)""",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT DEFAULT 0",
             # বিজ্ঞাপন দেখে extra spin + দ্বিতীয় daily bonus (additive)
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spin_day TEXT DEFAULT ''",
@@ -1719,25 +1739,306 @@ def reminder_job():
         except Exception:  # noqa: BLE001 - একজন fail করলে বাকিরা চলবে
             pass
 
-def notify_new_task(reward, exclude_id=None):
-    """নতুন task এলে user-দের খবর — তবে দিনে ১টা reminder সীমার মধ্যেই,
-    তাই যারা আজ ইতিমধ্যে reminder পেয়েছে তারা আর পাবে না।"""
-    if not get_settings().get("reminders_enabled", 1):
+def _task_news_text(items):
+    lines_bn, lines_en = [], []
+    for it in items[:5]:
+        title = re.sub(r"[<>&]", "", str(it.get("title") or "নতুন task"))[:80]
+        lines_bn.append(f"• {title} — 🪙 {int(it.get('reward') or 0)} coin")
+        lines_en.append(f"• {title} — 🪙 {int(it.get('reward') or 0)} coins")
+    extra = len(items) - 5
+    if extra > 0:
+        lines_bn.append(f"• আরও {extra}টা নতুন কাজ!")
+        lines_en.append(f"• Plus {extra} more new tasks!")
+    return ("🆕 নতুন কাজ এসেছে! তাড়াতাড়ি শেষ করে coin নাও:\n"
+            + "\n".join(lines_bn)
+            + "\n\n🆕 New task is here! Finish it fast and earn coins:\n"
+            + "\n".join(lines_en))
+
+def flush_task_news(force=False):
+    """Queue-তে জমা নতুন task-এর খবর এক মেসেজে সবাইকে পাঠায়।
+    প্রথমটা সঙ্গে সঙ্গে, পরের ১০ মিনিটের মধ্যে এলে একসঙ্গে batch।"""
+    if not get_settings().get("new_task_msg_enabled", 1):
         return 0
+    init_db()
+    now = int(time.time())
+    with db() as c:
+        row = c.execute("SELECT value FROM meta WHERE key='task_news_at'").fetchone()
+        last = int(row["value"]) if row else 0
+        items = [dict(r) for r in c.execute(
+            "SELECT * FROM task_news_queue WHERE sent=0 ORDER BY id LIMIT 50")]
+        if not items:
+            return 0
+        if not force and last and now - last < 600:
+            return 0
+        ids = [it["id"] for it in items]
+        c.execute("UPDATE task_news_queue SET sent=1 WHERE id IN (%s)"
+                  % ",".join("?" * len(ids)), tuple(ids))
+        c.execute("INSERT INTO meta(key,value) VALUES('task_news_at',?)"
+                  " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                  (str(now),))
+        exclude = {int(it.get("exclude_id") or 0) for it in items}
+        rows = [dict(r) for r in c.execute(
+            "SELECT id FROM users WHERE banned=0 ORDER BY id LIMIT 500")]
+    payload_base = {"text": _task_news_text(items)}
+    if PUBLIC_URL:
+        payload_base["reply_markup"] = {"inline_keyboard": [[
+            {"text": "🚀 অ্যাপ খোলো / Open App",
+             "web_app": {"url": PUBLIC_URL + "/?v=7"}}]]}
+    sent = 0
+    for u in rows:
+        if u["id"] in exclude or u["id"] in ADMIN_IDS:
+            continue
+        try:
+            if tg_api("sendMessage", dict(payload_base, chat_id=u["id"])).get("ok"):
+                sent += 1
+        except Exception:  # noqa: BLE001 - block করা user সামলে চলবে
+            pass
+    return sent
+
+def notify_new_task(reward, exclude_id=None, title="", ttype=""):
+    """নতুন task/campaign এলেই সব user-কে bn+en মেসেজ (দৈনিক মেসেজের
+    নিয়মের বাইরে, ঘটনাভিত্তিক)। অল্প সময়ে অনেক এলে ১০ মিনিটে batch।"""
+    if not get_settings().get("new_task_msg_enabled", 1):
+        return 0
+    init_db()
+    with db() as c:
+        c.execute("INSERT INTO task_news_queue(title,type,reward,exclude_id,created)"
+                  " VALUES(?,?,?,?,?)",
+                  (str(title or "নতুন task")[:200], str(ttype or ""),
+                   int(reward or 0), int(exclude_id or 0), int(time.time())))
+    return flush_task_news()
+
+
+# ── দৈনিক সুন্দর মেসেজ: প্রতিদিন unique bn+en, code ছাড়া ──
+# দিনে default ২টা (সকাল+সন্ধ্যা), admin panel থেকে সংখ্যা/সময় বদলানো যায়।
+# বিদ্যমান reminder-এর সঙ্গে মিলিয়ে: reminder গেলে সেটা দিনের একটা
+# মেসেজ হিসেবে গোনা হয়, আর এই মেসেজ গেলে reminder আর যায় না —
+# যাতে মানুষ বিরক্ত হয়ে বট block না করে।
+DAILY_MSG_POOL = [
+    ("👀 জানো কি? আজকের daily bonus এখনো তোমার অপেক্ষায়! মাত্র একটা ছোট বিজ্ঞাপন দেখলেই {bonus} coin তোমার। দেরি করলে আজকেরটা হারাবে!",
+     "👀 Did you know? Today's daily bonus is still waiting for you! Just one short ad and {bonus} coins are yours. Wait too long and today's is gone!"),
+    ("🎡 আজ ভাগ্য কেমন? Spin ঘুরিয়ে দেখো — {spin_max} coin পর্যন্ত জিততে পারো! কে জানে, আজই তোমার lucky দিন কিনা!",
+     "🎡 How's your luck today? Try the spin — you can win up to {spin_max} coins! Who knows, today might be your lucky day!"),
+    ("👥 একজন বন্ধু ডাকলেই দুজনেই {ref} coin! বন্ধুটা শুধু join করে প্রথম task করলেই হবে। এমন সুযোগ প্রতিদিন আসে না!",
+     "👥 Invite one friend and you both get {ref} coins! They just join and do their first task. Chances like this don't come every day!"),
+    ("💸 তোমার balance এখন {balance} coin — withdraw-এর {sell_min} coin থেকে আর মাত্র {left} বাকি! প্রতিদিন একটু একটু করলেই পৌঁছে যাবে।",
+     "💸 Your balance is {balance} coins — only {left} more to reach the {sell_min}-coin withdrawal! A little every day gets you there."),
+    ("🏆 সাপ্তাহিক Top Ad Watchers-এ এই সপ্তাহে কে এগিয়ে জানো? ১ম পুরস্কার ১,০০০ coin! আজ কয়টা বিজ্ঞাপন দেখলে তুমি?",
+     "🏆 Who's leading this week's Top Ad Watchers? First prize is 1,000 coins! How many ads have you watched today?"),
+    ("🌅 নতুন দিন, নতুন সুযোগ! আজকের task গুলো দেখেছো? ছোট ছোট কাজেই coin জমে বড় হয়।",
+     "🌅 New day, new chance! Have you seen today's tasks? Small tasks add up to big coins."),
+    ("🔥 streak বাঁচিয়ে রাখো! প্রতিদিন check-in করলে ৭ম দিনে বড় bonus। আজকেরটা নেওয়া হয়েছে তো?",
+     "🔥 Keep your streak alive! Check in daily and day 7 brings a big bonus. Have you claimed today's?"),
+    ("🤔 ভাবো তো — দিনে মাত্র ৫ মিনিট দিলে মাসে কত coin জমতে পারে? আজ থেকেই শুরু করো, হিসাবটা নিজেই দেখবে!",
+     "🤔 Think about it — just 5 minutes a day, how many coins in a month? Start today and watch it grow!"),
+    ("🎁 আজকের সুযোগ হাতছাড়া কোরো না: daily bonus {bonus} coin + spin {spin_max} পর্যন্ত + বিজ্ঞাপনে প্রতিটায় ২০ coin!",
+     "🎁 Don't miss today's chance: daily bonus {bonus} coins + spin up to {spin_max} + 20 coins per ad!"),
+    ("⭐ তুমি কি জানো, বন্ধুরা task করলেও তুমি commission পাও? যত বেশি বন্ধু, তত বেশি আয় — নিজে কিছু না করেই!",
+     "⭐ Did you know you earn commission when your friends do tasks? More friends, more income — without lifting a finger!"),
+    ("📈 তোমার balance {balance} coin। আর {left} coin হলেই USDT withdraw! আজকের bonus-টা নিলেই আরেক ধাপ এগিয়ে যাবে।",
+     "📈 Your balance is {balance} coins. Just {left} more and you can withdraw USDT! Today's bonus takes you one step closer."),
+    ("🎯 আজকের quest: ৫টা বিজ্ঞাপন দেখলেই বাড়তি ১০০ coin! পারবে তো? অনেকেই কিন্তু পেরে গেছে।",
+     "🎯 Today's quest: watch 5 ads and get 100 extra coins! Can you do it? Many already have."),
+    ("💡 ছোট্ট টিপস: task শেষে বিজ্ঞাপন দেখলে coin দ্বিগুণ হয়! একই কাজে দ্বিগুণ লাভ, জানা ছিল?",
+     "💡 Quick tip: watch an ad after a task and your coins double! Double reward for the same work — did you know?"),
+    ("🌙 দিন শেষ হওয়ার আগে আজকের bonus-টা নিয়ে নাও। কাল নতুন দিনে নতুন bonus, কিন্তু আজকেরটা আজই শেষ!",
+     "🌙 Grab today's bonus before the day ends. Tomorrow brings a new one, but today's expires tonight!"),
+    ("👑 এই সপ্তাহের সেরা হতে চাও? বেশি বিজ্ঞাপন দেখলেই Top Ad Watchers-এর পুরস্কার তোমার হতে পারে!",
+     "👑 Want to be this week's best? Watch more ads and the Top Ad Watchers prize could be yours!"),
+    ("🪙 প্রতিটা coin-ই তোমাকে withdraw-এর কাছে নিয়ে যাচ্ছে। আজ কয়টা জমালে? অ্যাপ খুলে balance-টা দেখো তো!",
+     "🪙 Every coin brings you closer to withdrawal. How many did you earn today? Open the app and check your balance!"),
+    ("🎉 তোমার বন্ধুরা হয়তো ইতিমধ্যে coin জমাচ্ছে! পিছিয়ে পড়ো না — আজকের task গুলো শেষ করে ফেলো।",
+     "🎉 Your friends might already be earning coins! Don't fall behind — finish today's tasks."),
+    ("🔑 সাফল্যের চাবি হলো প্রতিদিন আসা। আজ এসেছো, এবার bonus আর spin-টা নিয়ে যাও!",
+     "🔑 The key to success is showing up daily. You're here — now claim your bonus and spin!"),
+    ("💰 {sell_min} coin মানেই ${sell_usd} USDT সরাসরি তোমার wallet-এ। তোমার বাকি মাত্র {left} coin!",
+     "💰 {sell_min} coins means ${sell_usd} USDT straight to your wallet. You only need {left} more!"),
+    ("🌟 আজ একটা নতুন task এসেছে কিনা দেখেছো? প্রতিদিনই নতুন সুযোগ আসে, শুধু চোখ রাখতে হয়।",
+     "🌟 Have you checked if a new task arrived today? New chances come daily — you just have to look."),
+    ("🎲 spin-এ আজ কত উঠবে বলে মনে হয়? {spin_max} coin পর্যন্ত যেতে পারে। ঘুরিয়ে দেখলেই জানা যাবে!",
+     "🎲 How much will the spin give you today? Up to {spin_max} coins. Only one way to find out!"),
+    ("🤝 বন্ধুকে ডাকো, দুজনেই {ref} coin পাও। একা আয়ের চেয়ে একসঙ্গে আয় অনেক মজার!",
+     "🤝 Invite a friend, both get {ref} coins. Earning together is much more fun than alone!"),
+    ("⏰ সময় কিন্তু থেমে থাকে না! আজকের daily bonus-এর মেয়াদ রাত ১২টা পর্যন্তই। এখনই নিয়ে নাও।",
+     "⏰ Time doesn't wait! Today's daily bonus expires at midnight. Claim it now."),
+    ("🏅 leaderboard-এ তোমার নাম কোথায়? আজ একটু বেশি task করলেই উপরে উঠে যেতে পারো!",
+     "🏅 Where's your name on the leaderboard? A few more tasks today could move you up!"),
+    ("🌈 মন খারাপ? একটা spin ঘোরাও, coin জিতলে মনও ভালো হয়ে যাবে! সঙ্গে daily bonus-ও ready।",
+     "🌈 Feeling down? Spin the wheel — winning coins lifts the mood! Your daily bonus is ready too."),
+    ("📱 মাত্র ১ মিনিট! একটা বিজ্ঞাপন দেখলেই ২০ coin। দিনে ২০টা পর্যন্ত দেখা যায় — হিসাব করো তো কত হয়!",
+     "📱 Just 1 minute! One ad = 20 coins. Up to 20 ads a day — do the math!"),
+    ("🚀 তোমার যাত্রা শুরু হয়ে গেছে, balance {balance} coin। থামলেই পিছিয়ে পড়বে, চলতেই থাকো!",
+     "🚀 Your journey has begun — {balance} coins so far. Stop now and you fall behind. Keep going!"),
+    ("🎊 সপ্তাহ শেষে পুরস্কার! Top Ad Watchers-এর ১ম জন পাবে ১,০০০ coin। তুমি কি দৌড়ে আছো?",
+     "🎊 End-of-week prizes! Top Ad Watchers' winner gets 1,000 coins. Are you in the race?"),
+    ("💎 ধৈর্য ধরো, প্রতিদিন জমাও। ছোট ছোট coin-ই একদিন বড় withdraw হয়ে আসবে। আজকেরটা নেওয়া হয়েছে?",
+     "💎 Be patient, earn daily. Small coins become a big withdrawal one day. Claimed today's yet?"),
+    ("🔔 মনে করিয়ে দিচ্ছি: আজকের bonus, spin আর quest — তিনটাই তোমার জন্য অপেক্ষা করছে। কোনটা আগে নেবে?",
+     "🔔 Friendly reminder: today's bonus, spin and quest are all waiting for you. Which one first?"),
+    ("🌻 শুভ দিন! আজ একটু হাসো, একটু coin জমাও। JoyGram তোমার পাশেই আছে প্রতিদিন।",
+     "🌻 Have a great day! Smile a little, earn a little. JoyGram is with you every day."),
+    ("🏁 withdraw-এর দৌড়ে তুমি কতদূর? আর {left} coin বাকি। আজকের task গুলো করলেই অনেকটা এগিয়ে যাবে!",
+     "🏁 How far are you in the withdrawal race? {left} coins to go. Today's tasks will move you a lot closer!"),
+]
+
+def _daily_msg_targets(day, st):
+    """আজকের মেসেজের random সময়(গুলো): জানালার (default সকাল ৮টা–
+    দুপুর ১২টা) মধ্যে, প্রতিদিন আলাদা মিনিটে।"""
+    n = max(1, min(5, int(st.get("daily_msg_per_day", 1))))
+    start_h = max(0, min(23, int(st.get("daily_msg_hour", 8))))
+    end_h = max(start_h + 1, min(24, int(st.get("daily_msg_hour_end", 12))))
+    window = (end_h - start_h) * 60
+    seg = max(1, window // n)
+    base = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=TZ)
+    out = []
+    for i in range(n):
+        h = int(hashlib.md5(f"daily-msg:{day}:{i}".encode()).hexdigest()[:8], 16)
+        minute = start_h * 60 + i * seg + (h % seg)
+        out.append(base + timedelta(minutes=minute))
+    return out
+
+def _daily_msg_slots(st):
+    return [t.hour for t in _daily_msg_targets(today_str(), st)]
+
+def _daily_msg_index(day, slot):
+    """তারিখ+slot অনুযায়ী pool ঘূর্ণন — পরপর দুই মেসেজ এক নয়।"""
+    try:
+        ordinal = datetime.strptime(day, "%Y-%m-%d").toordinal()
+    except Exception:  # noqa: BLE001
+        ordinal = 0
+    return (ordinal * 5 + slot) % len(DAILY_MSG_POOL)
+
+def daily_msg_text(user, day=None, slot=0, st=None):
+    """একজন user-এর জন্য আজকের unique bn+en মেসেজ (code ছাড়া)।"""
+    st = st or get_settings()
+    day = day or today_str()
+    bn, en = DAILY_MSG_POOL[_daily_msg_index(day, slot)]
+    balance = int(user.get("balance") or 0)
+    sell_min = max(1, int(st.get("sell_min_coins", 15000)))
+    usd = sell_min / max(1, int(st.get("sell_coins_per_usd", 7500)))
+    fmt = {
+        "bonus": st.get("daily_bonus", 25),
+        "spin_max": st.get("spin_max", 40),
+        "ref": st.get("ref_join_bonus", 200),
+        "balance": f"{balance:,}",
+        "left": f"{max(0, sell_min - balance):,}",
+        "sell_min": f"{sell_min:,}",
+        "sell_usd": ("%.2f" % usd).rstrip("0").rstrip("."),
+    }
+    name = str(user.get("name") or "").strip()
+    name = re.sub(r"[<>&]", "", name)[:40]
+    greet = (f"☀️ হ্যালো {name}! / Hello {name}!\n\n" if name
+             else "☀️ হ্যালো! / Hello!\n\n")
+    text = (greet + bn.format(**fmt) + "\n\n" + en.format(**fmt)
+            + f"\n\n💰 তোমার balance: {fmt['balance']} coin · withdraw পর্যন্ত আর {fmt['left']} coin"
+            + f"\n💰 Your balance: {fmt['balance']} coins · {fmt['left']} more to withdraw")
+    # streak ঝুঁকিতে থাকলে বাড়তি লাইন (reminder-এর কাজটাও এখানেই)
+    try:
+        yesterday = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
+        if (user.get("last_daily") == yesterday
+                and int(user.get("streak") or 0) >= 2
+                and user.get("last_daily") != day):
+            text += (f"\n\n🔥 তোমার {int(user['streak'])} দিনের streak ভাঙতে যাচ্ছে!"
+                     " আজ check-in করলেই বাঁচবে।"
+                     f"\n🔥 Your {int(user['streak'])}-day streak is about to break!"
+                     " Check in today to save it.")
+    except Exception:  # noqa: BLE001
+        pass
+    return text
+
+def _send_daily_msg(user, slot, st):
+    payload = {"chat_id": user["id"],
+               "text": daily_msg_text(user, slot=slot, st=st)}
+    if PUBLIC_URL:
+        payload["reply_markup"] = {"inline_keyboard": [[
+            {"text": "🚀 অ্যাপ খোলো / Open App",
+             "web_app": {"url": PUBLIC_URL + "/?v=7"}}]]}
+    return bool(tg_api("sendMessage", payload).get("ok"))
+
+def daily_msg_job(force_slot=None):
+    """সময় হলে সব সক্রিয় user-কে আজকের unique মেসেজ পাঠায়।
+    দিনে daily_msg_per_day-এর বেশি নয়; reminder আজ গিয়ে থাকলে
+    সেটা একটা হিসেবে গোনা হয়। Miss হওয়া slot পরে জোড়া পাঠায় না —
+    একবারে একটাই, বাকিটা বাদ। Banned-কে নয়, block করা user-এর
+    error সামলে বাকিদের পাঠানো চলবে।"""
+    st = get_settings()
+    if not st.get("daily_msg_enabled", 1):
+        return 0
+    now = datetime.now(TZ)
+    targets = _daily_msg_targets(today_str(), st)
+    if force_slot is None:
+        due = sum(1 for t in targets if now >= t)
+        if due == 0 or now.hour >= 23:
+            return 0
+    else:
+        due = max(1, min(len(targets), int(force_slot) + 1))
     today = today_str()
     with db() as c:
         rows = [dict(r) for r in c.execute(
-            "SELECT id,lang FROM users WHERE banned=0 AND id!=?"
-            " AND (last_reminder IS NULL OR last_reminder!=?)"
-            " ORDER BY id LIMIT 500", (exclude_id or -1, today))]
+            "SELECT id,name,balance,lang,last_daily,streak,last_reminder,"
+            "daily_msg_day,daily_msg_count FROM users WHERE banned=0"
+            " ORDER BY id LIMIT 500")]
     sent = 0
     for u in rows:
         try:
-            if send_reminder(u, "task", reward=reward):
+            if u["id"] in ADMIN_IDS:
+                continue
+            count = int(u.get("daily_msg_count") or 0) \
+                if u.get("daily_msg_day") == today else 0
+            # আজ reminder/task-খবর গিয়ে থাকলে সেটাই দিনের একটা মেসেজ
+            if count == 0 and u.get("last_reminder") == today:
+                count = 1
+            if count >= due:
+                continue
+            slot = due - 1
+            # আগে mark, যাতে দুই জায়গা থেকে একসাথে ডাকলেও double না যায়
+            with db() as c:
+                cur = c.execute(
+                    "UPDATE users SET daily_msg_day=?,daily_msg_count=?,"
+                    "last_reminder=? WHERE id=? AND banned=0 AND"
+                    " (daily_msg_day IS NULL OR daily_msg_day!=?"
+                    "  OR daily_msg_count<?)",
+                    (today, due, today, u["id"], today, due))
+                if cur.rowcount == 0:
+                    continue
+            if _send_daily_msg(u, slot, st):
                 sent += 1
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 - একজন fail করলে বাকিরা চলবে
             pass
     return sent
+
+def daily_msg_launch_once():
+    """চালুর দিন (আজ সন্ধ্যা হয়ে গেছে) আজকের মেসেজটা একবার এখনই
+    পাঠায়; meta flag-এ আর কখনো নয়। কাল থেকে সকাল ৮–১২টার মধ্যে।"""
+    try:
+        init_db()
+        with db() as c:
+            row = c.execute("SELECT value FROM meta WHERE key='daily_msg_launch'").fetchone()
+            if row:
+                return 0
+            c.execute("INSERT INTO meta(key,value) VALUES('daily_msg_launch',?)",
+                      (today_str(),))
+        return daily_msg_job(force_slot=0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+def daily_msg_info():
+    """Admin panel-এর জন্য আজকের মেসেজের preview ও অবস্থা।"""
+    st = get_settings()
+    slots = _daily_msg_slots(st)
+    sample = {"name": "বন্ধু", "balance": 0, "last_daily": "", "streak": 0}
+    return {
+        "enabled": int(st.get("daily_msg_enabled", 1)),
+        "per_day": int(st.get("daily_msg_per_day", 1)),
+        "hour": int(st.get("daily_msg_hour", 8)),
+        "hour_end": int(st.get("daily_msg_hour_end", 12)),
+        "slots": slots,
+        "target_times": [t.strftime("%H:%M") for t in
+                         _daily_msg_targets(today_str(), st)],
+        "pool_size": len(DAILY_MSG_POOL),
+        "preview": [daily_msg_text(sample, slot=i, st=st)
+                    for i in range(len(slots))],
+    }
 
 
 # ── দৈনিক promo code (2026-12-26) ──
@@ -1885,7 +2186,7 @@ def run_periodic(force=False):
         c.execute("INSERT INTO meta(key,value) VALUES('periodic_at',?)"
                   " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                   (str(now),))
-    for job in (daily_code_job, daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, reminder_job):
+    for job in (daily_code_job, daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, daily_msg_job, flush_task_news, reminder_job):
         try:
             job()
         except Exception:  # noqa: BLE001 - একটা ফেল করলে বাকিগুলো চলবে
@@ -1953,6 +2254,12 @@ class handler(BaseHTTPRequestHandler):
             ga_demo_expand_once()   # demo-তে ১০ নাম, ৫ লাইন (একবার)
             ga_demo_delete_once()   # জয়ের নির্দেশে demo পোস্ট মুছো (একবার)
             daily_code_job()        # দৈনিক code catch-up (দিনে একবারই পোস্ট)
+            try:
+                daily_msg_launch_once()  # চালুর দিন আজকেরটা এখনই (একবার)
+                daily_msg_job()     # দৈনিক সুন্দর মেসেজ catch-up (সময় হলে)
+                flush_task_news()   # batch করা নতুন task-এর খবর (১০ মিনিট পর)
+            except Exception:  # noqa: BLE001 - health কখনো আটকাবে না
+                pass
             me = tg_api("getMe") if BOT_TOKEN else {"ok": False}
             return self.send_json({"ok": True,
                                    "bot": me.get("result", {}).get("username"),
@@ -2189,6 +2496,7 @@ class handler(BaseHTTPRequestHandler):
                                     " WHERE key='ga_demo_err'").fetchone()
                 stats["ga_demo_err"] = _ga_err["value"] if _ga_err else ""
                 stats["daily_code"] = daily_code_info()
+                stats["daily_msg"] = daily_msg_info()
                 return self.send_json({"ok": True, "stats": stats,
                                        "giveaways": _gas,
                                        "campaigns": campaigns, "tasks": tasks,
@@ -2433,7 +2741,7 @@ class handler(BaseHTTPRequestHandler):
                           (ctype, titles.get(ctype, "টাস্ক") + f" ({link})", link,
                            chat_id, unit_reward, camp_id))
             try:
-                notify_new_task(unit_reward, exclude_id=uid)
+                notify_new_task(unit_reward, exclude_id=uid, title=titles.get(ctype, "নতুন task"), ttype=ctype)
             except Exception:  # noqa: BLE001 - notification fail হলেও campaign ঠিক থাকবে
                 pass
             return self.send_json({"ok": True, "campaign_id": camp_id,
@@ -2500,7 +2808,7 @@ class handler(BaseHTTPRequestHandler):
                         (camp["type"], title, camp["link"], camp["chat_id"], reward, camp_id))
             notified = 0
             try:
-                notified = notify_new_task(reward, exclude_id=camp["owner"])
+                notified = notify_new_task(reward, exclude_id=camp["owner"], title=titles.get(camp["type"], "নতুন task"), ttype=camp["type"])
             except Exception:  # noqa: BLE001
                 pass
             return self.send_json({"ok": True, "notified": notified})
@@ -3176,6 +3484,19 @@ class handler(BaseHTTPRequestHandler):
                         info["error"] = "পোস্ট হয়নি: " + str(info.get("error", ""))
                     return self.send_json(info)
                 return self.send_json({"ok": False, "error": "অজানা action"})
+            if path == "/api/admin/daily-msg":
+                # 💌 দৈনিক মেসেজ: test শুধু admin-এর কাছেই যাবে
+                action = data.get("action", "test")
+                if action == "test":
+                    st = get_settings()
+                    slots = _daily_msg_slots(st)
+                    slot = max(0, min(len(slots) - 1,
+                                      int(data.get("slot", len(slots) - 1))))
+                    me = dict(user)
+                    ok = _send_daily_msg(me, slot, st)
+                    return self.send_json({"ok": ok, "slot": slot,
+                        "error": "" if ok else "test মেসেজ যায়নি"})
+                return self.send_json({"ok": False, "error": "অজানা action"})
             if path == "/api/admin/promo":
                 code = str(data.get("code", "")).strip().upper()
                 action = data.get("action", "create")
@@ -3324,7 +3645,7 @@ class handler(BaseHTTPRequestHandler):
                 task_id_new = cur.lastrowid
         if action == "create":
             try:
-                notify_new_task(reward)
+                notify_new_task(reward, title=title, ttype=ttype)
             except Exception:  # noqa: BLE001
                 pass
             return self.send_json({"ok": True, "task_id": task_id_new})
