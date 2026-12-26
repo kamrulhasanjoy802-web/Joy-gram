@@ -2051,6 +2051,9 @@ function renderAdminLive(d){
     + '<input class="inp num" id="new-promo-uses" type="number" value="1000" style="flex:1" placeholder="কতজন"></div>'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminCreatePromo()">প্রোমো কোড বানাও</button>'
 
+    + '</details><details class="adm-sec"><summary>🎁 Giveaway ভোট ('
+    + ((d.giveaways||[]).length) + ')</summary>' + giveawayAdminHtml(d)
+
     + '</details><details class="adm-sec"><summary>📢 ঘোষণা পাঠান</summary><label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
     + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
     + '<button class="btn btn-blue" style="margin-top:12px" onclick="broadcast()">বট দিয়ে পাঠান</button>'
@@ -2058,6 +2061,106 @@ function renderAdminLive(d){
     + '<button class="btn" style="width:100%;color:var(--muted)" onclick="closeSheet()">বন্ধ করুন</button>');
   window._admUserRow = userRow;
   admTransferAllPreview(true);
+}
+/* ── 🎁 Giveaway ভোট (channel পোস্টে username বাটন) ── */
+function giveawayAdminHtml(d){
+  var h = '<p class="note">Channel-এ giveaway ভোটের পোস্ট যাবে — এক ID এক ভোট, '
+    + 'ভোট দিতে channel-এ join আবশ্যক। পোস্টে লেখা থাকবে admin চাইলে কারো ভোট '
+    + 'বাড়িয়ে/কমিয়ে দিতে পারবেন।</p>';
+  if (d.stats && d.stats.ga_demo_err)
+    h += '<p class="note" style="color:#ff8a8a">⚠️ Demo পোস্টে সমস্যা: '
+      + esc(d.stats.ga_demo_err) + ' — বট channel-এর admin আছে কিনা দেখো।</p>';
+  (d.giveaways||[]).forEach(function(g){
+    var ranked = (g.candidates||[]).slice().sort(function(a,b){return b.votes-a.votes;});
+    h += '<div class="row-card" style="box-shadow:none;margin-bottom:9px;align-items:flex-start">'
+      + '<div class="grow"><b>' + (g.is_demo ? '🧪 DEMO · ' : '🎁 ') + esc(g.title) + '</b>'
+      + '<p>🏆 ' + esc(g.prize) + ' · '
+      + (g.status === 'open' ? '▶️ ভোট চলছে' : g.status === 'closed' ? '⏹ বন্ধ' : '📝 draft')
+      + (g.ends_at ? '<br>⏰ শেষ: ' + new Date(g.ends_at*1000).toLocaleString("bn-BD") : '')
+      + (g.link ? '<br><a href="' + esc(g.link) + '" target="_blank">' + esc(g.link) + '</a>' : '')
+      + '</p>';
+    ranked.forEach(function(cd, i){
+      h += '<p>' + (i===0 && cd.votes>0 ? '🥇 ' : '') + '@' + esc(cd.username)
+        + ' — <b>' + cd.votes + '</b> ভোট'
+        + (cd.adjust ? ' (admin ' + (cd.adjust>0?'+':'') + cd.adjust + ')' : '')
+        + '</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px">'
+        + admBtn("+১০ ভোট", "adminGaAdjust(" + g.id + "," + cd.id + ",10)", 1)
+        + admBtn("−১০ ভোট", "adminGaAdjust(" + g.id + "," + cd.id + ",-10)", 1)
+        + admBtn("পরিমাণ দাও", "adminGaAdjustPrompt(" + g.id + "," + cd.id + ")", 1)
+        + admBtn("🗑 প্রার্থী মুছো", "adminGaRemoveCand(" + g.id + "," + cd.id + ")")
+        + '</div>';
+    });
+    h += '<input class="inp" id="ga-cands-' + g.id + '" '
+      + 'placeholder="প্রার্থী username, যেমন: @name1 @name2">'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+      + admBtn("➕ প্রার্থী যোগ করো", "adminGaAddCands(" + g.id + ")", 1)
+      + admBtn("📢 Channel-এ পোস্ট করো", "adminGaPost(" + g.id + ")", 1)
+      + (g.status === 'open'
+          ? admBtn("⏹ ভোট বন্ধ করো", "adminGaAction(" + g.id + ",'close')", 1)
+          : admBtn("▶️ ভোট চালু করো", "adminGaAction(" + g.id + ",'open')", 1))
+      + admBtn("🏆 ফলাফল পোস্ট করো", "adminGaResult(" + g.id + ")", 1)
+      + admBtn("🗑 Giveaway মুছো", "adminGaDelete(" + g.id + ")")
+      + '</div></div></div>';
+  });
+  h += '<label class="f">নতুন giveaway বানাও</label>'
+    + '<input class="inp" id="ga-new-title" placeholder="শিরোনাম, যেমন: 200 Stars Giveaway">'
+    + '<input class="inp" id="ga-new-prize" placeholder="পুরস্কার, যেমন: 200 ⭐ Stars" style="margin-top:8px">'
+    + '<label class="f">ভোট শেষের সময়</label>'
+    + '<input class="inp" id="ga-new-ends" type="datetime-local">'
+    + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminGaCreate()">🎁 Giveaway বানাও</button>'
+    + '<p class="note">বানানোর পর প্রার্থী username যোগ করে "Channel-এ পোস্ট করো" চাপলেই ভোট শুরু। '
+    + 'পুরস্কার তুমি নিজে Telegram থেকে Stars gift পাঠাবে।</p>';
+  return h;
+}
+function adminGaCall(body, okMsg){
+  apiCall("/api/admin/giveaway", body).then(function(d){
+    toast(d.ok ? (okMsg + (d.link ? " " + d.link : "")) : (d.error || "হয়নি"));
+    openAdmin();
+  }).catch(function(){ toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+}
+function adminGaCreate(){
+  var ends = document.getElementById("ga-new-ends").value;
+  adminGaCall({action:"create",
+    title: document.getElementById("ga-new-title").value,
+    prize: document.getElementById("ga-new-prize").value,
+    ends_at: ends ? Math.floor(new Date(ends).getTime()/1000) : 0},
+    "🎁 Giveaway তৈরি ✅ এবার প্রার্থী যোগ করো");
+}
+function adminGaAddCands(gid){
+  adminGaCall({action:"add_candidates", giveaway_id:gid,
+    usernames: document.getElementById("ga-cands-" + gid).value},
+    "✅ প্রার্থী যোগ হয়েছে");
+}
+function adminGaRemoveCand(gid, cid){
+  if (!confirm("এই প্রার্থী ও তার ভোট মুছে যাবে। নিশ্চিত?")) return;
+  adminGaCall({action:"remove_candidate", giveaway_id:gid, candidate_id:cid}, "🗑 মুছা হয়েছে");
+}
+function adminGaAction(gid, action){
+  adminGaCall({action:action, giveaway_id:gid},
+    action === "open" ? "▶️ ভোট চালু" : "⏹ ভোট বন্ধ");
+}
+function adminGaPost(gid){
+  if (!confirm("Channel-এ giveaway পোস্ট যাবে ও ভোট চালু হবে। নিশ্চিত?")) return;
+  adminGaCall({action:"post", giveaway_id:gid}, "📢 পোস্ট গেছে ✅");
+}
+function adminGaResult(gid){
+  if (!confirm("ভোট বন্ধ হয়ে ফলাফল channel-এ পোস্ট হবে। নিশ্চিত?")) return;
+  adminGaCall({action:"result_post", giveaway_id:gid}, "🏆 ফলাফল পোস্ট গেছে ✅");
+}
+function adminGaDelete(gid){
+  if (!confirm("Giveaway, তার channel পোস্ট ও সব ভোট মুছে যাবে। নিশ্চিত?")) return;
+  adminGaCall({action:"delete", giveaway_id:gid}, "🗑 মুছা হয়েছে");
+}
+function adminGaAdjust(gid, cid, delta){
+  adminGaCall({action:"adjust", giveaway_id:gid, candidate_id:cid, delta:delta},
+    "✅ ভোট " + (delta > 0 ? "+" : "") + delta + " হয়েছে, পোস্ট update হয়েছে");
+}
+function adminGaAdjustPrompt(gid, cid){
+  var v = prompt("কত ভোট বাড়াবে/কমাবে? বাড়াতে 50, কমাতে -50 লিখো:");
+  if (v === null) return;
+  var delta = parseInt(v, 10);
+  if (!delta) { toast("ঠিক সংখ্যা দাও"); return; }
+  adminGaAdjust(gid, cid, delta);
 }
 function adminSale(id, action){
   if (!confirm(action === "paid"

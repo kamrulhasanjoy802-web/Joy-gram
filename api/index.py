@@ -520,7 +520,7 @@ class _Conn:
         s = s.replace("CAST(id AS TEXT) LIKE ?", "CAST(id AS TEXT) LIKE %s")
         s = s.replace("?", "%s")
         # psycopg3: literal % in LIKE patterns from params is fine; SQL has none
-        want_id = bool(re.match(r"INSERT INTO (campaigns|tasks|history|coin_sales)\b", s)) \
+        want_id = bool(re.match(r"INSERT INTO (campaigns|tasks|history|coin_sales|giveaways|giveaway_candidates)\b", s)) \
             and "RETURNING" not in s.upper()
         if want_id:
             s += " RETURNING id"
@@ -631,6 +631,23 @@ def init_db():
             """CREATE TABLE IF NOT EXISTS task_doubles(
               user_id BIGINT, task_id INTEGER, coins INTEGER,
               day TEXT, at BIGINT, PRIMARY KEY(user_id, task_id))""",
+            # Giveaway ভোট (2026-12-26): channel পোস্টে username বাটনে ভোট
+            """CREATE TABLE IF NOT EXISTS giveaways(
+              id SERIAL PRIMARY KEY, title TEXT, prize TEXT,
+              ends_at BIGINT DEFAULT 0, status TEXT DEFAULT 'draft',
+              channel TEXT DEFAULT 'joygramofficial',
+              message_id BIGINT DEFAULT 0, is_demo INTEGER DEFAULT 0,
+              created BIGINT)""",
+            """CREATE TABLE IF NOT EXISTS giveaway_candidates(
+              id SERIAL PRIMARY KEY, giveaway_id INTEGER, username TEXT,
+              adjust BIGINT NOT NULL DEFAULT 0,
+              UNIQUE(giveaway_id, username))""",
+            """CREATE TABLE IF NOT EXISTS giveaway_votes(
+              giveaway_id INTEGER, user_id BIGINT, candidate_id INTEGER,
+              at BIGINT, PRIMARY KEY(giveaway_id, user_id))""",
+            """CREATE TABLE IF NOT EXISTS giveaway_adjust_log(
+              id SERIAL PRIMARY KEY, giveaway_id INTEGER,
+              candidate_id INTEGER, delta BIGINT, reason TEXT, at BIGINT)""",
             # সব user-কে একসাথে transfer: একই পাঠানো দুইবার যেন না হয়
             """CREATE TABLE IF NOT EXISTS admin_transfers(
               idempotency_key TEXT PRIMARY KEY, admin_id BIGINT,
@@ -743,6 +760,235 @@ def gate_bot_status():
     _GATE_BOT_CACHE.update(at=now, data=out)
     return out
 
+
+# ── Giveaway ভোট: channel পোস্টে username বাটন, এক ID এক ভোট ──
+# ভোট দিতে channel-এ join আবশ্যক (getChatMember)। Admin ভোট +/− করতে
+# পারবে — এই নিয়ম পোস্টেই লেখা থাকে, গোপন নয়।
+_GA_EDIT_AT = {}   # giveaway_id -> শেষ edit-এর সময় (rate-limit)
+
+def ga_clean_username(u):
+    u = str(u or "").strip().lstrip("@")
+    u = re.sub(r"[^A-Za-z0-9_]", "", u)[:32]
+    return u
+
+def ga_load(gid):
+    with db() as c:
+        g = c.execute("SELECT * FROM giveaways WHERE id=?", (gid,)).fetchone()
+        if not g:
+            return None, []
+        g = dict(g)
+        cands = [dict(r) for r in c.execute(
+            """SELECT gc.id, gc.username, gc.adjust,
+                 (SELECT COUNT(*) FROM giveaway_votes v
+                   WHERE v.candidate_id=gc.id) AS real_votes
+               FROM giveaway_candidates gc WHERE gc.giveaway_id=?
+               ORDER BY gc.id""", (gid,))]
+    for cd in cands:
+        cd["votes"] = max(0, int(cd["real_votes"]) + int(cd["adjust"] or 0))
+    return g, cands
+
+def ga_ends_text(g):
+    if not g.get("ends_at"):
+        return ""
+    dt = datetime.fromtimestamp(int(g["ends_at"]), TZ)
+    return dt.strftime("%d %b %Y, %I:%M %p") + " (ঢাকা সময় / Dhaka time)"
+
+def ga_post_text(g, cands):
+    demo = bool(g.get("is_demo"))
+    lines = []
+    if demo:
+        lines.append("🧪 <b>DEMO / পরীক্ষামূলক পোস্ট</b> — এটা আসল giveaway নয়, "
+                     "শুধু দেখার জন্য। This is NOT a real giveaway.")
+        lines.append("")
+    lines.append("🎁✨ <b>" + _ga_esc(g["title"]) + "</b> ✨🎁")
+    lines.append("")
+    lines.append("🏆 পুরস্কার / Prize: <b>" + _ga_esc(g["prize"]) + "</b>")
+    if ga_ends_text(g):
+        lines.append("⏰ শেষ / Ends: " + ga_ends_text(g))
+    lines.append("")
+    lines.append("🗳 <b>কীভাবে ভোট দেবে / How to vote:</b>")
+    lines.append("নিচে তোমার পছন্দের username-এর বাটনে চাপ দাও।")
+    lines.append("Tap the button of your favourite username below.")
+    lines.append("")
+    lines.append("📌 <b>নিয়ম / Rules:</b>")
+    lines.append("• একটা ID দিয়ে একটাই ভোট / One vote per ID")
+    lines.append("• ভোট দিতে অবশ্যই এই channel-এ join থাকতে হবে / "
+                 "You must join this channel to vote")
+    lines.append("• ⚠️ Admin চাইলে কারো ভোট বাড়িয়ে বা কমিয়ে দিতে পারবেন / "
+                 "Admin may increase or decrease anyone's votes.")
+    lines.append("")
+    total = sum(cd["votes"] for cd in cands)
+    lines.append("👥 মোট ভোট / Total votes: <b>" + str(total) + "</b>")
+    lines.append("👇 এখনই ভোট দাও / Vote now 👇")
+    return "\n".join(lines)
+
+def _ga_esc(t):
+    return (str(t or "").replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;"))
+
+def ga_keyboard(g, cands):
+    rows = []
+    for cd in cands:
+        rows.append([{"text": "🗳 @" + cd["username"] + " — " + str(cd["votes"]),
+                      "callback_data": "gv:%d:%d" % (g["id"], cd["id"])}])
+    return {"inline_keyboard": rows}
+
+def ga_ensure_webhook():
+    """callback_query যেন webhook-এ আসে (আগের allowed_updates-এ ছিল না)।"""
+    if BOT_TOKEN and PUBLIC_URL:
+        tg_api("setWebhook", {"url": PUBLIC_URL + "/webhook/" + WEBHOOK_SECRET,
+               "allowed_updates": ["message", "chat_member",
+                                   "pre_checkout_query", "callback_query"]})
+
+def ga_publish(gid):
+    """Channel-এ পোস্ট দাও (আগে থাকলে edit)। (ok, link_or_error)"""
+    g, cands = ga_load(gid)
+    if not g:
+        return False, "giveaway পাওয়া যায়নি"
+    if not cands:
+        return False, "আগে প্রার্থী username যোগ করো"
+    ga_ensure_webhook()
+    payload = {"chat_id": "@" + (g["channel"] or "joygramofficial"),
+               "text": ga_post_text(g, cands), "parse_mode": "HTML",
+               "reply_markup": ga_keyboard(g, cands)}
+    if g.get("message_id"):
+        res = tg_api("editMessageText",
+                     dict(payload, message_id=int(g["message_id"])))
+        if res.get("ok") or "not modified" in str(res.get("description", "")):
+            return True, "https://t.me/%s/%d" % (g["channel"], g["message_id"])
+        # edit fail (পোস্ট মুছে গেছে?) — নতুন পোস্ট দাও
+    res = tg_api("sendMessage", payload)
+    if not res.get("ok"):
+        return False, str(res.get("description") or "পোস্ট হয়নি")[:200]
+    mid = (res.get("result") or {}).get("message_id")
+    with db() as c:
+        c.execute("UPDATE giveaways SET message_id=? WHERE id=?", (mid, gid))
+    return True, "https://t.me/%s/%d" % (g["channel"], mid)
+
+def ga_refresh_post(gid, force=False):
+    """ভোট বদলালে পোস্টের সংখ্যা update (৫ সেকেন্ডে একবারের বেশি নয়)।"""
+    now = time.time()
+    if not force and now - _GA_EDIT_AT.get(gid, 0) < 5:
+        return
+    _GA_EDIT_AT[gid] = now
+    g, cands = ga_load(gid)
+    if not g or not g.get("message_id"):
+        return
+    tg_api("editMessageText",
+           {"chat_id": "@" + (g["channel"] or "joygramofficial"),
+            "message_id": int(g["message_id"]),
+            "text": ga_post_text(g, cands), "parse_mode": "HTML",
+            "reply_markup": ga_keyboard(g, cands)})
+
+def ga_handle_vote(cq):
+    """Channel পোস্টের বাটন চাপলে। সব উত্তর callback popup-এ।"""
+    cq_id = cq.get("id")
+    frm = cq.get("from") or {}
+    uid = frm.get("id")
+    bn = str(frm.get("language_code") or "").startswith("bn")
+    def answer(text, alert=False):
+        tg_api("answerCallbackQuery", {"callback_query_id": cq_id,
+               "text": text, "show_alert": alert})
+    try:
+        _, gid_s, cid_s = str(cq.get("data") or "").split(":")
+        gid, cid = int(gid_s), int(cid_s)
+    except Exception:
+        return answer("⚠️ ভুল অনুরোধ" if bn else "⚠️ Invalid request", True)
+    g, cands = ga_load(gid)
+    cand = next((x for x in cands if x["id"] == cid), None)
+    if not g or not cand:
+        return answer("⚠️ এই giveaway আর নেই" if bn
+                      else "⚠️ This giveaway no longer exists", True)
+    if g["status"] != "open" or (g.get("ends_at") and time.time() > g["ends_at"]):
+        return answer("⏰ ভোট শেষ হয়ে গেছে" if bn else "⏰ Voting has ended", True)
+    # channel membership আবশ্যক — যাচাই fail হলে ভোট নেওয়া হবে না
+    res = tg_api("getChatMember",
+                 {"chat_id": "@" + (g["channel"] or "joygramofficial"),
+                  "user_id": int(uid)})
+    status = (res.get("result") or {}).get("status") if res.get("ok") else None
+    if status not in ("member", "administrator", "creator", "restricted"):
+        return answer(("📢 আগে @" + g["channel"] + " channel-এ join করো, "
+                       "তারপর ভোট দাও") if bn else
+                      ("📢 Join @" + g["channel"] + " first, then vote"), True)
+    with db() as c:
+        prev = c.execute(
+            """SELECT v.candidate_id, gc.username FROM giveaway_votes v
+               JOIN giveaway_candidates gc ON gc.id=v.candidate_id
+               WHERE v.giveaway_id=? AND v.user_id=?""", (gid, uid)).fetchone()
+        if prev:
+            return answer(("✅ তুমি ইতিমধ্যে @" + prev["username"] +
+                           "-কে ভোট দিয়েছো") if bn else
+                          ("✅ You already voted for @" + prev["username"]), True)
+        c.execute("INSERT INTO giveaway_votes(giveaway_id,user_id,"
+                  "candidate_id,at) VALUES(?,?,?,?)",
+                  (gid, uid, cid, int(time.time())))
+    answer(("🎉 ভোট গৃহীত! @" + cand["username"]) if bn
+           else ("🎉 Vote counted! @" + cand["username"]))
+    ga_refresh_post(gid)
+
+def ga_result_text(g, cands):
+    ranked = sorted(cands, key=lambda x: -x["votes"])
+    lines = []
+    if g.get("is_demo"):
+        lines.append("🧪 <b>DEMO ফলাফল / Demo result</b> — আসল নয়")
+        lines.append("")
+    lines.append("🏆 <b>" + _ga_esc(g["title"]) + " — ফলাফল / Result</b>")
+    lines.append("🎁 পুরস্কার / Prize: <b>" + _ga_esc(g["prize"]) + "</b>")
+    lines.append("")
+    medals = ["🥇", "🥈", "🥉"]
+    for i, cd in enumerate(ranked):
+        lines.append((medals[i] if i < 3 else "▫️") + " @" + cd["username"]
+                     + " — <b>" + str(cd["votes"]) + "</b> ভোট/votes")
+    if ranked:
+        lines.append("")
+        lines.append("🎉 বিজয়ী / Winner: <b>@" + ranked[0]["username"] + "</b>")
+    return "\n".join(lines)
+
+def ga_demo_seed_once():
+    """একবারই: ৫টা demo username দিয়ে demo giveaway বানিয়ে channel-এ
+    পোস্ট। meta flag দিয়ে আটকানো, পরে no-op। জয় admin panel থেকে
+    demo বন্ধ/মুছে আসলটা শুরু করতে পারবে।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return
+    try:
+        init_db()
+        with db() as c:
+            if c.execute("SELECT 1 AS n FROM meta WHERE key='ga_demo_v1'"
+                         ).fetchone():
+                return
+            row = c.execute("SELECT id, message_id FROM giveaways"
+                            " WHERE is_demo=1 ORDER BY id LIMIT 1").fetchone()
+            if row and row["message_id"]:
+                c.execute("INSERT INTO meta(key,value) VALUES('ga_demo_v1',?)"
+                          " ON CONFLICT (key) DO NOTHING",
+                          (str(row["message_id"]),))
+                return
+            if row:
+                gid = row["id"]
+            else:
+                cur = c.execute(
+                    "INSERT INTO giveaways(title,prize,ends_at,status,"
+                    "channel,is_demo,created) VALUES(?,?,?,?,?,1,?)",
+                    ("200 Stars Giveaway", "200 ⭐ Stars",
+                     int(time.time()) + 3 * 86400, "open",
+                     gate_channel(), int(time.time())))
+                gid = cur.lastrowid
+                for i in range(1, 6):
+                    c.execute("INSERT INTO giveaway_candidates"
+                              "(giveaway_id,username) VALUES(?,?)"
+                              " ON CONFLICT (giveaway_id, username) DO NOTHING",
+                              (gid, "demo_user%d" % i))
+        ok, info = ga_publish(gid)
+        with db() as c:
+            if ok:
+                c.execute("INSERT INTO meta(key,value) VALUES('ga_demo_v1',?)"
+                          " ON CONFLICT (key) DO NOTHING", (info,))
+            else:
+                c.execute("INSERT INTO meta(key,value) VALUES('ga_demo_err',?)"
+                          " ON CONFLICT (key) DO UPDATE"
+                          " SET value=EXCLUDED.value", (info,))
+    except Exception:
+        pass
 
 def validate_init_data(init_data):
     """Verify Telegram WebApp initData HMAC. Returns user dict or None."""
@@ -1388,6 +1634,7 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/health":
+            ga_demo_seed_once()   # একবারের demo giveaway পোস্ট (meta-guarded)
             me = tg_api("getMe") if BOT_TOKEN else {"ok": False}
             return self.send_json({"ok": True,
                                    "bot": me.get("result", {}).get("username"),
@@ -1612,7 +1859,18 @@ class handler(BaseHTTPRequestHandler):
                     """SELECT s.*, u.name AS user_name, u.username AS user_username
                        FROM coin_sales s LEFT JOIN users u ON u.id=s.user_id
                        ORDER BY s.id DESC LIMIT 100""")]
+                _gas = []
+                for _gr in c.execute("SELECT * FROM giveaways ORDER BY id DESC"):
+                    _g, _cands = ga_load(_gr["id"])
+                    _g["candidates"] = _cands
+                    _g["link"] = ("https://t.me/%s/%d" % (_g["channel"],
+                                   _g["message_id"])) if _g.get("message_id") else ""
+                    _gas.append(_g)
+                _ga_err = c.execute("SELECT value FROM meta"
+                                    " WHERE key='ga_demo_err'").fetchone()
+                stats["ga_demo_err"] = _ga_err["value"] if _ga_err else ""
                 return self.send_json({"ok": True, "stats": stats,
+                                       "giveaways": _gas,
                                        "campaigns": campaigns, "tasks": tasks,
                                        "users": users, "payments": payments,
                                        "promos": promos, "sales": sales,
@@ -2373,6 +2631,8 @@ class handler(BaseHTTPRequestHandler):
                 return self.admin_campaign(data)
             if path == "/api/admin/task":
                 return self.admin_task(data)
+            if path == "/api/admin/giveaway":
+                return self.admin_giveaway(data)
             if path == "/api/admin/sale":
                 sale_id = int(data.get("sale_id", 0))
                 action = str(data.get("action", ""))
@@ -2752,6 +3012,121 @@ class handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True})
         return self.send_json({"ok": False, "error": "অজানা action"})
 
+    def admin_giveaway(self, data):
+        """অ্যাডমিন: giveaway ভোট তৈরি/প্রার্থী/পোস্ট/ভোট adjust/ফলাফল।"""
+        action = str(data.get("action", ""))
+        gid = int(data.get("giveaway_id", 0) or 0)
+        now = int(time.time())
+        if action == "create":
+            title = str(data.get("title", "")).strip()[:120] or "Giveaway"
+            prize = str(data.get("prize", "")).strip()[:80] or "200 ⭐ Stars"
+            ends = int(data.get("ends_at", 0) or 0)
+            if ends and ends < now:
+                return self.send_json({"ok": False, "error": "শেষের সময় অতীতে দেওয়া যাবে না"})
+            with db() as c:
+                cur = c.execute(
+                    "INSERT INTO giveaways(title,prize,ends_at,status,channel,"
+                    "is_demo,created) VALUES(?,?,?,'draft',?,0,?)",
+                    (title, prize, ends, gate_channel(), now))
+                return self.send_json({"ok": True, "giveaway_id": cur.lastrowid})
+        g, cands = ga_load(gid) if gid else (None, [])
+        if not g:
+            return self.send_json({"ok": False, "error": "giveaway পাওয়া যায়নি"}, 404)
+        if action == "add_candidates":
+            names = []
+            for part in re.split(r"[\s,]+", str(data.get("usernames", ""))):
+                u = ga_clean_username(part)
+                if len(u) >= 3 and u not in names:
+                    names.append(u)
+            if not names:
+                return self.send_json({"ok": False, "error": "username দাও (যেমন @name)"})
+            if len(cands) + len(names) > 20:
+                return self.send_json({"ok": False, "error": "সর্বোচ্চ ২০ জন প্রার্থী"})
+            with db() as c:
+                for u in names:
+                    c.execute("INSERT INTO giveaway_candidates"
+                              "(giveaway_id,username) VALUES(?,?)"
+                              " ON CONFLICT (giveaway_id, username) DO NOTHING",
+                              (gid, u))
+            if g.get("message_id"):
+                ga_refresh_post(gid, force=True)
+            return self.send_json({"ok": True, "added": names})
+        if action == "remove_candidate":
+            cid = int(data.get("candidate_id", 0) or 0)
+            with db() as c:
+                c.execute("DELETE FROM giveaway_votes WHERE candidate_id=?", (cid,))
+                c.execute("DELETE FROM giveaway_candidates WHERE id=? AND giveaway_id=?",
+                          (cid, gid))
+            if g.get("message_id"):
+                ga_refresh_post(gid, force=True)
+            return self.send_json({"ok": True})
+        if action in ("open", "close"):
+            with db() as c:
+                c.execute("UPDATE giveaways SET status=? WHERE id=?",
+                          ("open" if action == "open" else "closed", gid))
+            return self.send_json({"ok": True, "status": action})
+        if action == "edit":
+            title = str(data.get("title", g["title"])).strip()[:120] or g["title"]
+            prize = str(data.get("prize", g["prize"])).strip()[:80] or g["prize"]
+            ends = int(data.get("ends_at", g["ends_at"]) or 0)
+            with db() as c:
+                c.execute("UPDATE giveaways SET title=?,prize=?,ends_at=? WHERE id=?",
+                          (title, prize, ends, gid))
+            if g.get("message_id"):
+                ga_refresh_post(gid, force=True)
+            return self.send_json({"ok": True})
+        if action == "post":
+            with db() as c:
+                c.execute("UPDATE giveaways SET status='open' WHERE id=?", (gid,))
+            ok, info = ga_publish(gid)
+            return self.send_json({"ok": ok,
+                                   "link": info if ok else "",
+                                   "error": "" if ok else info})
+        if action == "adjust":
+            cid = int(data.get("candidate_id", 0) or 0)
+            delta = int(data.get("delta", 0) or 0)
+            reason = str(data.get("reason", "")).strip()[:200]
+            if not cid or not delta or abs(delta) > 100000:
+                return self.send_json({"ok": False, "error": "candidate আর delta দাও"})
+            with db() as c:
+                row = c.execute("SELECT id FROM giveaway_candidates"
+                                " WHERE id=? AND giveaway_id=?",
+                                (cid, gid)).fetchone()
+                if not row:
+                    return self.send_json({"ok": False, "error": "প্রার্থী পাওয়া যায়নি"})
+                c.execute("UPDATE giveaway_candidates SET adjust=adjust+?"
+                          " WHERE id=?", (delta, cid))
+                c.execute("INSERT INTO giveaway_adjust_log(giveaway_id,"
+                          "candidate_id,delta,reason,at) VALUES(?,?,?,?,?)",
+                          (gid, cid, delta, reason, now))
+            ga_refresh_post(gid, force=True)
+            return self.send_json({"ok": True})
+        if action == "result_post":
+            with db() as c:
+                c.execute("UPDATE giveaways SET status='closed' WHERE id=?", (gid,))
+            g, cands = ga_load(gid)
+            res = tg_api("sendMessage",
+                         {"chat_id": "@" + (g["channel"] or "joygramofficial"),
+                          "text": ga_result_text(g, cands), "parse_mode": "HTML"})
+            if not res.get("ok"):
+                return self.send_json({"ok": False,
+                    "error": str(res.get("description") or "পোস্ট হয়নি")[:200]})
+            mid = (res.get("result") or {}).get("message_id")
+            return self.send_json({"ok": True,
+                "link": "https://t.me/%s/%d" % (g["channel"], mid)})
+        if action == "delete":
+            if g.get("message_id"):
+                tg_api("deleteMessage",
+                       {"chat_id": "@" + (g["channel"] or "joygramofficial"),
+                        "message_id": int(g["message_id"])})
+            with db() as c:
+                c.execute("DELETE FROM giveaway_votes WHERE giveaway_id=?", (gid,))
+                c.execute("DELETE FROM giveaway_adjust_log WHERE giveaway_id=?", (gid,))
+                c.execute("DELETE FROM giveaway_candidates WHERE giveaway_id=?", (gid,))
+                c.execute("DELETE FROM giveaways WHERE id=?", (gid,))
+            return self.send_json({"ok": True})
+        return self.send_json({"ok": False, "error": "অজানা action"})
+
     def handle_cron(self):
         auth = self.headers.get("Authorization", "")
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -2765,6 +3140,9 @@ class handler(BaseHTTPRequestHandler):
         return self.send_json({"ok": True, "cron": "done"})
 
     def handle_webhook(self, update):
+        if update.get("callback_query"):
+            ga_handle_vote(update["callback_query"])
+            return self.send_json({"ok": True})
         # কেউ চ্যানেল/গ্রুপ ছাড়লে Telegram সঙ্গে সঙ্গে জানায় (বট অ্যাডমিন থাকলে)
         cm = update.get("chat_member") or {}
         if cm:
@@ -2912,5 +3290,6 @@ def setup_bot():
             "web_app": {"url": PUBLIC_URL}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "chat_member",
-                                                        "pre_checkout_query"]})
+                                                        "pre_checkout_query",
+                                                        "callback_query"]})
         print("Webhook:", res.get("ok"), res.get("description", ""))
