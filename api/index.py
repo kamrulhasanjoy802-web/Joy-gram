@@ -1815,70 +1815,70 @@ def notify_new_task(reward, exclude_id=None, title="", ttype=""):
 # মেসেজ হিসেবে গোনা হয়, আর এই মেসেজ গেলে reminder আর যায় না —
 # যাতে মানুষ বিরক্ত হয়ে বট block না করে।
 DAILY_MSG_POOL = [
-    ("👀 জানো কি? আজকের daily bonus এখনো তোমার অপেক্ষায়! মাত্র একটা ছোট বিজ্ঞাপন দেখলেই {bonus} coin তোমার। দেরি করলে আজকেরটা হারাবে!",
-     "👀 Did you know? Today's daily bonus is still waiting for you! Just one short ad and {bonus} coins are yours. Wait too long and today's is gone!"),
-    ("🎡 আজ ভাগ্য কেমন? Spin ঘুরিয়ে দেখো — {spin_max} coin পর্যন্ত জিততে পারো! কে জানে, আজই তোমার lucky দিন কিনা!",
-     "🎡 How's your luck today? Try the spin — you can win up to {spin_max} coins! Who knows, today might be your lucky day!"),
-    ("👥 একজন বন্ধু ডাকলেই দুজনেই {ref} coin! বন্ধুটা শুধু join করে প্রথম task করলেই হবে। এমন সুযোগ প্রতিদিন আসে না!",
-     "👥 Invite one friend and you both get {ref} coins! They just join and do their first task. Chances like this don't come every day!"),
-    ("💸 তোমার balance এখন {balance} coin — withdraw-এর {sell_min} coin থেকে আর মাত্র {left} বাকি! প্রতিদিন একটু একটু করলেই পৌঁছে যাবে।",
-     "💸 Your balance is {balance} coins — only {left} more to reach the {sell_min}-coin withdrawal! A little every day gets you there."),
-    ("🏆 সাপ্তাহিক Top Ad Watchers-এ এই সপ্তাহে কে এগিয়ে জানো? ১ম পুরস্কার ১,০০০ coin! আজ কয়টা বিজ্ঞাপন দেখলে তুমি?",
-     "🏆 Who's leading this week's Top Ad Watchers? First prize is 1,000 coins! How many ads have you watched today?"),
-    ("🌅 নতুন দিন, নতুন সুযোগ! আজকের task গুলো দেখেছো? ছোট ছোট কাজেই coin জমে বড় হয়।",
-     "🌅 New day, new chance! Have you seen today's tasks? Small tasks add up to big coins."),
-    ("🔥 streak বাঁচিয়ে রাখো! প্রতিদিন check-in করলে ৭ম দিনে বড় bonus। আজকেরটা নেওয়া হয়েছে তো?",
-     "🔥 Keep your streak alive! Check in daily and day 7 brings a big bonus. Have you claimed today's?"),
-    ("🤔 ভাবো তো — দিনে মাত্র ৫ মিনিট দিলে মাসে কত coin জমতে পারে? আজ থেকেই শুরু করো, হিসাবটা নিজেই দেখবে!",
-     "🤔 Think about it — just 5 minutes a day, how many coins in a month? Start today and watch it grow!"),
-    ("🎁 আজকের সুযোগ হাতছাড়া কোরো না: daily bonus {bonus} coin + spin {spin_max} পর্যন্ত + বিজ্ঞাপনে প্রতিটায় ২০ coin!",
-     "🎁 Don't miss today's chance: daily bonus {bonus} coins + spin up to {spin_max} + 20 coins per ad!"),
-    ("⭐ তুমি কি জানো, বন্ধুরা task করলেও তুমি commission পাও? যত বেশি বন্ধু, তত বেশি আয় — নিজে কিছু না করেই!",
-     "⭐ Did you know you earn commission when your friends do tasks? More friends, more income — without lifting a finger!"),
-    ("📈 তোমার balance {balance} coin। আর {left} coin হলেই USDT withdraw! আজকের bonus-টা নিলেই আরেক ধাপ এগিয়ে যাবে।",
-     "📈 Your balance is {balance} coins. Just {left} more and you can withdraw USDT! Today's bonus takes you one step closer."),
-    ("🎯 আজকের quest: ৫টা বিজ্ঞাপন দেখলেই বাড়তি ১০০ coin! পারবে তো? অনেকেই কিন্তু পেরে গেছে।",
-     "🎯 Today's quest: watch 5 ads and get 100 extra coins! Can you do it? Many already have."),
-    ("💡 ছোট্ট টিপস: task শেষে বিজ্ঞাপন দেখলে coin দ্বিগুণ হয়! একই কাজে দ্বিগুণ লাভ, জানা ছিল?",
-     "💡 Quick tip: watch an ad after a task and your coins double! Double reward for the same work — did you know?"),
-    ("🌙 দিন শেষ হওয়ার আগে আজকের bonus-টা নিয়ে নাও। কাল নতুন দিনে নতুন bonus, কিন্তু আজকেরটা আজই শেষ!",
-     "🌙 Grab today's bonus before the day ends. Tomorrow brings a new one, but today's expires tonight!"),
-    ("👑 এই সপ্তাহের সেরা হতে চাও? বেশি বিজ্ঞাপন দেখলেই Top Ad Watchers-এর পুরস্কার তোমার হতে পারে!",
-     "👑 Want to be this week's best? Watch more ads and the Top Ad Watchers prize could be yours!"),
-    ("🪙 প্রতিটা coin-ই তোমাকে withdraw-এর কাছে নিয়ে যাচ্ছে। আজ কয়টা জমালে? অ্যাপ খুলে balance-টা দেখো তো!",
-     "🪙 Every coin brings you closer to withdrawal. How many did you earn today? Open the app and check your balance!"),
-    ("🎉 তোমার বন্ধুরা হয়তো ইতিমধ্যে coin জমাচ্ছে! পিছিয়ে পড়ো না — আজকের task গুলো শেষ করে ফেলো।",
-     "🎉 Your friends might already be earning coins! Don't fall behind — finish today's tasks."),
-    ("🔑 সাফল্যের চাবি হলো প্রতিদিন আসা। আজ এসেছো, এবার bonus আর spin-টা নিয়ে যাও!",
-     "🔑 The key to success is showing up daily. You're here — now claim your bonus and spin!"),
-    ("💰 {sell_min} coin মানেই ${sell_usd} USDT সরাসরি তোমার wallet-এ। তোমার বাকি মাত্র {left} coin!",
-     "💰 {sell_min} coins means ${sell_usd} USDT straight to your wallet. You only need {left} more!"),
-    ("🌟 আজ একটা নতুন task এসেছে কিনা দেখেছো? প্রতিদিনই নতুন সুযোগ আসে, শুধু চোখ রাখতে হয়।",
-     "🌟 Have you checked if a new task arrived today? New chances come daily — you just have to look."),
-    ("🎲 spin-এ আজ কত উঠবে বলে মনে হয়? {spin_max} coin পর্যন্ত যেতে পারে। ঘুরিয়ে দেখলেই জানা যাবে!",
-     "🎲 How much will the spin give you today? Up to {spin_max} coins. Only one way to find out!"),
-    ("🤝 বন্ধুকে ডাকো, দুজনেই {ref} coin পাও। একা আয়ের চেয়ে একসঙ্গে আয় অনেক মজার!",
-     "🤝 Invite a friend, both get {ref} coins. Earning together is much more fun than alone!"),
-    ("⏰ সময় কিন্তু থেমে থাকে না! আজকের daily bonus-এর মেয়াদ রাত ১২টা পর্যন্তই। এখনই নিয়ে নাও।",
-     "⏰ Time doesn't wait! Today's daily bonus expires at midnight. Claim it now."),
-    ("🏅 leaderboard-এ তোমার নাম কোথায়? আজ একটু বেশি task করলেই উপরে উঠে যেতে পারো!",
-     "🏅 Where's your name on the leaderboard? A few more tasks today could move you up!"),
-    ("🌈 মন খারাপ? একটা spin ঘোরাও, coin জিতলে মনও ভালো হয়ে যাবে! সঙ্গে daily bonus-ও ready।",
-     "🌈 Feeling down? Spin the wheel — winning coins lifts the mood! Your daily bonus is ready too."),
-    ("📱 মাত্র ১ মিনিট! একটা বিজ্ঞাপন দেখলেই ২০ coin। দিনে ২০টা পর্যন্ত দেখা যায় — হিসাব করো তো কত হয়!",
-     "📱 Just 1 minute! One ad = 20 coins. Up to 20 ads a day — do the math!"),
-    ("🚀 তোমার যাত্রা শুরু হয়ে গেছে, balance {balance} coin। থামলেই পিছিয়ে পড়বে, চলতেই থাকো!",
-     "🚀 Your journey has begun — {balance} coins so far. Stop now and you fall behind. Keep going!"),
-    ("🎊 সপ্তাহ শেষে পুরস্কার! Top Ad Watchers-এর ১ম জন পাবে ১,০০০ coin। তুমি কি দৌড়ে আছো?",
-     "🎊 End-of-week prizes! Top Ad Watchers' winner gets 1,000 coins. Are you in the race?"),
-    ("💎 ধৈর্য ধরো, প্রতিদিন জমাও। ছোট ছোট coin-ই একদিন বড় withdraw হয়ে আসবে। আজকেরটা নেওয়া হয়েছে?",
-     "💎 Be patient, earn daily. Small coins become a big withdrawal one day. Claimed today's yet?"),
-    ("🔔 মনে করিয়ে দিচ্ছি: আজকের bonus, spin আর quest — তিনটাই তোমার জন্য অপেক্ষা করছে। কোনটা আগে নেবে?",
-     "🔔 Friendly reminder: today's bonus, spin and quest are all waiting for you. Which one first?"),
-    ("🌻 শুভ দিন! আজ একটু হাসো, একটু coin জমাও। JoyGram তোমার পাশেই আছে প্রতিদিন।",
-     "🌻 Have a great day! Smile a little, earn a little. JoyGram is with you every day."),
-    ("🏁 withdraw-এর দৌড়ে তুমি কতদূর? আর {left} coin বাকি। আজকের task গুলো করলেই অনেকটা এগিয়ে যাবে!",
-     "🏁 How far are you in the withdrawal race? {left} coins to go. Today's tasks will move you a lot closer!"),
+    ("🎁 আজকের daily bonus {bonus} coin অপেক্ষা করছে — নিয়ে নাও!",
+     "🎁 Today's {bonus}-coin daily bonus is waiting — claim it!"),
+    ("🎡 Spin ঘোরাও, {spin_max} coin পর্যন্ত জিততে পারো!",
+     "🎡 Spin now and win up to {spin_max} coins!"),
+    ("👥 বন্ধু ডাকলেই দুজনেই {ref} coin!",
+     "👥 Invite a friend — you both get {ref} coins!"),
+    ("🏆 Top Ad Watchers-এর ১ম পুরস্কার ১,০০০ coin — দৌড়ে আছো তো?",
+     "🏆 Top Ad Watchers' 1st prize: 1,000 coins — are you in?"),
+    ("🎯 ৫টা বিজ্ঞাপন দেখলেই বাড়তি ১০০ coin!",
+     "🎯 Watch 5 ads, get 100 bonus coins!"),
+    ("📺 এক বিজ্ঞাপন = ২০ coin, দিনে ২০টা পর্যন্ত!",
+     "📺 One ad = 20 coins, up to 20 a day!"),
+    ("🔥 Streak বাঁচাও — ৭ম দিনে বড় bonus!",
+     "🔥 Keep your streak — big bonus on day 7!"),
+    ("💸 আর {left} coin হলেই USDT withdraw!",
+     "💸 Only {left} coins left to withdraw USDT!"),
+    ("⭐ বন্ধুরা task করলেও তুমি commission পাও!",
+     "⭐ Earn commission when your friends do tasks!"),
+    ("🌅 নতুন দিন, নতুন task — coin জমাও!",
+     "🌅 New day, new tasks — earn coins!"),
+    ("💡 Task শেষে বিজ্ঞাপন দেখলে coin দ্বিগুণ!",
+     "💡 Watch an ad after a task, coins double!"),
+    ("⏰ আজকের bonus রাত ১২টায় শেষ — এখনই নাও!",
+     "⏰ Today's bonus expires at midnight — claim now!"),
+    ("🎲 আজ spin-এ কত উঠবে? ঘুরিয়েই দেখো!",
+     "🎲 How much will today's spin give? Try it!"),
+    ("🤝 একসঙ্গে আয় মজার — বন্ধু ডাকো, {ref}+{ref} coin!",
+     "🤝 Earn together — invite a friend, {ref}+{ref} coins!"),
+    ("🏅 Leaderboard-এ উপরে উঠতে আজকের task শেষ করো!",
+     "🏅 Finish today's tasks to climb the leaderboard!"),
+    ("🪙 প্রতিটা coin withdraw-এর এক ধাপ কাছে!",
+     "🪙 Every coin is one step closer to withdrawal!"),
+    ("🎉 পিছিয়ে পড়ো না — আজকের সুযোগ নাও!",
+     "🎉 Don't fall behind — grab today's chance!"),
+    ("🔑 প্রতিদিন এলেই coin বাড়ে — bonus নাও!",
+     "🔑 Show up daily, coins grow — claim your bonus!"),
+    ("💰 {sell_min} coin = ${sell_usd} USDT wallet-এ!",
+     "💰 {sell_min} coins = ${sell_usd} USDT to your wallet!"),
+    ("🌟 নতুন task এসেছে কিনা দেখেছো?",
+     "🌟 Checked for new tasks today?"),
+    ("👑 সপ্তাহের সেরা হতে বেশি বিজ্ঞাপন দেখো!",
+     "👑 Watch more ads to be this week's best!"),
+    ("🌈 মন ভালো করতে একটা spin ঘোরাও!",
+     "🌈 Spin once and lift your mood!"),
+    ("🚀 থামলেই পিছিয়ে পড়বে — চলতেই থাকো!",
+     "🚀 Keep going — stopping means falling behind!"),
+    ("🎊 সপ্তাহ শেষে পুরস্কার — তুমি দৌড়ে আছো?",
+     "🎊 Weekly prizes are coming — are you racing?"),
+    ("💎 ছোট ছোট coin-ই একদিন বড় withdraw!",
+     "💎 Small coins become a big withdrawal!"),
+    ("🔔 Bonus, spin, quest — তিনটাই ready!",
+     "🔔 Bonus, spin, quest — all ready for you!"),
+    ("🌻 শুভ দিন! একটু হাসো, একটু coin জমাও!",
+     "🌻 Great day! Smile a little, earn a little!"),
+    ("🏁 Withdraw-এর দৌড়ে আর {left} coin বাকি!",
+     "🏁 {left} coins to go in the withdrawal race!"),
+    ("👀 আজকের bonus এখনো নেওয়া হয়নি তো?",
+     "👀 Haven't claimed today's bonus yet?"),
+    ("🤔 দিনে ৫ মিনিটেই মাসে অনেক coin!",
+     "🤔 Just 5 minutes a day adds up to a lot!"),
+    ("🌙 দিন শেষের আগে bonus-টা নিয়ে নাও!",
+     "🌙 Claim today's bonus before the day ends!"),
+    ("📈 Balance {balance} coin — আজ আরও বাড়াও!",
+     "📈 Balance {balance} coins — grow it today!"),
 ]
 
 def _daily_msg_targets(day, st):
@@ -1927,21 +1927,17 @@ def daily_msg_text(user, day=None, slot=0, st=None):
     }
     name = str(user.get("name") or "").strip()
     name = re.sub(r"[<>&]", "", name)[:40]
-    greet = (f"☀️ হ্যালো {name}! / Hello {name}!\n\n" if name
-             else "☀️ হ্যালো! / Hello!\n\n")
-    text = (greet + bn.format(**fmt) + "\n\n" + en.format(**fmt)
-            + f"\n\n💰 তোমার balance: {fmt['balance']} coin · withdraw পর্যন্ত আর {fmt['left']} coin"
-            + f"\n💰 Your balance: {fmt['balance']} coins · {fmt['left']} more to withdraw")
+    greet = f"👋 {name}!\n" if name else "👋 হ্যালো! / Hello!\n"
+    text = (greet + bn.format(**fmt) + "\n" + en.format(**fmt)
+            + f"\n💰 {fmt['balance']} coin · withdraw আর {fmt['left']} / {fmt['left']} to go")
     # streak ঝুঁকিতে থাকলে বাড়তি লাইন (reminder-এর কাজটাও এখানেই)
     try:
         yesterday = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
         if (user.get("last_daily") == yesterday
                 and int(user.get("streak") or 0) >= 2
                 and user.get("last_daily") != day):
-            text += (f"\n\n🔥 তোমার {int(user['streak'])} দিনের streak ভাঙতে যাচ্ছে!"
-                     " আজ check-in করলেই বাঁচবে।"
-                     f"\n🔥 Your {int(user['streak'])}-day streak is about to break!"
-                     " Check in today to save it.")
+            text += (f"\n🔥 {int(user['streak'])} দিনের streak বাঁচাতে আজ check-in করো!"
+                     f" / Save your {int(user['streak'])}-day streak today!")
     except Exception:  # noqa: BLE001
         pass
     return text
