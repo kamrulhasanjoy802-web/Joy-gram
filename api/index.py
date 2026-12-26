@@ -76,6 +76,7 @@ DEFAULT_SETTINGS = {
     "sell_coins_per_usd": 3333,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 10000,              # ন্যূনতম উত্তোলন (কয়েন)
     "settings_version": 3,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "reminders_enabled": 1,               # ১=দৈনিক reminder message চালু, ০=বন্ধ
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -144,7 +145,7 @@ def save_settings(new):
                       ("interstitial_interval_min",0,1440),
                       ("sell_enabled",0,1),
                       ("sell_coins_per_usd",1,100000000),
-                      ("sell_min_coins",1,100000000)]:
+                      ("sell_min_coins",1,100000000),("reminders_enabled",0,1)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
@@ -358,6 +359,9 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_network TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_address TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_saved_at BIGINT DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_reminder TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT DEFAULT 0",
         ]:
             c.execute(stmt)
         c.execute("INSERT INTO promos(code,coins,max_uses) VALUES('JOY50',50,1000)"
@@ -412,11 +416,17 @@ def get_or_create_user(tg_user):
     with db() as c:
         row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
         if row:
-            if name and (row["name"] != name or row["username"] != tg_user.get("username", "")):
-                c.execute("UPDATE users SET name=?,username=? WHERE id=?",
-                          (name, tg_user.get("username", ""), uid))
-                row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
-            return dict(row), False
+            row = dict(row)
+            lang = str(tg_user.get("language_code", "") or "")[:8]
+            now = int(time.time())
+            if ((name and (row["name"] != name or row["username"] != tg_user.get("username", "")))
+                    or (lang and row.get("lang") != lang)
+                    or now - int(row.get("last_seen") or 0) > 3600):
+                c.execute("UPDATE users SET name=?,username=?,lang=?,last_seen=? WHERE id=?",
+                          (name or row["name"], tg_user.get("username", "") or row["username"],
+                           lang or row.get("lang") or "", now, uid))
+                row = dict(c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone())
+            return row, False
         referrer = None
         sp = str(tg_user.get("_start_param", ""))
         if sp.startswith("ref_") and sp[4:].isdigit() and int(sp[4:]) != uid:
@@ -424,8 +434,10 @@ def get_or_create_user(tg_user):
             if c.execute("SELECT 1 AS n FROM users WHERE id=?", (cand,)).fetchone():
                 referrer = cand
         c.execute(
-            "INSERT INTO users(id,name,username,balance,referrer,created) VALUES(?,?,?,?,?,?)",
-            (uid, name, tg_user.get("username", ""), 0, referrer, int(time.time())),
+            "INSERT INTO users(id,name,username,balance,referrer,created,lang,last_seen)"
+            " VALUES(?,?,?,?,?,?,?,?)",
+            (uid, name, tg_user.get("username", ""), 0, referrer, int(time.time()),
+             str(tg_user.get("language_code", "") or "")[:8], int(time.time())),
         )
         user = dict(c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone())
     # রেফারেল লিংকে এলে নতুন ইউজার সঙ্গে সঙ্গে জয়েন বোনাস পাবে (সার্ভার থেকে)
@@ -609,6 +621,97 @@ def leave_checker():
             clawback(task["user_id"], task, "periodic")
 
 
+# ── Retention reminder: দিনে সর্বোচ্চ ১টা message/user ──
+REMINDER_TEXTS = {
+    "bn": {
+        "daily": "🎁 তোমার আজকের daily bonus ready! অ্যাপ খুলে নিয়ে নাও, সঙ্গে spin আর নতুন task-ও আছে।",
+        "streak": "🔥 তোমার {streak} দিনের streak ভাঙতে যাচ্ছে! আজ check-in করলেই streak বাঁচবে আর bonus পাবে।",
+        "task": "🆕 নতুন task এসেছে! 🪙 {reward} Joy Coin আয় করো — অ্যাপ খুলে দেখো।",
+        "btn": "🚀 অ্যাপ খোলো",
+    },
+    "en": {
+        "daily": "🎁 Your daily bonus is ready! Open the app to claim it — spin and new tasks are waiting too.",
+        "streak": "🔥 Your {streak}-day streak is about to break! Check in today to save it and get your bonus.",
+        "task": "🆕 A new task is here! Earn 🪙 {reward} Joy Coin — open the app to see it.",
+        "btn": "🚀 Open App",
+    },
+}
+
+def _reminder_lang(user):
+    return "bn" if str(user.get("lang") or "").startswith("bn") else "en"
+
+def send_reminder(user, kind, **fmt):
+    """একজন user-কে reminder পাঠায়, তবে দিনে ১টার বেশি কখনো নয়।
+    last_reminder আগে mark করা হয় যাতে একসাথে দুই জায়গা থেকে ডাকলেও
+    double message না যায়।"""
+    st = get_settings()
+    if not st.get("reminders_enabled", 1):
+        return False
+    today = today_str()
+    uid = user["id"]
+    if uid in ADMIN_IDS:
+        return False
+    with db() as c:
+        cur = c.execute(
+            "UPDATE users SET last_reminder=? WHERE id=? AND banned=0"
+            " AND (last_reminder IS NULL OR last_reminder!=?)",
+            (today, uid, today))
+        if cur.rowcount == 0:
+            return False
+    t = REMINDER_TEXTS[_reminder_lang(user)]
+    payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
+    if PUBLIC_URL:
+        payload["reply_markup"] = {"inline_keyboard": [[
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL + "/?v=7"}}]]}
+    return bool(tg_api("sendMessage", payload).get("ok"))
+
+def reminder_job():
+    """সন্ধ্যায় (ঢাকা ১৮টা–২২টা) যারা আজ daily bonus নেয়নি তাদের মনে করায়।
+    Streak থাকলে streak-সতর্কতা, নাহলে daily bonus reminder — একজনকে
+    দিনে মাত্র ১টা (send_reminder-এই সীমা বসানো)।"""
+    now = datetime.now(TZ)
+    if not (18 <= now.hour < 22):
+        return
+    if not get_settings().get("reminders_enabled", 1):
+        return
+    today = today_str()
+    yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    with db() as c:
+        rows = [dict(r) for r in c.execute(
+            "SELECT id,lang,last_daily,streak FROM users WHERE banned=0"
+            " AND (last_daily IS NULL OR last_daily!=?)"
+            " AND (last_reminder IS NULL OR last_reminder!=?)"
+            " ORDER BY id LIMIT 500", (today, today))]
+    for u in rows:
+        try:
+            if u.get("last_daily") == yesterday and int(u.get("streak") or 0) >= 2:
+                send_reminder(u, "streak", streak=int(u["streak"]))
+            else:
+                send_reminder(u, "daily")
+        except Exception:  # noqa: BLE001 - একজন fail করলে বাকিরা চলবে
+            pass
+
+def notify_new_task(reward, exclude_id=None):
+    """নতুন task এলে user-দের খবর — তবে দিনে ১টা reminder সীমার মধ্যেই,
+    তাই যারা আজ ইতিমধ্যে reminder পেয়েছে তারা আর পাবে না।"""
+    if not get_settings().get("reminders_enabled", 1):
+        return 0
+    today = today_str()
+    with db() as c:
+        rows = [dict(r) for r in c.execute(
+            "SELECT id,lang FROM users WHERE banned=0 AND id!=?"
+            " AND (last_reminder IS NULL OR last_reminder!=?)"
+            " ORDER BY id LIMIT 500", (exclude_id or -1, today))]
+    sent = 0
+    for u in rows:
+        try:
+            if send_reminder(u, "task", reward=reward):
+                sent += 1
+        except Exception:  # noqa: BLE001
+            pass
+    return sent
+
+
 def run_periodic(force=False):
     """Serverless-এ ব্যাকগ্রাউন্ড থ্রেড নেই: ঘণ্টায় একবার (meta টেবিলে
     থ্রটল) দৈনিক ফি + লিভ-চেক + সাপ্তাহিক পুরস্কার চালানো হয় —
@@ -625,7 +728,7 @@ def run_periodic(force=False):
         c.execute("INSERT INTO meta(key,value) VALUES('periodic_at',?)"
                   " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                   (str(now),))
-    for job in (daily_fee_job, leave_checker, weekly_payout):
+    for job in (daily_fee_job, leave_checker, weekly_payout, reminder_job):
         try:
             job()
         except Exception:  # noqa: BLE001 - একটা ফেল করলে বাকিগুলো চলবে
@@ -994,6 +1097,10 @@ class handler(BaseHTTPRequestHandler):
                           " VALUES(?,?,?,?,?,?)",
                           (ctype, titles.get(ctype, "টাস্ক") + f" ({link})", link,
                            chat_id, unit_reward, camp_id))
+            try:
+                notify_new_task(unit_reward, exclude_id=uid)
+            except Exception:  # noqa: BLE001 - notification fail হলেও campaign ঠিক থাকবে
+                pass
             return self.send_json({"ok": True, "campaign_id": camp_id,
                                    "status": "active",
                                    "note": "টাস্ক চালু হয়ে গেছে"})
@@ -1056,13 +1163,12 @@ class handler(BaseHTTPRequestHandler):
                         "INSERT INTO tasks(type,title,link,chat_id,reward,campaign_id)"
                         " VALUES(?,?,?,?,?,?)",
                         (camp["type"], title, camp["link"], camp["chat_id"], reward, camp_id))
-                ids = [r["id"] for r in c.execute(
-                    "SELECT id FROM users WHERE banned=0 AND id!=? LIMIT 500",
-                    (camp["owner"],))]
-            for i in ids:  # নতুন টাস্কের নোটিফিকেশন
-                tg_api("sendMessage", {"chat_id": i, "text":
-                       f"🆕 নতুন টাস্ক এসেছে! 🪙 {reward} কয়েন আয় করো — অ্যাপ খুলে দেখো।"})
-            return self.send_json({"ok": True, "notified": len(ids)})
+            notified = 0
+            try:
+                notified = notify_new_task(reward, exclude_id=camp["owner"])
+            except Exception:  # noqa: BLE001
+                pass
+            return self.send_json({"ok": True, "notified": notified})
 
         if path == "/api/ad/reward":
             # Adsgram rewarded বিজ্ঞাপন শেষ হলে ফ্রন্টএন্ড এখানে ডাকে।
@@ -1525,7 +1631,14 @@ class handler(BaseHTTPRequestHandler):
                 cur = c.execute(
                     "INSERT INTO tasks(type,title,link,chat_id,reward,active)"
                     " VALUES(?,?,?,?,?,1)", (ttype, title, link, chat_id, reward))
-                return self.send_json({"ok": True, "task_id": cur.lastrowid})
+                task_id_new = cur.lastrowid
+        if action == "create":
+            try:
+                notify_new_task(reward)
+            except Exception:  # noqa: BLE001
+                pass
+            return self.send_json({"ok": True, "task_id": task_id_new})
+        with db() as c:
             task = c.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
             if not task:
                 return self.send_json({"ok": False, "error": "টাস্ক পাওয়া যায়নি"}, 404)

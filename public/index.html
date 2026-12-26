@@ -475,9 +475,11 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
     </div>
   </div>
 
-    <button class="wd-card" onclick="goWithdraw()">
-    <b>💸 Withdraw — কয়েন তুলুন</b>
-    <span>10,000 Joy Coin = $3 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
+    <button class="wd-card" id="wd-card" onclick="goWithdraw()">
+    <b id="wd-title">💸 Withdraw — কয়েন তুলুন</b>
+    <span id="wd-sub">10,000 Joy Coin = $3 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
+    <span style="display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:10px;max-width:78%;overflow:hidden"><span id="wd-prog" style="display:block;height:100%;width:0%;border-radius:99px;background:#ffd75e;transition:width .5s"></span></span>
+    <span id="wd-prog-txt" style="font-size:12px;margin-top:5px"></span>
   </button>
 
   <div id="announce-banner" class="card" style="display:none"></div>
@@ -826,6 +828,20 @@ function toast(msg){
 }
 
 /* ── balance / stats render ── */
+function updateWdCard(){
+  var card = document.getElementById("wd-card"); if (!card) return;
+  var min = SETTINGS.sellMin || 10000, rate = SETTINGS.sellRate || 3333;
+  card.style.display = SETTINGS.sellEnabled ? "" : "none";
+  var usd = (min / rate);
+  var usdTxt = "$" + (Math.round(usd * 100) / 100).toString().replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");
+  $("wd-sub").textContent = fmt(min) + " Joy Coin = " + usdTxt + " USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট";
+  var bal = Math.max(0, S.balance || 0);
+  var pct = Math.min(100, Math.floor(bal * 100 / min));
+  $("wd-prog").style.width = pct + "%";
+  $("wd-prog-txt").textContent = bal >= min
+    ? "🎉 তুমি withdraw করতে পারো — এখনই আবেদন করো!"
+    : "তোমার ব্যালান্স " + fmt(bal) + " / " + fmt(min) + " (" + pct + "%) — আর " + fmt(min - bal) + " কয়েন হলেই withdraw";
+}
 function renderBalance(){ saveState();
   document.querySelectorAll('.bal-num').forEach(function(el){
     el.textContent = el.closest('.menu') ? fmt(S.balance)+' Joy Coin' : fmt(S.balance);
@@ -834,6 +850,7 @@ function renderBalance(){ saveState();
   $('st-earned').textContent = fmt(S.earned);
   $('st-spent').textContent = fmt(S.spent);
   $('st-refs').textContent = S.refCount;
+  if (typeof updateWdCard === 'function') updateWdCard();
   $('ref-count').textContent = S.refCount;
   var rt = $('ref-today'); if (rt) rt.textContent = S.refToday || 0;
   $('ref-earned').textContent = fmt(S.refEarned);
@@ -906,6 +923,18 @@ function sortTasks(list){
     return ((a.done?1:0) - (b.done?1:0)) || (b.reward - a.reward) || (b.left - a.left);
   });
 }
+
+function emptyTasksHtml(msg){
+  return '<div class="empty" style="padding:22px 12px">'
+    + '<div style="font-size:34px">🎁</div><b>' + msg + '</b>'
+    + '<p style="margin:8px 0 14px">তবুও আজ কয়েন আয় করা যাবে:</p>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">'
+    + '<button class="btn btn-soft" onclick="go(\'home\');watchRewardAd()">📺 বিজ্ঞাপন দেখে +' + SETTINGS.adCoins + '</button>'
+    + '<button class="btn btn-soft" onclick="go(\'home\')">🎁 দৈনিক বোনাস</button>'
+    + '<button class="btn btn-soft" onclick="go(\'wallet\')">🎡 লাকি স্পিন</button>'
+    + '<button class="btn btn-soft" onclick="go(\'friends\')">👥 বন্ধু ডাকুন +' + SETTINGS.refBonus + '</button>'
+    + '</div></div>';
+}
 function renderTasks(){
   var list = sortTasks(TASKS.filter(function(t){ return taskFilter==='all' || t.cat===taskFilter; }));
   if (taskFilter==='all' && list.length) {
@@ -916,10 +945,10 @@ function renderTasks(){
     }).join('') || list.map(taskRow).join('');
   } else {
     $('task-list').innerHTML = list.length ? list.map(taskRow).join('')
-      : '<div class="empty">এই ধরনের টাস্ক এখন নেই</div>';
+      : emptyTasksHtml('এই ধরনের টাস্ক এখন নেই');
   }
   $('home-tasks').innerHTML = sortTasks(TASKS.filter(function(t){return !t.done;})).slice(0,3).map(taskRow).join('')
-    || '<div class="empty">আজকের সব টাস্ক শেষ — কাল আবার আসুন</div>';
+    || emptyTasksHtml('আজকের সব টাস্ক শেষ — কাল আবার আসুন');
   renderBalance();
 }
 $('task-chips').addEventListener('click', function(e){
@@ -1762,7 +1791,7 @@ var SETTINGS = {daily:20, dailyStreak:100, spinMin:5, spinMax:20, refBonus:50,
   refFirstTask:50, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2,
-  sellEnabled:1, sellRate:3333, sellMin:10000,
+  sellEnabled:1, sellRate:3333, sellMin:10000, reminders:1,
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -1782,6 +1811,7 @@ function applyServerSettings(st){
   if (st.sell_enabled != null) SETTINGS.sellEnabled = st.sell_enabled;
   if (st.sell_coins_per_usd) SETTINGS.sellRate = st.sell_coins_per_usd;
   if (st.sell_min_coins) SETTINGS.sellMin = st.sell_min_coins;
+  if (st.reminders_enabled != null) SETTINGS.reminders = st.reminders_enabled;
   if (st.rewards) SETTINGS.rewards = st.rewards;
   if (st.margins) SETTINGS.margins = st.margins;
   if (st.milestones) MILESTONES = st.milestones.map(function(m){ return [m[0], m[1]]; });
@@ -1821,7 +1851,7 @@ function saveSettings(){
     ad_cooldown_sec:"set-adCooldown",
     interstitial_interval_min:"set-adInterval",
     sell_enabled:"set-sellEnabled", sell_coins_per_usd:"set-sellRate",
-    sell_min_coins:"set-sellMin",
+    sell_min_coins:"set-sellMin", reminders_enabled:"set-reminders",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -1907,7 +1937,10 @@ function settingsForm(){
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
     + row("set-sellEnabled","উত্তোলন চালু (১) / বন্ধ (০)", st.sell_enabled == null ? 1 : st.sell_enabled)
     + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 3333)
-    + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 10000);
+    + row("set-sellMin","ন্যূনতম উত্তোলন (কয়েন)", st.sell_min_coins || 10000)
+    + '<h3 style="margin-top:18px">🔔 Reminder message</h3>'
+    + '<p class="note">সন্ধ্যায় daily bonus / streak / নতুন task-এর খবর bot থেকে যাবে। একজন user দিনে সর্বোচ্চ ১টা message পাবে।</p>'
+    + row("set-reminders","Reminder চালু (১) / বন্ধ (০)", st.reminders_enabled == null ? 1 : st.reminders_enabled);
   html += '<label class="f">ইনভাইট মাইলস্টোন (প্রতি লাইনে: বন্ধুসংখ্যা=বোনাস)</label>'
     + '<textarea class="inp num" id="set-milestones" rows="4">'
     + st.milestones.map(function(m){ return m[0] + "=" + m[1]; }).join("\n") + '</textarea>'
@@ -2161,7 +2194,7 @@ en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promot
 "পোস্টটি দেখুন":"View the post","পোস্টে রিঅ্যাকশন দিন":"React to the post","দৈনিক কুইজ":"Daily quiz",
 "সব":"All","চ্যানেল":"Channels","বট":"Bots","পোস্ট":"Posts","বিশেষ":"Special","খবর":"News","অফার":"Offer",
 "ভাষা বেছে নাও":"Choose language","এই ধরনের টাস্ক এখন নেই":"No tasks of this type now",
-"আজকের সব টাস্ক শেষ — কাল আবার আসুন":"All tasks done today — come back tomorrow",
+"আজকের সব টাস্ক শেষ — কাল আবার আসুন":"All tasks done today — come back tomorrow","তবুও আজ কয়েন আয় করা যাবে:":"You can still earn coins today:",
 "রেফারেল লিংক কপি হয়েছে":"Referral link copied","Joy Coin যোগ হয়েছে":"Joy Coin added",
 "আগে বার্তা লিখুন":"Write a message first","কাউকে পাওয়া যায়নি।":"No one found.",
 "সঠিক লিংক দিন":"Enter a correct link","ব্যালান্স কম আছে":"Insufficient balance",
