@@ -1111,7 +1111,7 @@ function openAdmin(){
   _adminJsLoading=true;
   openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হচ্ছে…</p>');
   var sc=document.createElement("script");
-  sc.src="/admin.js?v=20261227a";
+  sc.src="/admin.js?v=20261227b";
   sc.onload=function(){ _adminJsLoading=false; openAdminReal(); };
   sc.onerror=function(){ _adminJsLoading=false;
     openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করো।</p>'
@@ -1598,198 +1598,20 @@ var LANGS = [
   ["ar","العربية","🇸🇦"],["ru","Русский","🇷🇺"],["es","Español","🇪🇸"],["id","Indonesia","🇮🇩"],
   ["tr","Türkçe","🇹🇷"],["fa","فارسی","🇮🇷"],["pt","Português","🇧🇷"],["fr","Français","🇫🇷"]
 ];
-var DICT = {
-en:{"হোম":"Home","টাস্ক":"Tasks","প্রমোশন":"Promote","বন্ধু":"Friends","প্রোফাইল":"Profile","ওয়ালেট":"Wallet",
-"আমার ব্যালান্স":"My balance","Joy Coin":"Joy Coin","টাস্ক করে আয় করুন":"Earn by doing tasks","আজকের সেরা টাস্ক":"Today's top tasks",
-"দৈনিক বোনাস":"Daily bonus","নিন":"Claim","নেওয়া হয়েছে":"Claimed","সব দেখুন":"See all","করুন":"Do it",
-"সম্পন্ন":"Done","চলমান":"Active","থামানো":"Paused","বাতিল":"Cancelled","অনুমোদন":"Approve","ঠিক আছে":"OK",
-"বন্ধ করুন":"Close","পরে করব":"Later","যাচাই করুন":"Verify","অপেক্ষা করুন…":"Please wait…",
-"বন্ধুদের ডাকুন, আয় করুন":"Invite friends, earn Joy Coin","আপনার রেফারেল লিংক":"Your referral link","কপি":"Copy",
-"Telegram-এ শেয়ার করুন":"Share on Telegram","মোট বন্ধু":"Total friends","রেফারেল আয়":"Referral earnings",
-"আজ যোগ দিয়েছে":"Joined today","আমার বন্ধুরা":"My friends","আপনি পেয়েছেন":"You received",
-"কী প্রমোট করবেন?":"What will you promote?","সাবস্ক্রাইবার":"Subscribers","পোস্ট ভিউ":"Post views",
-"রিঅ্যাকশন":"Reactions","বট স্টার্ট":"Bot starts","চ্যানেল বুস্ট":"Channel boosts","গ্রুপ মেম্বার":"Group members",
-"আমার প্রমোশন":"My promotions","চলমান প্রমোশন":"Active promotions","এখনো কোনো প্রমোশন নেই":"No promotions yet",
-"ওয়ালেট ও টপ-আপ":"Wallet & top-up","💸 Withdraw — কয়েন তুলুন":"💸 Withdraw your coins","Withdraw — কয়েন তুলুন":"Withdraw your coins","15,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট":"15,000 Joy Coin = $2 USDT · Paid to 8 wallets incl. Binance / Bybit","(হাতে লিখেও দেওয়া যাবে)":"(or type it)","টপ-আপ":"Top-up","লেনদেনের ইতিহাস":"Transaction history",
-"অ্যাডমিন প্যানেল":"Admin panel","মালিকের জন্য":"Owner only","ডার্ক মোড":"Dark mode","অ্যাকাউন্ট":"Account",
-"সাপোর্টে মেসেজ করো":"Message support","আমার অর্জন":"My achievements","খোঁজো":"Search","নাও":"Claim",
-"স্পিন করো":"Spin now","লাকি স্পিন":"Lucky spin","প্রোমো কোড":"Promo code","ইনভাইট মাইলস্টোন":"Invite milestones",
-"বোনাস":"Bonus","বন্ধু":"friends","চ্যানেলে যোগ দিন":"Join the channel","বট স্টার্ট করুন":"Start the bot",
-"পোস্টটি দেখুন":"View the post","পোস্টে রিঅ্যাকশন দিন":"React to the post","দৈনিক কুইজ":"Daily quiz",
-"সব":"All","চ্যানেল":"Channels","বট":"Bots","পোস্ট":"Posts","বিশেষ":"Special","খবর":"News","অফার":"Offer",
-"ভাষা বেছে নাও":"Choose language","এই ধরনের টাস্ক এখন নেই":"No tasks of this type now",
-"আজকের সব টাস্ক শেষ — কাল আবার আসুন":"All tasks done today — come back tomorrow","তবুও আজ কয়েন আয় করা যাবে:":"You can still earn coins today:",
-"রেফারেল লিংক কপি হয়েছে":"Referral link copied","Joy Coin যোগ হয়েছে":"Joy Coin added",
-"আগে বার্তা লিখুন":"Write a message first","কাউকে পাওয়া যায়নি।":"No one found.",
-"সঠিক লিংক দিন":"Enter a correct link","ব্যালান্স কম আছে":"Insufficient balance",
-"🎁 ফ্রি কয়েন · প্রতিদিন":"🎁 Free coins · Daily","📺 বিজ্ঞাপন দেখে":"📺 Watch an ad, earn","কয়েন নাও":"coins","দেখো":"Watch","আজ শেষ":"Done today",
-"আজ আর":"You can watch","বার দেখতে পারবে":"more times today",
-"ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে":"Watch a short ad and Joy Coin lands in your balance",
-"আজকের বিজ্ঞাপনের সীমা শেষ, কাল আবার এসো":"Today's ad limit is over, come back tomorrow",
-"বিজ্ঞাপন তৈরি হচ্ছে, একটু পরে আবার চেষ্টা করো":"Ad is loading, try again in a moment",
-"বিজ্ঞাপন শেষ করলেই কয়েন পাবে":"Finish the ad to get your coins",
-"এখন বিজ্ঞাপন নেই, পরে আবার চেষ্টা করো":"No ad available now, try again later",
-"যোগ হয়েছে":"added","হয়নি":"It didn't work","সার্ভারে পৌঁছানো যাচ্ছে না":"Can't reach the server",
-"সেরা দর্শকের দৌড়ে এগিয়ে যাও, পুরস্কারও জেতো 🏆":"Race ahead in the top-viewer contest and win prizes 🏆",
-"টাস্ক কম থাকলেও বিজ্ঞাপন দেখে coin আয় করো":"Few tasks? Watch ads and earn coins anyway",
-"আরও coin জমিয়ে withdraw-এর কাছে যাও 💸":"Earn more coins and get closer to withdrawal 💸",
-"প্রতিদিন বিজ্ঞাপন দেখে ফ্রি coin নাও":"Watch ads daily for free coins",
-"বন্ধুদের সঙ্গে বিজ্ঞাপন দেখে coin জমাও 👥":"Watch ads with friends and stack coins 👥",
-"কিনতে না চাইলে বিজ্ঞাপন দেখে coin নাও ⭐":"Don't want to buy? Watch an ad for coins ⭐",
-"বিজ্ঞাপন দেখে ইতিহাসে আরও +coin যোগ করো 📺":"Watch an ad to add more +coins to your history 📺",
-"বিজ্ঞাপন দেখে streak বাঁচাও":"Watch an ad to save your streak","দিনের streak":"day streak",
-"টা বিজ্ঞাপন দেখো,":" ads today,","বিজ্ঞাপন দেখা হয়েছে":"ads watched",
-"আজকের quest বোনাস নেওয়া হয়েছে — কাল আবার!":"Today's quest bonus claimed — come back tomorrow!",
-"টা দেখলেই বোনাস":" more to get the bonus","বিজ্ঞাপন দেখে আরও":"Watch an ad for another",
-"আগে আমাদের channel-এ join করো":"Please join our channel first",
-"JoyGram-এর সব খবর, অফার আর বোনাসের খবর পেতে channel-এ join থাকতে হবে। Join না করলে app খুলবে না।":"Join the channel to get all JoyGram news, offers and bonus updates. The app won't open until you join.",
-"📢 Channel-এ join করো":"📢 Join the channel",
-"✅ Join করেছি, আবার check করো":"✅ I joined, check again",
-"এখনো join হয়নি — channel-এ join করে আবার check করো।":"Not joined yet — join the channel and check again.",
-"Check করা হচ্ছে…":"Checking…","একটু অপেক্ষা করো…":"Please wait a moment…","Check করা যায়নি — আবার check করো।":"Could not check — please check again."},
-hi:{"হোম":"होम","টাস্ক":"टास्क","প্রমোশন":"प्रमोशन","বন্ধু":"दोस्त","প্রোফাইল":"प्रोफ़ाइल","ওয়ালেট":"वॉलेट",
-"আমার ব্যালান্স":"मेरा बैलेंस","টাস্ক করে আয় করুন":"टास्क करके कमाएँ","দৈনিক বোনাস":"रोज़ का बोनस","নিন":"लें",
-"করুন":"करें","সম্পন্ন":"पूरा","চলমান":"चालू","বাতিল":"रद्द","অনুমোদন":"मंज़ूर","ঠিক আছে":"ठीक है","বন্ধ করুন":"बंद करें",
-"যাচাই করুন":"जाँच करें","আপনার রেফারেল লিংক":"आपका रेफ़रल लिंक","কপি":"कॉपी","মোট বন্ধু":"कुल दोस्त",
-"সাবস্ক্রাইবার":"सब्सक्राइबर","পোস্ট ভিউ":"पोस्ट व्यू","রিঅ্যাকশন":"रिएक्शन","বট স্টার্ট":"बॉट स्टार्ट",
-"গ্রুপ মেম্বার":"ग्रुप सदस्य","আমার প্রমোশন":"मेरा प्रमोशन","অ্যাডমিন প্যানেল":"एडमिन पैनल","খোঁজো":"खोजें",
-"নাও":"लें","স্পিন করো":"स्पिन करें","লাকি স্পিন":"लकी स्पिन","প্রোমো কোড":"प्रोमो कोड","ভাষা বেছে নাও":"भाषा चुनें",
-"সব":"सब","চ্যানেল":"चैनल","বট":"बॉट","পোস্ট":"पोस्ट","বিশেষ":"विशेष"},
-ur:{"হোম":"ہوم","টাস্ক":"ٹاسک","প্রমোশন":"پروموشن","বন্ধু":"دوست","প্রোফাইল":"پروفائل","ওয়ালেট":"والٹ",
-"আমার ব্যালান্স":"میرا بیلنس","দৈনিক বোনাস":"روزانہ بونس","করুন":"کریں","সম্পন্ন":"مکمل","চলমান":"جاری",
-"বাতিল":"منسوخ","অনুমোদন":"منظور","ঠিক আছে":"ٹھیک ہے","বন্ধ করুন":"بند کریں","যাচাই করুন":"تصدیق کریں",
-"আপনার রেফারেল লিংক":"آپ کا ریفرل لنک","কপি":"کاپی","মোট বন্ধু":"کل دوست","সাবস্ক্রাইবার":"سبسکرائبر",
-"গ্রুপ মেম্বার":"گروپ ممبر","অ্যাডমিন প্যানেল":"ایڈمن پینل","খোঁজো":"تلاش","নাও":"لیں","ভাষা বেছে নাও":"زبان منتخب کریں",
-"সব":"سب","চ্যানেল":"چینل","বট":"بوٹ","পোস্ট":"پوسٹ"},
-ar:{"হোম":"الرئيسية","টাস্ক":"المهام","প্রমোশন":"الترويج","বন্ধু":"الأصدقاء","প্রোফাইল":"الملف","ওয়ালেট":"المحفظة",
-"আমার ব্যালান্স":"رصيدي","দৈনিক বোনাস":"المكافأة اليومية","করুন":"ابدأ","সম্পন্ন":"تم","চলমান":"نشط",
-"বাতিল":"ملغي","অনুমোদন":"موافقة","ঠিক আছে":"حسناً","বন্ধ করুন":"إغلاق","যাচাই করুন":"تحقق",
-"আপনার রেফারেল লিংক":"رابط الإحالة","কপি":"نسخ","মোট বন্ধু":"الأصدقاء","সাবস্ক্রাইবার":"مشتركون",
-"গ্রুপ মেম্বার":"أعضاء المجموعة","অ্যাডমিন প্যানেল":"لوحة الإدارة","খোঁজো":"بحث","নাও":"خذ",
-"ভাষা বেছে নাও":"اختر اللغة","সব":"الكل","চ্যানেল":"القنوات","বট":"البوتات","পোস্ট":"المنشورات"},
-ru:{"হোম":"Главная","টাস্ক":"Задания","প্রমোশন":"Продвижение","বন্ধু":"Друзья","প্রোফাইল":"Профиль","ওয়ালেট":"Кошелёк",
-"আমার ব্যালান্স":"Мой баланс","দৈনিক বোনাস":"Ежедневный бонус","করুন":"Выполнить","সম্পন্ন":"Готово","চলমান":"Активно",
-"বাতিল":"Отменено","অনুমোদন":"Одобрить","ঠিক আছে":"Хорошо","বন্ধ করুন":"Закрыть","যাচাই করুন":"Проверить",
-"আপনার রেফারেল লিংক":"Ваша ссылка","কপি":"Копировать","মোট বন্ধু":"Всего друзей","সাবস্ক্রাইবার":"Подписчики",
-"গ্রুপ মেম্বার":"Участники группы","অ্যাডমিন প্যানেল":"Админ-панель","খোঁজো":"Найти","নাও":"Забрать",
-"ভাষা বেছে নাও":"Выберите язык","সব":"Все","চ্যানেল":"Каналы","বট":"Боты","পোস্ট":"Посты"},
-es:{"হোম":"Inicio","টাস্ক":"Tareas","প্রমোশন":"Promoción","বন্ধু":"Amigos","প্রোফাইল":"Perfil","ওয়ালেট":"Billetera",
-"আমার ব্যালান্স":"Mi saldo","দৈনিক বোনাস":"Bono diario","করুন":"Hacer","সম্পন্ন":"Hecho","চলমান":"Activo",
-"বাতিল":"Cancelado","অনুমোদন":"Aprobar","ঠিক আছে":"Vale","বন্ধ করুন":"Cerrar","যাচাই করুন":"Verificar",
-"আপনার রেফারেল লিংক":"Tu enlace","কপি":"Copiar","মোট বন্ধু":"Amigos","সাবস্ক্রাইবার":"Suscriptores",
-"গ্রুপ মেম্বার":"Miembros","অ্যাডমিন প্যানেল":"Panel admin","খোঁজো":"Buscar","নাও":"Reclamar",
-"ভাষা বেছে নাও":"Elige idioma","সব":"Todo","চ্যানেল":"Canales","বট":"Bots","পোস্ট":"Publicaciones"},
-id:{"হোম":"Beranda","টাস্ক":"Tugas","প্রমোশন":"Promosi","বন্ধু":"Teman","প্রোফাইল":"Profil","ওয়ালেট":"Dompet",
-"আমার ব্যালান্স":"Saldo saya","দৈনিক বোনাস":"Bonus harian","করুন":"Kerjakan","সম্পন্ন":"Selesai","চলমান":"Aktif",
-"বাতিল":"Batal","অনুমোদন":"Setujui","ঠিক আছে":"Oke","বন্ধ করুন":"Tutup","যাচাই করুন":"Verifikasi",
-"আপনার রেফারেল লিংক":"Link referral","কপি":"Salin","মোট বন্ধু":"Total teman","সাবস্ক্রাইবার":"Subscriber",
-"গ্রুপ মেম্বার":"Anggota grup","অ্যাডমিন প্যানেল":"Panel admin","খোঁজো":"Cari","নাও":"Ambil",
-"ভাষা বেছে নাও":"Pilih bahasa","সব":"Semua","চ্যানেল":"Channel","বট":"Bot","পোস্ট":"Postingan"},
-tr:{"হোম":"Ana sayfa","টাস্ক":"Görevler","প্রমোশন":"Tanıtım","বন্ধু":"Arkadaşlar","প্রোফাইল":"Profil","ওয়ালেট":"Cüzdan",
-"আমার ব্যালান্স":"Bakiyem","দৈনিক বোনাস":"Günlük bonus","করুন":"Yap","সম্পন্ন":"Tamam","চলমান":"Aktif",
-"বাতিল":"İptal","অনুমোদন":"Onayla","ঠিক আছে":"Tamam","বন্ধ করুন":"Kapat","যাচাই করুন":"Doğrula",
-"কপি":"Kopyala","সাবস্ক্রাইবার":"Aboneler","অ্যাডমিন প্যানেল":"Yönetim","খোঁজো":"Ara","নাও":"Al",
-"ভাষা বেছে নাও":"Dil seç","সব":"Tümü","চ্যানেল":"Kanallar","বট":"Botlar","পোস্ট":"Gönderiler","গ্রুপ মেম্বার":"Grup üyeleri","আপনার রেফারেল লিংক":"Davet bağlantın","মোট বন্ধু":"Toplam arkadaş","ওয়ালেট ও টপ-আপ":"Cüzdan ve yükleme","লাকি স্পিন":"Şans çarkı","স্পিন করো":"Çevir","প্রোমো কোড":"Promosyon kodu"},
-fa:{"হোম":"خانه","টাস্ক":"وظایف","প্রমোশন":"تبلیغ","বন্ধু":"دوستان","প্রোফাইল":"پروفایل","ওয়ালেট":"کیف پول",
-"আমার ব্যালান্স":"موجودی من","দৈনিক বোনাস":"جایزه روزانه","করুন":"انجام بده","সম্পন্ন":"انجام شد","চলমান":"فعال",
-"বাতিল":"لغو","অনুমোদন":"تأیید","ঠিক আছে":"باشه","বন্ধ করুন":"بستن","যাচাই করুন":"بررسی",
-"কপি":"کپی","সাবস্ক্রাইবার":"مشترک","অ্যাডমিন প্যানেল":"پنل مدیریت","খোঁজো":"جستجو","নাও":"بگیر",
-"ভাষা বেছে নাও":"زبان را انتخاب کنید","সব":"همه","চ্যানেল":"کانال","বট":"ربات","পোস্ট":"پست","গ্রুপ মেম্বার":"اعضای گروه","আপনার রেফারেল লিংক":"لینک دعوت شما","মোট বন্ধু":"کل دوستان","ওয়ালেট ও টপ-আপ":"کیف پول و شارژ","লাকি স্পিন":"چرخ شانس","স্পিন করো":"بچرخان","প্রোমো কোড":"کد تخفیف"},
-pt:{"হোম":"Início","টাস্ক":"Tarefas","প্রমোশন":"Promoção","বন্ধু":"Amigos","প্রোফাইল":"Perfil","ওয়ালেট":"Carteira",
-"আমার ব্যালান্স":"Meu saldo","দৈনিক বোনাস":"Bônus diário","করুন":"Fazer","সম্পন্ন":"Feito","চলমান":"Ativo",
-"বাতিল":"Cancelado","অনুমোদন":"Aprovar","ঠিক আছে":"OK","বন্ধ করুন":"Fechar","যাচাই করুন":"Verificar",
-"কপি":"Copiar","সাবস্ক্রাইবার":"Inscritos","অ্যাডমিন প্যানেল":"Painel admin","খোঁজো":"Buscar","নাও":"Resgatar",
-"ভাষা বেছে নাও":"Escolha o idioma","সব":"Tudo","চ্যানেল":"Canais","বট":"Bots","পোস্ট":"Posts","গ্রুপ মেম্বার":"Membros do grupo","আপনার রেফারেল লিংক":"Seu link","মোট বন্ধু":"Total de amigos","ওয়ালেট ও টপ-আপ":"Carteira e recarga","লাকি স্পিন":"Giro da sorte","স্পিন করো":"Girar","প্রোমো কোড":"Código promocional"},
-fr:{"হোম":"Accueil","টাস্ক":"Tâches","প্রমোশন":"Promotion","বন্ধু":"Amis","প্রোফাইল":"Profil","ওয়ালেট":"Portefeuille",
-"আমার ব্যালান্স":"Mon solde","দৈনিক বোনাস":"Bonus quotidien","করুন":"Faire","সম্পন্ন":"Terminé","চলমান":"Actif",
-"বাতিল":"Annulé","অনুমোদন":"Approuver","ঠিক আছে":"OK","বন্ধ করুন":"Fermer","যাচাই করুন":"Vérifier",
-"কপি":"Copier","সাবস্ক্রাইবার":"Abonnés","অ্যাডমিন প্যানেল":"Panneau admin","খোঁজো":"Chercher","নাও":"Prendre",
-"ভাষা বেছে নাও":"Choisissez la langue","সব":"Tout","চ্যানেল":"Chaînes","বট":"Bots","পোস্ট":"Publications","গ্রুপ মেম্বার":"Membres du groupe","আপনার রেফারেল লিংক":"Ton lien","মোট বন্ধু":"Total d'amis","ওয়ালেট ও টপ-আপ":"Portefeuille","লাকি স্পিন":"Roue de la chance","স্পিন করো":"Tourner","প্রোমো কোড":"Code promo"}
-};
-/* ── full-coverage additions: every visible string ── */
-Object.assign(DICT.en,{
-"টাস্ক করো · Joy Coin জেতো · প্রমোশন করো":"Do tasks · Earn Joy Coin · Promote","আয় করুন":"Earn","মোট আয়":"Total earned",
-"প্রমোশনে খরচ":"Spent on promotion","রেফারেল":"Referrals","দ্রুত কাজ":"Quick actions","বন্ধু ডাকুন":"Invite friends",
-"প্রতিদিন চেক-ইন করুন":"Check in daily","টানা ৭ দিন এলে বড় বোনাস — আজ":"Big bonus on day 7 — today is day",
-"লিডারবোর্ড — এই সপ্তাহ":"Leaderboard — this week","নতুন":"New","বন্ধু ডাকলে দুজনেই ২০০ coin":"Invite a friend, you both get 200 coins",
-"বন্ধু যোগ দিলেই ২০০, প্রথম টাস্কে তুমিও ২০০ Joy Coin":"Friend gets 200 on joining, you get 200 on their first task",
-"স্পনসরদের চ্যানেল, বট ও পোস্টে অংশ নিন — প্রতিটা সম্পন্ন টাস্কে Joy Coin পাবেন। Joy Coin দিয়ে নিজের চ্যানেলের প্রমোশন চালান।":"Join sponsor channels, bots and posts — earn Joy Coin for every completed task. Spend Joy Coin to promote your own channel.",
-"টাস্ক সম্পন্ন করার পর কমপক্ষে ৫ দিন সাবস্ক্রিপশন ধরে রাখুন, নইলে Joy Coin ফেরত নেওয়া হবে।":"Stay subscribed at least 5 days after a task, or Joy Coin may be taken back.",
-"প্রমোশন চালান":"Run a promotion","আপনার চ্যানেল, গ্রুপ, বট বা পোস্ট হাজারো আসল ব্যবহারকারীর টাস্ক তালিকায় দেখানো হবে।":"Your channel, group, bot or post will appear in thousands of real users' task lists.",
-"লিংক বা ইউজারনেম":"Link or username","পরিমাণ":"Quantity","জন":"people","মোট খরচ":"Total cost","প্রতি জনে":"Per person",
-"প্রমোশন শুরু করুন":"Start promotion","চ্যানেল যাচাই":"Channel verification","যোগ করুন":"Add","যাচাই":"Verify",
-"Joy Coin কিনুন, খরচ ও আয়ের হিসাব দেখুন।":"Buy Joy Coin, see your spending and earnings.","বর্তমান ব্যালান্স":"Current balance",
-"লেভেল":"Level","পরের লেভেলে আরও":"to next level","পেমেন্ট হয় Telegram Stars দিয়ে, বটের ভেতরেই — কার্ডের তথ্য লাগে না।":"Payment is via Telegram Stars inside the bot — no card needed.",
-"আজ অনেকেই টাস্ক করেছে":"Many people did tasks today","প্রতিদিন একবার — বিজ্ঞাপন দেখে স্পিন করো, 10 থেকে 40 Joy Coin পর্যন্ত জিততে পারো!":"Once a day — watch an ad and spin to win 10 to 40 Joy Coin!",
-"আপনার লিংকে যোগ দেওয়া বন্ধুর আয়ের ১০% আপনি পাবেন।":"You get 10% of your invited friend's earnings.",
-"বন্ধুর আয়ের ১০%":"10% of friend's earnings","বন্ধুর প্রথম টাস্কে বোনাস":"Bonus when friend joins",
-"দিনের স্ট্রিক":"day streak","টি চলমান":"running","সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।":"Top 10 on the weekly leaderboard win Joy Coin every Monday.",
-"ভাষা / Language":"Language","সেটিংস":"Settings","নোটিফিকেশন":"Notifications","হ্যাপটিক ফিডব্যাক":"Haptic feedback",
-"সাহায্য":"Help","Joy Coin কীভাবে আয় করব?":"How do I earn Joy Coin?","প্রমোশন কীভাবে কাজ করে?":"How does promotion work?",
-"চ্যানেল যাচাই কেন লাগবে?":"Why verify my channel?","চ্যানেলে কতদিন থাকতে হবে?":"How long must I stay in a channel?",
-"Joy Coin কি টাকায় বদলানো যায়?":"Can Joy Coin be exchanged for money?","সাপোর্টে মেসেজ করুন":"Message support",
-"সম্পন্ন টাস্ক":"Tasks done","আমার অর্জন":"My achievements","ব্যবহারকারী":"Users","মোট Joy Coin":"Total Joy Coin",
-"ইউজার খোঁজো (নাম / username / ID)":"Search user (name / username / ID)","সব ব্যবহারকারীকে ঘোষণা পাঠান":"Send announcement to all users",
-"বট দিয়ে পাঠান":"Send via bot","ঘোষণার বার্তা লিখুন…":"Write announcement…","খুঁজতে লিখো…":"Type to search…",
-"কোড লিখো, যেমন JOY50 = 100 coin (প্রথম ১০০০ জন)":"Enter code, e.g. JOY50 = 100 coins (first 1000)","অথবা":"or",
-"প্রতি জনে ইউজার পাবে (কমপক্ষে যেটা দেওয়া আছে তার কম নয়, বেশি দেওয়া যাবে)":"Coins per person (minimum shown, you can give more)",
-"ব্যালান্স কম পড়লে টাস্ক করে আয় করুন অথবা ওয়ালেট থেকে টপ-আপ করুন। অর্ডার যেকোনো সময় থামানো বা বাতিল করা যায় — বাকি Joy Coin ফেরত পাবেন।":"If balance is low, earn from tasks or top up. Pause or cancel anytime — unused Joy Coin is refunded.",
-"আপনার চ্যানেলের অ্যাডমিন তালিকায়":"Add to your channel's admin list",
-"নিচে চ্যানেলের ইউজারনেম দিয়ে যাচাই করুন — তাহলে সাবস্ক্রিপশন অটোমেটিক যাচাই হবে":"Verify with your channel username below — subscriptions will be checked automatically",
-"টাস্ক ট্যাবে গিয়ে স্পনসর চ্যানেলে যোগ দিন, বট স্টার্ট করুন, পোস্ট দেখুন বা রিঅ্যাকশন দিন। প্রতিটা টাস্ক যাচাই হলেই Joy Coin ব্যালান্সে যোগ হয়। দৈনিক চেক-ইন আর রেফারেল থেকেও আয় হয়।":"Go to Tasks, join sponsor channels, start bots, view posts or react. Joy Coin is added after verification. Daily check-in and referrals also earn.",
-"প্রমোশন ট্যাবে ধরন বেছে লিংক ও পরিমাণ দিন। আপনার চ্যানেল/পোস্ট অন্য ব্যবহারকারীদের টাস্ক তালিকায় যাবে; তারা অংশ নিলে আপনার ব্যালান্স থেকে Joy Coin কাটবে। অগ্রগতি লাইভ দেখতে পাবেন, যেকোনো সময় থামাতে বা বাতিল করে বাকি Joy Coin ফেরত নিতে পারবেন।":"Pick a type in Promote, add link and quantity. Your channel/post goes to other users' task lists; Joy Coin is deducted as they join. Watch progress live, pause or cancel anytime for a refund.",
-"@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।":"Making @joygrom_bot a channel admin lets the system verify real subscribers, stopping fake tasks and saving your Joy Coin.",
-"টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।":"Stay at least 5 days after earning from a task. Leaving earlier triggers an automatic bot message and point deduction. After 5 days you may leave freely.",
-"Joy Coin শুধু এই প্ল্যাটফর্মের ভেতরে প্রমোশনের জন্য ব্যবহার হয়। টপ-আপ হয় Telegram Stars দিয়ে।":"Points are only for promotion inside this platform. Top-up is via Telegram Stars.",
-"বাকি":"left","টি":"pcs","ভিউ":"views","দিন":"Day","এইমাত্র":"Just now","গতকাল":"Yesterday","আজ":"Today",
-"প্রথম টাস্ক":"First task","১০০ টাস্ক":"100 tasks","প্রথম প্রমোশন":"First promotion","১০ বন্ধু":"10 friends",
-"১০,০০০ Joy Coin আয়":"Earn 10,000 Joy Coin","কয়েন":"coins","Joy Coin পাবেন":"Joy Coin","খরচ":"cost",
-"থামান":"Pause","আবার চালু":"Resume","বাতিল ও ফেরত":"Cancel & refund","যাচাইকৃত":"Verified",
-"জনপ্রিয়":"Popular","সেরা অফার":"Best offer","প্রতি Joy Coin":"per point","টপ-আপ নিশ্চিত করুন":"Confirm top-up",
-"সঠিক উত্তর দিলে":"for the correct answer","ভুল উত্তর — আবার চেষ্টা করুন":"Wrong answer — try again",
-"আরও টাস্ক করুন":"Do more tasks","অগ্রগতি দেখুন":"View progress","নতুন ব্যালান্স":"New balance",
-"প্রমোশন চালু হয়েছে!":"Promotion started!","প্রমোশন জমা হয়েছে!":"Promotion submitted!",
-"অ্যাডমিন অনুমোদন করলেই এটি টাস্ক তালিকায় চালু হবে।":"It goes live after admin approval.",
-"চ্যানেল খুলুন":"Open channel","বট খুলুন":"Open bot","পোস্ট খুলুন":"Open post",
-"যাচাই হচ্ছে…":"Verifying…","ব্যালান্সে যোগ হয়েছে।":"Added to your balance.","হয়ে গেছে":"Done",
-"আগে কোড লিখো":"Enter a code first","কোডটা ঠিক নয়":"Invalid code","এই কোড আগেই নিয়েছো":"Code already used",
-"আজকের স্পিন শেষ, কাল আবার এসো":"Today's spin is done, come back tomorrow","স্পিনে জিতলে":"You won",
-"প্রোমো কোডে":"Promo code gave","মাইলস্টোন বোনাস":"Milestone bonus","নেওয়া হয়েছে":"Claimed",
-"পুরো অ্যাপ এই ভাষায় দেখাবে।":"The whole app will show in this language."});
-/* other languages: key phrases (falls back to English words where shared) */
-var EXTRA = {
-hi:{"মোট আয়":"कुल कमाई","রেফারেল":"रेफ़रल","লিডারবোর্ড — এই সপ্তাহ":"लीडरबोर्ड — यह हफ़्ता","প্রমোশন চালান":"प्रमोशन चलाएँ","লিংক বা ইউজারনেম":"लिंक या यूज़रनेम","পরিমাণ":"मात्रा","মোট খরচ":"कुल खर्च","প্রমোশন শুরু করুন":"प्रमोशन शुरू करें","চ্যানেল যাচাই":"चैनल जाँच","বর্তমান ব্যালান্স":"मौजूदा बैलेंस","লেভেল":"लेवल","সেটিংস":"सेटिंग्स","নোটিফিকেশন":"नोटिफ़िकेशन","সাহায্য":"मदद","সম্পন্ন টাস্ক":"पूरे टास्क","ব্যবহারকারী":"यूज़र","মোট Joy Coin":"कुल कॉइन","বাকি":"बाकी","দিন":"दिन","আজ":"आज","গতকাল":"कल","কয়েন":"कॉइन","থামান":"रोकें","আবার চালু":"फिर चालू","জনপ্রিয়":"लोकप्रिय","সেরা অফার":"बेहतरीन ऑफ़र"},
-ur:{"মোট আয়":"کل کمائی","রেফারেল":"ریفرل","প্রমোশন চালান":"پروموشن چلائیں","লিংক বা ইউজারনেম":"لنک یا صارف نام","পরিমাণ":"مقدار","মোট খরচ":"کل خرچ","প্রমোশন শুরু করুন":"پروموشن شروع کریں","চ্যানেল যাচাই":"چینل تصدیق","বর্তমান ব্যালান্স":"موجودہ بیلنس","লেভেল":"لیول","সেটিংস":"ترتیبات","নোটিফিকেশন":"اطلاعات","সাহায্য":"مدد","সম্পন্ন টাস্ক":"مکمل ٹاسک","ব্যবহারকারী":"صارفین","মোট Joy Coin":"کل کوائن","বাকি":"باقی","দিন":"دن","আজ":"آج","গতকাল":"کل","কয়েন":"کوائن","থামান":"روکیں","জনপ্রিয়":"مقبول","সেরা অফার":"بہترین پیشکش"},
-ar:{"মোট আয়":"إجمالي الربح","রেফারেল":"الإحالات","প্রমোশন চালান":"ابدأ الترويج","লিংক বা ইউজারনেম":"الرابط أو اسم المستخدم","পরিমাণ":"الكمية","মোট খরচ":"التكلفة","প্রমোশন শুরু করুন":"ابدأ الترويج","চ্যানেল যাচাই":"التحقق من القناة","বর্তমান ব্যালান্স":"الرصيد الحالي","লেভেল":"المستوى","সেটিংস":"الإعدادات","নোটিফিকেশন":"الإشعارات","সাহায্য":"المساعدة","সম্পন্ন টাস্ক":"مهام منجزة","ব্যবহারকারী":"المستخدمون","মোট Joy Coin":"إجمالي العملات","বাকি":"متبقي","দিন":"يوم","আজ":"اليوم","গতকাল":"أمس","কয়েন":"عملات","থামান":"إيقاف","জনপ্রিয়":"شائع","সেরা অফার":"أفضل عرض"},
-ru:{"মোট আয়":"Всего заработано","রেফারেল":"Рефералы","প্রমোশন চালান":"Запустить продвижение","লিংক বা ইউজারনেম":"Ссылка или имя","পরিমাণ":"Количество","মোট খরচ":"Итого","প্রমোশন শুরু করুন":"Начать продвижение","চ্যানেল যাচাই":"Проверка канала","বর্তমান ব্যালান্স":"Текущий баланс","লেভেল":"Уровень","সেটিংস":"Настройки","নোটিফিকেশন":"Уведомления","সাহায্য":"Помощь","সম্পন্ন টাস্ক":"Выполнено заданий","ব্যবহারকারী":"Пользователи","মোট Joy Coin":"Всего монет","বাকি":"осталось","দিন":"День","আজ":"Сегодня","গতকাল":"Вчера","কয়েন":"монет","থামান":"Пауза","জনপ্রিয়":"Популярно","সেরা অফার":"Лучшее предложение"},
-es:{"মোট আয়":"Total ganado","রেফারেল":"Referidos","প্রমোশন চালান":"Promocionar","লিংক বা ইউজারনেম":"Enlace o usuario","পরিমাণ":"Cantidad","মোট খরচ":"Costo total","প্রমোশন শুরু করুন":"Iniciar promoción","চ্যানেল যাচাই":"Verificar canal","বর্তমান ব্যালান্স":"Saldo actual","লেভেল":"Nivel","সেটিংস":"Ajustes","নোটিফিকেশন":"Notificaciones","সাহায্য":"Ayuda","সম্পন্ন টাস্ক":"Tareas hechas","ব্যবহারকারী":"Usuarios","মোট Joy Coin":"Monedas","বাকি":"restan","দিন":"Día","আজ":"Hoy","গতকাল":"Ayer","কয়েন":"monedas","থামান":"Pausar","জনপ্রিয়":"Popular","সেরা অফার":"Mejor oferta"},
-id:{"মোট আয়":"Total penghasilan","রেফারেল":"Referral","প্রমোশন চালান":"Jalankan promosi","লিংক বা ইউজারনেম":"Link atau username","পরিমাণ":"Jumlah","মোট খরচ":"Total biaya","প্রমোশন শুরু করুন":"Mulai promosi","চ্যানেল যাচাই":"Verifikasi channel","বর্তমান ব্যালান্স":"Saldo saat ini","লেভেল":"Level","সেটিংস":"Pengaturan","নোটিফিকেশন":"Notifikasi","সাহায্য":"Bantuan","সম্পন্ন টাস্ক":"Tugas selesai","ব্যবহারকারী":"Pengguna","মোট Joy Coin":"Total koin","বাকি":"tersisa","দিন":"Hari","আজ":"Hari ini","গতকাল":"Kemarin","কয়েন":"koin","থামান":"Jeda","জনপ্রিয়":"Populer","সেরা অফার":"Penawaran terbaik"},
-tr:{"মোট আয়":"Toplam kazanç","রেফারেল":"Davetler","প্রমোশন চালান":"Tanıtım başlat","লিংক বা ইউজারনেম":"Bağlantı veya kullanıcı adı","পরিমাণ":"Miktar","মোট খরচ":"Toplam maliyet","প্রমোশন শুরু করুন":"Tanıtımı başlat","চ্যানেল যাচাই":"Kanal doğrulama","বর্তমান ব্যালান্স":"Güncel bakiye","লেভেল":"Seviye","সেটিংস":"Ayarlar","নোটিফিকেশন":"Bildirimler","সাহায্য":"Yardım","সম্পন্ন টাস্ক":"Tamamlanan görevler","ব্যবহারকারী":"Kullanıcılar","মোট Joy Coin":"Toplam jeton","বাকি":"kaldı","দিন":"Gün","আজ":"Bugün","গতকাল":"Dün","কয়েন":"jeton","থামান":"Duraklat","জনপ্রিয়":"Popüler","সেরা অফার":"En iyi teklif"},
-fa:{"মোট আয়":"کل درآمد","রেফারেল":"دعوت‌ها","প্রমোশন চালান":"شروع تبلیغ","লিংক বা ইউজারনেম":"لینک یا نام کاربری","পরিমাণ":"تعداد","মোট খরচ":"هزینه کل","প্রমোশন শুরু করুন":"شروع تبلیغ","চ্যানেল যাচাই":"تأیید کانال","বর্তমান ব্যালান্স":"موجودی فعلی","লেভেল":"سطح","সেটিংস":"تنظیمات","নোটিফিকেশন":"اعلان‌ها","সাহায্য":"راهنما","সম্পন্ন টাস্ক":"وظایف انجام‌شده","ব্যবহারকারী":"کاربران","মোট Joy Coin":"کل سکه","বাকি":"باقی","দিন":"روز","আজ":"امروز","গতকাল":"دیروز","কয়েন":"سکه","থামান":"توقف","জনপ্রিয়":"محبوب","সেরা অফার":"بهترین پیشنهاد"},
-pt:{"মোট আয়":"Total ganho","রেফারেল":"Indicações","প্রমোশন চালান":"Promover","লিংক বা ইউজারনেম":"Link ou usuário","পরিমাণ":"Quantidade","মোট খরচ":"Custo total","প্রমোশন শুরু করুন":"Iniciar promoção","চ্যানেল যাচাই":"Verificar canal","বর্তমান ব্যালান্স":"Saldo atual","লেভেল":"Nível","সেটিংস":"Configurações","নোটিফিকেশন":"Notificações","সাহায্য":"Ajuda","সম্পন্ন টাস্ক":"Tarefas feitas","ব্যবহারকারী":"Usuários","মোট Joy Coin":"Moedas","বাকি":"restam","দিন":"Dia","আজ":"Hoje","গতকাল":"Ontem","কয়েন":"moedas","থামান":"Pausar","জনপ্রিয়":"Popular","সেরা অফার":"Melhor oferta"},
-fr:{"মোট আয়":"Total gagné","রেফারেল":"Parrainages","প্রমোশন চালান":"Promouvoir","লিংক বা ইউজারনেম":"Lien ou pseudo","পরিমাণ":"Quantité","মোট খরচ":"Coût total","প্রমোশন শুরু করুন":"Lancer la promotion","চ্যানেল যাচাই":"Vérifier la chaîne","বর্তমান ব্যালান্স":"Solde actuel","লেভেল":"Niveau","সেটিংস":"Paramètres","নোটিফিকেশন":"Notifications","সাহায্য":"Aide","সম্পন্ন টাস্ক":"Tâches faites","ব্যবহারকারী":"Utilisateurs","মোট Joy Coin":"Pièces","বাকি":"restants","দিন":"Jour","আজ":"Aujourd'hui","গতকাল":"Hier","কয়েন":"pièces","থামান":"Pause","জনপ্রিয়":"Populaire","সেরা অফার":"Meilleure offre"}};
-Object.keys(EXTRA).forEach(function(l){ Object.assign(DICT[l], EXTRA[l]); });
-Object.assign(DICT.en,{"জন সাবস্ক্রাইবার প্রমোশনের সমান":"subscriber promotion","র্থ দিন":"th day",
-"Joy Coin চালু হয়েছে":"Joy Coin is live","সব আয় আর খরচ এখন Joy Coin-এ হবে":"All earnings and spending are now in Joy Coin",
-"প্রো প্রমোটার":"Pro promoter","কমপক্ষে ৫ দিন":"At least 5 days",
-"এই চ্যানেলে থাকতে হবে। ৫ দিনের আগে লিভ নিলে এই টাস্কের Joy Coin কেটে নেওয়া হবে; ৫ দিন পার হলে ইচ্ছামতো লিভ নিতে পারবেন।":"Stay in this channel. Leaving before 5 days deducts this task's points; after 5 days you may leave freely.",
-"সম্পন্ন হলে":"on completion","নিচের বোতামে":"Tap the button below","যাচাই সফল হলেই Joy Coin ব্যালান্সে যোগ হবে":"Points are added after successful verification",
-"Telegram Mini App কোন প্রযুক্তিতে তৈরি হয়?":"What technology are Telegram Mini Apps built with?",
-"শুধু Python দিয়ে":"Only Python","HTML, CSS ও JavaScript দিয়ে":"HTML, CSS and JavaScript","শুধু C++ দিয়ে":"Only C++",
-"এটি এখন অন্য ব্যবহারকারীদের টাস্ক তালিকায় দেখাচ্ছে।":"It now appears in other users' task lists.",
-"কোনো চলমান প্রমোশন নেই":"No active promotions","যাচাইকৃত · অটো-যাচাই চালু":"Verified · auto-check on",
-"পেমেন্ট Telegram-এর নিজস্ব Stars পেমেন্ট স্ক্রিনে সম্পন্ন হবে।":"Payment completes on Telegram's Stars payment screen.",
-"যোগ দিয়েছে":"joined","এই সপ্তাহের আয়":"This week's earnings","এখন":"now",
-"অনুমোদনের অপেক্ষায় কোনো ক্যাম্পেইন নেই।":"No campaigns awaiting approval.",
-"তুমি অ্যাডমিন হিসেবে যাচাই হয়েছো।":"You are verified as admin.","Stars আয়":"Stars income",
-"ব্যান":"Ban","আনব্যান":"Unban","অপেক্ষমাণ অর্ডার":"Pending orders","আজকের টাস্ক":"Today's tasks",
-"অনুমোদনের অপেক্ষায় কোনো অর্ডার নেই।":"No orders awaiting approval.","সে":"s","জয়":"Joy"});
-/* যেকোনো ভাষায় বাংলা লেখা যেন বাকি না থাকে: ইংরেজি ভিত্তি + নিজের ভাষা */
-Object.keys(DICT).forEach(function(l){ if(l!=="en") DICT[l]=Object.assign({},DICT.en,DICT[l]); });
+var DICT = null;
+function ensureDict(cb){
+  if (DICT) { cb(true); return; }
+  if (window.JG_DICT) { DICT = window.JG_DICT; cb(true); return; }
+  var sc = document.createElement("script");
+  sc.src = "/lang.js?v=20261227b";
+  sc.onload = function(){ DICT = window.JG_DICT || {}; cb(true); };
+  sc.onerror = function(){ cb(false); };
+  document.head.appendChild(sc);
+}
 
 var CUR_LANG = "bn";
 function trText(t){
-  if (CUR_LANG === "bn" || !t) return t;
+  if (CUR_LANG === "bn" || !t || !DICT) return t;
   var d = DICT[CUR_LANG] || {};
   var out = t, keys = Object.keys(d).sort(function(a,b){return b.length-a.length;});
   keys.forEach(function(k){ if (out.indexOf(k) > -1) out = out.split(k).join(d[k]); });
@@ -1797,6 +1619,7 @@ function trText(t){
   return out;
 }
 function translatePage(){
+  if (CUR_LANG !== "bn" && !DICT) { ensureDict(function(){ translatePage(); }); return; }
   document.documentElement.lang = CUR_LANG;
   document.documentElement.dir = ["ar","ur","fa"].indexOf(CUR_LANG) > -1 ? "rtl" : "ltr";
   var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -1811,12 +1634,18 @@ function translatePage(){
     el.placeholder = trText(el._bnPh);
   });
 }
-function setLang(code){
-  CUR_LANG = code;
-  try { localStorage.setItem("joygram_lang", code); } catch(e){}
-  translatePage(); closeSheet(); renderAdCard();
-  var name = (LANGS.find(function(l){return l[0]===code;}) || [])[1] || code;
-  toast("🌐 " + name);
+function setLang(code, silent){
+  function apply(){
+    CUR_LANG = code;
+    try { localStorage.setItem("joygram_lang", code); } catch(e){}
+    translatePage(); closeSheet(); renderAdCard();
+    if (!silent) {
+      var name = (LANGS.find(function(l){return l[0]===code;}) || [])[1] || code;
+      toast("🌐 " + name);
+    }
+  }
+  if (code === "bn" || DICT) apply();
+  else ensureDict(function(ok){ if (ok) apply(); else toast("🌐 …"); });
 }
 function openLangPicker(){
   openSheet("<h3>🌐 ভাষা বেছে নাও</h3><p>পুরো অ্যাপ এই ভাষায় দেখাবে।</p>"
@@ -1858,4 +1687,7 @@ function openLangPicker(){
     S.refBonusClaimed = true; S.balance += SETTINGS.refBonus; S.earned += SETTINGS.refBonus; saveState(); renderBalance();
     setTimeout(function(){ toast("🎁 রেফারেল বোনাস +" + SETTINGS.refBonus + " Joy Coin!"); }, 600);
   }
+  try { var _sl = localStorage.getItem("joygram_lang"); if (_sl && _sl !== "bn") setLang(_sl, true); } catch(e){}
+  window.__jgBooted = true;
+  var _ld = document.getElementById("boot-loader"); if (_ld) _ld.style.display = "none";
 })();
