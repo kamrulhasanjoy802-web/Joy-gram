@@ -958,6 +958,8 @@ def ga_keyboard(g, cands):
              "callback_data": "gv:%d:%d" % (g["id"], cd["id"])}
             for cd in cands]
     rows = [btns[i:i + 2] for i in range(0, len(btns), 2)]
+    # মজার বাটন (জয়ের নির্দেশ 2026-12-27): ভোট নয়, চাপলে শুধু উত্তর
+    rows.append([{"text": "থামুন 🔴", "callback_data": "gvstop"}])
     return {"inline_keyboard": rows}
 
 def ga_ensure_webhook():
@@ -1016,6 +1018,8 @@ def ga_handle_vote(cq):
     def answer(text, alert=False):
         tg_api("answerCallbackQuery", {"callback_query_id": cq_id,
                "text": text, "show_alert": alert})
+    if str(cq.get("data") or "") == "gvstop":
+        return answer("আমি আপনার কথা শুনবো না", True)
     try:
         _, gid_s, cid_s = str(cq.get("data") or "").split(":")
         gid, cid = int(gid_s), int(cid_s)
@@ -1205,6 +1209,56 @@ def ga_demo_delete_once():
                           (k, str(int(time.time()))))
     except Exception:
         pass
+
+GA_500_CANDIDATES = [
+    "Thedarknight0777", "ronybhai1900", "khjoy90", "Mahadiowner",
+    "Jimiixz", "parves999", "shahid946", "Farhan20900",
+    "Muniyachowdhury", "Mahabub292", "whoami799", "kevintomru",
+    "Rahat9078", "comebackrj", "M_WALIULLAH", "farzana_ak",
+    "OWNER_SHAWON0", "Jannatul_Ferdous5", "Mim_Apu7", "Tanha_Akter1",
+    "ASM_OWNER_SHAWON", "ASM_Admin_Rashad", "Nayeem9089",
+    "Husburkwilliams", "abdul_hafez_7", "relax_bhai_17", "farisramil",
+    "Dev_X_rishi", "opanan18", "gloriakell",
+]  # ৩০ জন — এক লাইনে ২টা করে মোট ১৫ লাইন (জয়ের নির্দেশ 2026-12-27)
+
+def ga_500_seed_once():
+    """একবারই: জয়ের ৫০০ Stars giveaway ভোট — ৩০ প্রার্থী, শুধু
+    username বাটন (body 🎁), @joygramofficial-এ পোস্ট, ভোট খোলা
+    (শেষের সময় নেই, admin panel থেকে জয় বন্ধ/ফলাফল করবে)।
+    meta flag দিয়ে আটকানো, দ্বিতীয়বার no-op (আগের link ফেরত)।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return False, "bot/db configured নয়"
+    init_db()
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE key='ga_500_v1'"
+                         ).fetchone()
+        if done:
+            return True, done["value"]
+        row = c.execute(
+            "SELECT id, message_id FROM giveaways WHERE is_demo=0"
+            " AND prize LIKE '500%' ORDER BY id LIMIT 1").fetchone()
+        if row:
+            gid = row["id"]
+        else:
+            cur = c.execute(
+                "INSERT INTO giveaways(title,prize,ends_at,status,"
+                "channel,is_demo,created) VALUES(?,?,0,'open',?,0,?)",
+                ("500 Stars Giveaway", "500 ⭐ Stars",
+                 gate_channel(), int(time.time())))
+            gid = cur.lastrowid
+        for u in GA_500_CANDIDATES:
+            c.execute("INSERT INTO giveaway_candidates"
+                      "(giveaway_id,username) VALUES(?,?)"
+                      " ON CONFLICT (giveaway_id, username) DO NOTHING",
+                      (gid, u))
+        c.execute("UPDATE giveaways SET status='open', ends_at=0,"
+                  " prize='500 ⭐ Stars' WHERE id=?", (gid,))
+    ok, info = ga_publish(gid)
+    if ok:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES('ga_500_v1',?)"
+                      " ON CONFLICT (key) DO NOTHING", (info,))
+    return ok, info
 
 def validate_init_data(init_data):
     """Verify Telegram WebApp initData HMAC. Returns user dict or None."""
@@ -2287,6 +2341,14 @@ class handler(BaseHTTPRequestHandler):
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "ga500_20261227":
+                # একবারের ৫০০ Stars giveaway ভোট পোস্ট (meta flag আটকানো)
+                try:
+                    _ok, _info = ga_500_seed_once()
+                    return self.send_json({"ok": _ok, "giveaway": _info})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False,
+                                           "giveaway_error": str(e)[:200]})
             if _qs.get("catchup", ["0"])[0] in ("1", "true"):
                 try:
                     daily_code_job()
@@ -3748,8 +3810,8 @@ class handler(BaseHTTPRequestHandler):
                     names.append(u)
             if not names:
                 return self.send_json({"ok": False, "error": "username দাও (যেমন @name)"})
-            if len(cands) + len(names) > 20:
-                return self.send_json({"ok": False, "error": "সর্বোচ্চ ২০ জন প্রার্থী"})
+            if len(cands) + len(names) > 40:
+                return self.send_json({"ok": False, "error": "সর্বোচ্চ ৪০ জন প্রার্থী"})
             with db() as c:
                 for u in names:
                     c.execute("INSERT INTO giveaway_candidates"
