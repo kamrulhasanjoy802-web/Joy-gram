@@ -1203,6 +1203,8 @@ function renderAdminLive(d){
     + '<br>📺 বিজ্ঞাপন দেখেছে আজ: ' + (st.ad_today || 0) + ' বার · কয়েন গেছে 🪙 ' + (st.ad_coins_today || 0)
     + '</p>'
 
+    + '<details class="adm-sec" open style="border:2px solid #ffd75e"><summary>🎁 Giveaway ভোট ('
+    + ((d.giveaways||[]).length) + ') — এখান থেকে control করো</summary>' + giveawayAdminHtml(d) + '</details>'
     + '<details class="adm-sec"><summary>📣 সব ক্যাম্পেইন (' + d.campaigns.length + ')</summary>'
     + (d.campaigns.length ? d.campaigns.map(campRow).join("")
        : '<p class="note">এখনো কোনো ক্যাম্পেইন নেই। কেউ প্রমোশন কিনলে এখানে দেখাবে।</p>')
@@ -1277,8 +1279,7 @@ function renderAdminLive(d){
     + dailyCodeAdminHtml(d)
     + '</details><details class="adm-sec"><summary>💌 দৈনিক সুন্দর মেসেজ</summary>'
     + dailyMsgAdminHtml(d)
-    + '</details><details class="adm-sec"><summary>🎁 Giveaway ভোট ('
-    + ((d.giveaways||[]).length) + ')</summary>' + giveawayAdminHtml(d)
+    + '</details>'
 
     + '</details><details class="adm-sec"><summary>📢 ঘোষণা পাঠান</summary><label class="f">সব ব্যবহারকারীকে ঘোষণা পাঠান</label>'
     + '<input class="inp" id="adm-msg" placeholder="ঘোষণার বার্তা লিখুন…">'
@@ -1345,8 +1346,8 @@ function adminDailyMsgTest(){
 /* ── 🎁 Giveaway ভোট (channel পোস্টে username বাটন) ── */
 function giveawayAdminHtml(d){
   var h = '<p class="note">Channel-এ giveaway ভোটের পোস্ট যাবে — এক ID এক ভোট, '
-    + 'ভোট দিতে channel-এ join আবশ্যক। পোস্টে লেখা থাকবে admin চাইলে কারো ভোট '
-    + 'বাড়িয়ে/কমিয়ে দিতে পারবেন।</p>';
+    + 'ভোট দিতে channel-এ join আবশ্যক। ঘোষণার পোস্টে লেখা থাকবে admin চাইলে কারো ভোট '
+    + 'বাড়িয়ে/কমিয়ে দিতে পারবেন — ভোটের পোস্টে শুধু username বাটন থাকবে।</p>';
   if (d.stats && d.stats.ga_demo_err)
     h += '<p class="note" style="color:#ff8a8a">⚠️ Demo পোস্টে সমস্যা: '
       + esc(d.stats.ga_demo_err) + ' — বট channel-এর admin আছে কিনা দেখো।</p>';
@@ -1383,8 +1384,8 @@ function giveawayAdminHtml(d){
       + '</div></div></div>';
   });
   h += '<label class="f">নতুন giveaway বানাও</label>'
-    + '<input class="inp" id="ga-new-title" placeholder="শিরোনাম, যেমন: 200 Stars Giveaway">'
-    + '<input class="inp" id="ga-new-prize" placeholder="পুরস্কার, যেমন: 200 ⭐ Stars" style="margin-top:8px">'
+    + '<input class="inp" id="ga-new-title" placeholder="শিরোনাম, যেমন: 500 Stars Giveaway">'
+    + '<input class="inp" id="ga-new-prize" placeholder="পুরস্কার, যেমন: 500 ⭐ Stars" style="margin-top:8px">'
     + '<label class="f">ভোট শেষের সময়</label>'
     + '<input class="inp" id="ga-new-ends" type="datetime-local">'
     + '<button class="btn btn-blue" style="margin-top:10px" onclick="adminGaCreate()">🎁 Giveaway বানাও</button>'
