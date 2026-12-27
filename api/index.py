@@ -1010,6 +1010,33 @@ def ga_refresh_post(gid, force=False):
             "text": ga_post_text(g, cands), "parse_mode": "HTML",
             "reply_markup": ga_keyboard(g, cands)})
 
+def ga_remove_votes_on_leave(channel, uid):
+    """জয়ের নিয়ম (2026-12-27): ভোট চলা channel ছাড়লে তার আসল
+    ভোট মুছে যাবে। শুধু ওই channel-এর খোলা (মেয়াদ বাকি) giveaway;
+    admin-এর adjust করা সংখ্যায় হাত পড়বে না (adjust আলাদা কলামে)।
+    আবার join করে ভোট দিলে নতুন ভোট পড়বে, কারণ পুরোনোটা আর নেই।"""
+    channel = str(channel or "").strip().lstrip("@").lower()
+    if not channel or not uid:
+        return []
+    init_db()
+    now = int(time.time())
+    with db() as c:
+        gids = [r["id"] for r in c.execute(
+            """SELECT g.id FROM giveaways g
+               JOIN giveaway_votes v ON v.giveaway_id=g.id
+               WHERE LOWER(g.channel)=? AND v.user_id=?
+                 AND g.status='open'
+                 AND (COALESCE(g.ends_at,0)=0 OR g.ends_at>?)""",
+            (channel, int(uid), now))]
+        for gid in gids:
+            c.execute(
+                "DELETE FROM giveaway_votes"
+                " WHERE giveaway_id=? AND user_id=?",
+                (gid, int(uid)))
+    for gid in gids:
+        ga_refresh_post(gid, force=True)
+    return gids
+
 def ga_handle_vote(cq):
     """Channel পোস্টের বাটন চাপলে। সব উত্তর callback popup-এ।"""
     cq_id = cq.get("id")
@@ -4074,9 +4101,18 @@ class handler(BaseHTTPRequestHandler):
             if _uid and _chat.get("username"):
                 # join/leave সঙ্গে সঙ্গে DB-তে — gate check প্রায় তাৎক্ষণিক
                 gate_member_save(_chat["username"], _uid, new.get("status"))
-            if new.get("status") in ("left", "kicked"):
+            if (new.get("status") in ("left", "kicked")
+                    or (new.get("status") == "restricted"
+                        and new.get("is_member") is False)):
                 uid = (new.get("user") or {}).get("id")
                 chat = cm.get("chat") or {}
+                # channel ছাড়লে ওই channel-এর চলমান ভোট থেকে তার
+                # ভোট মুছে যাবে (জয়ের নিয়ম 2026-12-27)
+                if uid and chat.get("username"):
+                    try:
+                        ga_remove_votes_on_leave(chat["username"], uid)
+                    except Exception:  # noqa: BLE001 - webhook আটকাবে না
+                        pass
                 chat_id = "@" + chat["username"] if chat.get("username") else str(chat.get("id"))
                 if uid:
                     with db() as c:
