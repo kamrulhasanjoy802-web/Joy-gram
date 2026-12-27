@@ -2257,23 +2257,39 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/health":
-            ga_demo_seed_once()   # একবারের demo giveaway পোস্ট (meta-guarded)
-            ga_demo_restyle_once()  # demo পোস্ট নতুন ধরনে edit (একবার)
-            ga_demo_expand_once()   # demo-তে ১০ নাম, ৫ লাইন (একবার)
-            ga_demo_delete_once()   # জয়ের নির্দেশে demo পোস্ট মুছো (একবার)
-            daily_code_job()        # দৈনিক code catch-up (দিনে একবারই পোস্ট)
-            try:
-                daily_msg_launch_once()  # চালুর দিন আজকেরটা এখনই (একবার)
-                daily_msg_job()     # দৈনিক সুন্দর মেসেজ catch-up (সময় হলে)
-                flush_task_news()   # batch করা নতুন task-এর খবর (১০ মিনিট পর)
-            except Exception:  # noqa: BLE001 - health কখনো আটকাবে না
-                pass
-            me = tg_api("getMe") if BOT_TOKEN else {"ok": False}
-            return self.send_json({"ok": True,
-                                   "bot": me.get("result", {}).get("username"),
+            # Health হালকা: কোনো catch-up/Telegram call নয়, যাতে cold
+            # start-এও সঙ্গে সঙ্গে উত্তর আসে। দৈনিক কাজ Vercel cron
+            # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
+            # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
+            _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            if _qs.get("catchup", ["0"])[0] in ("1", "true"):
+                try:
+                    daily_code_job()
+                    daily_msg_job()
+                    flush_task_news()
+                except Exception:  # noqa: BLE001
+                    pass
+            return self.send_json({"ok": True, "bot": "joygrom_bot",
                                    "db": "configured" if DATABASE_URL else "not configured"})
         if path == "/api/cron":
             return self.handle_cron()
+        if path == "/api/balance" and DATABASE_URL:
+            # ০.১s balance poll-এর হালকা পথ: শুধু যাচাই + একটা SELECT,
+            # get_or_create/fee/settings-এর ভারী কাজ নয় (সেগুলো /api/me-তে)।
+            _tg = validate_init_data(self.headers.get("X-Init-Data", ""))
+            if _tg is None and ALLOW_DEV_AUTH and self.headers.get("X-Dev-User"):
+                _tg = {"id": int(self.headers["X-Dev-User"])}
+            if _tg is None:
+                return self.send_json({"ok": False, "error": "unauthorized"}, 401)
+            init_db()
+            with db() as c:
+                _row = c.execute(
+                    "SELECT balance,earned,banned FROM users WHERE id=?",
+                    (_tg["id"],)).fetchone()
+            if not _row or (_row["banned"] and _tg["id"] not in ADMIN_IDS):
+                return self.send_json({"ok": False, "error": "unauthorized"}, 401)
+            return self.send_json({"ok": True, "balance": _row["balance"],
+                                   "earned": _row["earned"]})
         if not DATABASE_URL:
             return self.send_json({"ok": False, "error": "database not configured"}, 503)
         init_db()
