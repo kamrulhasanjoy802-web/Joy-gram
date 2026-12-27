@@ -6,7 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>JoyGram — Telegram Mini App</title>
-<link rel="stylesheet" href="/style.css?v=20261227b">
+<link rel="preload" as="style" href="/style.css?v=20261227c" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/style.css?v=20261227c"></noscript>
+<style>html,body{background:#0b1226;margin:0}</style>
 </head>
 <body>
 <div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:#0b1226;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
@@ -383,13 +385,13 @@
 (function(){
   var msg=document.getElementById('boot-msg'), retry=document.getElementById('boot-retry'), done=false;
   function fail(){ if(window.__jgBooted) return; msg.textContent='নেট ধীর মনে হচ্ছে। আবার চেষ্টা করো। / Slow network. Please retry.'; retry.style.display=''; }
-  setTimeout(fail,15000);
+  setTimeout(fail,12000);
   function loadApp(){
     if(done) return; done=true;
     msg.textContent='প্রায় হয়ে গেছে… / Almost there…';
     var s=document.createElement('script');
-    s.src='/app.js?v=20261227b';
-    s.onerror=fail;
+    s.src='/app.js?v=20261227c';
+    s.onerror=function(){ if(!window.__jgRetried){ window.__jgRetried=1; var s2=document.createElement('script'); s2.src='/app.js?v=20261227c&r='+Date.now(); s2.onerror=fail; document.body.appendChild(s2); } else fail(); };
     document.body.appendChild(s);
   }
   // Telegram bridge: wait at most 2.5s so a slow telegram.org can never hang the app

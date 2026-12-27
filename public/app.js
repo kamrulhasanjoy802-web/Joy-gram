@@ -990,10 +990,16 @@ function toggleTheme(el){
 }
 var IS_ADMIN = null;  // null=জানা নেই, true/false সার্ভার যাচাইয়ের পর
 function apiCall(path, body){
+  // timeout: ধীর/fail API যেন boot/gate অনন্ত আটকে না রাখে
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 8000) : null;
   return fetch(path, {method: body ? "POST" : "GET",
     headers: {"Content-Type":"application/json",
               "X-Init-Data": (tg && tg.initData) || ""},
-    body: body ? JSON.stringify(body) : undefined}).then(function(r){ return r.json(); });
+    signal: ctrl ? ctrl.signal : undefined,
+    body: body ? JSON.stringify(body) : undefined})
+    .then(function(r){ if (timer) clearTimeout(timer); return r.json(); })
+    .catch(function(e){ if (timer) clearTimeout(timer); throw e; });
 }
 /* ── Force-join gate: channel-এ join না হলে app খুলবে না ── */
 var GATE_CHANNEL = "joygramofficial";
@@ -1111,7 +1117,7 @@ function openAdmin(){
   _adminJsLoading=true;
   openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হচ্ছে…</p>');
   var sc=document.createElement("script");
-  sc.src="/admin.js?v=20261227b";
+  sc.src="/admin.js?v=20261227c";
   sc.onload=function(){ _adminJsLoading=false; openAdminReal(); };
   sc.onerror=function(){ _adminJsLoading=false;
     openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করো।</p>'
@@ -1603,7 +1609,7 @@ function ensureDict(cb){
   if (DICT) { cb(true); return; }
   if (window.JG_DICT) { DICT = window.JG_DICT; cb(true); return; }
   var sc = document.createElement("script");
-  sc.src = "/lang.js?v=20261227b";
+  sc.src = "/lang.js?v=20261227c";
   sc.onload = function(){ DICT = window.JG_DICT || {}; cb(true); };
   sc.onerror = function(){ cb(false); };
   document.head.appendChild(sc);
