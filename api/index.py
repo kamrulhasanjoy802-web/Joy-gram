@@ -950,10 +950,12 @@ def ga_ends_text(g):
     return dt.strftime("%d %b %Y, %I:%M %p") + " (ঢাকা সময় / Dhaka time)"
 
 def ga_post_text(g, cands):
-    # জয়ের নির্দেশ (2026-12-27): ভোট পোস্টে শুধু সহজ ইংরেজিতে
-    # এই এক লাইন, তার নিচে username বাটন। 🎁/বিন্দু কিছুই নয়।
-    # Admin-ক্ষমতার ঘোষণা থাকবে আলাদা ঘোষণা পোস্টে, এখানে নয়।
-    return "If you leave the channel, your vote will be deleted."
+    # জয়ের নির্দেশ (2026-12-27): ভোট পোস্টে কোনো লেখা নয়, শুধু
+    # username বাটন — 🎁/বিন্দু কিছুই নয়, লেখা সম্পূর্ণ অদৃশ্য
+    # (zero-width অক্ষর, Telegram text ছাড়া message নেয় না)।
+    # Leave নিলে ভোট মুছবে — এই সতর্কতা ভোটে click করলে popup-এ
+    # জানানো হয়, পোস্টে নয়। Admin-ক্ষমতার ঘোষণা আলাদা পোস্টে।
+    return "\u200b\u2060"
 
 def ga_edit_posts_invisible():
     """চলমান সব ভোট পোস্ট edit করে লেখা অদৃশ্য করো (delete নয়,
@@ -1111,14 +1113,17 @@ def ga_handle_vote(cq):
                JOIN giveaway_candidates gc ON gc.id=v.candidate_id
                WHERE v.giveaway_id=? AND v.user_id=?""", (gid, uid)).fetchone()
         if prev:
-            return answer(("✅ তুমি ইতিমধ্যে @" + prev["username"] +
-                           "-কে ভোট দিয়েছো") if bn else
-                          ("✅ You already voted for @" + prev["username"]), True)
+            return answer(
+                "✅ You already voted for @" + prev["username"] +
+                ". If you leave the channel, your vote will be deleted.",
+                True)
         c.execute("INSERT INTO giveaway_votes(giveaway_id,user_id,"
                   "candidate_id,at) VALUES(?,?,?,?)",
                   (gid, uid, cid, int(time.time())))
-    answer(("🎉 ভোট গৃহীত! @" + cand["username"]) if bn
-           else ("🎉 Vote counted! @" + cand["username"]))
+    # জয়ের নির্দেশ: ভোটে click করলেই সহজ ইংরেজিতে জানাও —
+    # channel থেকে leave নিলে ভোট মুছে যাবে (দুই channel-এই)
+    answer("🎉 Vote counted for @" + cand["username"] +
+           ". If you leave the channel, your vote will be deleted.", True)
     ga_refresh_post(gid)
 
 def ga_result_text(g, cands):
