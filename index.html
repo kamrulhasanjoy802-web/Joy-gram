@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <title>JoyGram — Telegram Mini App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"></noscript>
 <style>
 :root{
   --bg:#eef2f7; --bg2:#dde7f2; --card:#ffffff; --card2:#f4f7fb;
@@ -523,7 +523,7 @@ html[data-theme="dark"] nav{background:rgba(7,14,28,.94);border-top:1px solid rg
 .btn-blue{background:linear-gradient(140deg,#2aabee,#1478ad);box-shadow:0 12px 28px rgba(42,171,238,.4)}
 h1{font-size:24px} h2{font-size:18px}
 </style>
-<!-- joygram v20261227e -->
+<!-- joygram v20261227f -->
 </head>
 <body>
 <div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:radial-gradient(520px 380px at 50% 18%,rgba(245,166,35,.35),transparent 62%),radial-gradient(520px 420px at 85% 90%,rgba(42,171,238,.30),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
@@ -532,6 +532,21 @@ h1{font-size:24px} h2{font-size:18px}
   <div id="boot-msg" style="font-size:14px;opacity:.85">লোড হচ্ছে… / Loading…</div>
   <button id="boot-retry" style="display:none;background:#229ed9;color:#fff;border:0;border-radius:12px;padding:12px 26px;font-size:16px;font-weight:700" onclick="location.replace(location.pathname+'?r='+Date.now())">🔄 আবার চেষ্টা করো / Retry</button>
 </div>
+<script>
+/* boot watchdog: মূল script আটকে গেলে retry দেখাও, একবার নিজে reload */
+setTimeout(function(){
+  if (window.__jgBooted) return;
+  var m=document.getElementById("boot-msg"), b=document.getElementById("boot-retry");
+  if (m) m.textContent="নেট ধীর লাগছে… / Slow network…";
+  if (b) b.style.display="";
+  try{
+    if (!sessionStorage.getItem("jg_boot_retry")){
+      sessionStorage.setItem("jg_boot_retry","1");
+      setTimeout(function(){ if(!window.__jgBooted) location.replace(location.pathname+"?r="+Date.now()); }, 8000);
+    }
+  }catch(e){}
+}, 10000);
+</script>
 <div id="gate" role="dialog" aria-modal="true"><div class="gate-card">
   <div class="gate-ico">📢</div>
   <h2 id="gate-title">আগে আমাদের channel-এ join করো</h2>
