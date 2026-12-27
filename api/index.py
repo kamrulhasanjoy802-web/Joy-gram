@@ -2599,6 +2599,27 @@ class handler(BaseHTTPRequestHandler):
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False,
                                            "edit_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "ga_votes_freeapk24_20261227":
+                # শুধু পড়া: @freeapk24 ভোটের বর্তমান হিসাব
+                try:
+                    init_db()
+                    with db() as c:
+                        _row = c.execute(
+                            "SELECT id FROM giveaways WHERE channel='freeapk24'"
+                            " AND message_id=1020 ORDER BY id DESC").fetchone()
+                    if not _row:
+                        return self.send_json({"ok": False,
+                                               "error": "giveaway not found"})
+                    _g, _cands = ga_load(_row["id"])
+                    _out = [{"username": cd["username"],
+                             "votes": cd["votes"]}
+                            for cd in sorted(_cands,
+                                             key=lambda x: (-x["votes"], x["id"]))]
+                    return self.send_json({"ok": True, "status": _g["status"],
+                                           "candidates": _out})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False,
+                                           "votes_error": str(e)[:200]})
             if _qs.get("catchup", ["0"])[0] in ("1", "true"):
                 try:
                     daily_code_job()
