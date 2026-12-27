@@ -737,6 +737,13 @@ def tg_api(method, payload=None, timeout=20):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        # Telegram-এর আসল error লেখা body-তে থাকে (যেমন
+        # "message is not modified") — সেটা পড়ে ফেরত দাও
+        try:
+            return json.loads(e.read())
+        except Exception:  # noqa: BLE001
+            return {"ok": False, "description": str(e)}
     except Exception as e:  # noqa: BLE001 - report to caller
         return {"ok": False, "description": str(e)}
 
