@@ -1399,9 +1399,28 @@ def ga_freeapk24_bot_status():
         out["error"] = str(res.get("description") or "")[:200]
     return out
 
+def ga_delete_official_vote_post():
+    """জয়ের নির্দেশ (2026-12-27): @freeapk24-এ ভোট পোস্ট সফল হলেই
+    @joygramofficial-এর ভোট পোস্ট delete হবে। ভোটের হিসাব DB-তে
+    থাকবে, শুধু channel পোস্ট মুছবে ও ওই ভোট বন্ধ হবে।"""
+    init_db()
+    with db() as c:
+        rows = c.execute(
+            "SELECT id, message_id FROM giveaways WHERE is_demo=0"
+            " AND channel='joygramofficial' AND message_id IS NOT NULL"
+        ).fetchall()
+    for r in rows:
+        tg_api("deleteMessage", {"chat_id": "@joygramofficial",
+                                 "message_id": int(r["message_id"])})
+        with db() as c:
+            c.execute("UPDATE giveaways SET message_id=NULL,"
+                      " status='closed' WHERE id=?", (r["id"],))
+    return len(rows)
+
 def ga_500_freeapk24_once():
     """একবারই: ৫০০ Stars ভোট @freeapk24-এ পোস্ট (meta flag আটকানো)।
-    সময়ের আগে ডাকলে scheduled জানিয়ে ফেরত, পোস্ট নয়।"""
+    সময়ের আগে ডাকলে scheduled জানিয়ে ফেরত, পোস্ট নয়।
+    পোস্ট সফল হলেই @joygramofficial-এর ভোট পোস্ট delete হবে।"""
     if not BOT_TOKEN or not DATABASE_URL:
         return False, "bot/db configured নয়"
     init_db()
@@ -1410,6 +1429,7 @@ def ga_500_freeapk24_once():
             "SELECT value FROM meta WHERE key='ga_500_freeapk24_v1'"
         ).fetchone()
         if done:
+            ga_delete_official_vote_post()
             return True, done["value"]
     if time.time() < GA_FREEAPK24_AT:
         return False, "scheduled:2026-12-27 18:00 Asia/Dhaka"
@@ -1443,6 +1463,8 @@ def ga_500_freeapk24_once():
             c.execute("INSERT INTO meta(key,value)"
                       " VALUES('ga_500_freeapk24_v1',?)"
                       " ON CONFLICT (key) DO NOTHING", (info,))
+        # @freeapk24 পোস্ট সফল — এবার official channel-এরটা মুছো
+        ga_delete_official_vote_post()
     return ok, info
 
 def validate_init_data(init_data):

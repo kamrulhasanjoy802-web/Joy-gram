@@ -1355,7 +1355,7 @@ function giveawayAdminHtml(d){
     var ranked = (g.candidates||[]).slice().sort(function(a,b){return b.votes-a.votes;});
     h += '<div class="row-card" style="box-shadow:none;margin-bottom:9px;align-items:flex-start">'
       + '<div class="grow"><b>' + (g.is_demo ? '🧪 DEMO · ' : '🎁 ') + esc(g.title) + '</b>'
-      + '<p>🏆 ' + esc(g.prize) + ' · '
+      + '<p>📢 @' + esc(g.channel || 'joygramofficial') + '<br>🏆 ' + esc(g.prize) + ' · '
       + (g.status === 'open' ? '▶️ ভোট চলছে' : g.status === 'closed' ? '⏹ বন্ধ' : '📝 draft')
       + (g.ends_at ? '<br>⏰ শেষ: ' + new Date(g.ends_at*1000).toLocaleString("bn-BD") : '')
       + (g.link ? '<br><a href="' + esc(g.link) + '" target="_blank">' + esc(g.link) + '</a>' : '')
