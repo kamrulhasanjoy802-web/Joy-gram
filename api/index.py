@@ -1236,7 +1236,8 @@ def ga_500_seed_once():
             return True, done["value"]
         row = c.execute(
             "SELECT id, message_id FROM giveaways WHERE is_demo=0"
-            " AND prize LIKE '500%' ORDER BY id LIMIT 1").fetchone()
+            " AND prize=? ORDER BY id LIMIT 1",
+            ("500 ⭐ Stars",)).fetchone()
         if row:
             gid = row["id"]
         else:
