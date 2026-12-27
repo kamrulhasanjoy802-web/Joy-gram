@@ -569,6 +569,15 @@ def init_db():
     global _INIT_DONE
     if _INIT_DONE or not DATABASE_URL:
         return
+    # Fast path: schema আগেই তৈরি থাকলে প্রতিটা cold start-এ সব DDL
+    # আবার চালানো নয় (Neon ঘুম থেকে উঠতে দেরি হলে balance আটকে যেত)।
+    try:
+        with db() as c:
+            if c.execute("SELECT 1 AS n FROM meta WHERE key='schema_v20261227'").fetchone():
+                _INIT_DONE = True
+                return
+    except Exception:  # noqa: BLE001 - meta না থাকলে নিচের পুরো init
+        pass
     with db() as c:
         for stmt in [
             """CREATE TABLE IF NOT EXISTS users(
@@ -712,6 +721,8 @@ def init_db():
                 "INSERT INTO tasks(type,title,link,chat_id,reward) VALUES(?,?,?,?,?)",
                 SEED_TASKS,
             )
+        c.execute("INSERT INTO meta(key,value) VALUES('schema_v20261227','1')"
+                  " ON CONFLICT (key) DO NOTHING")
     _INIT_DONE = True
 
 
@@ -1710,7 +1721,7 @@ def send_reminder(user, kind, **fmt):
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
-            {"text": t["btn"], "web_app": {"url": PUBLIC_URL + "/?v=5"}}]]}
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL + "/?v=20261227e"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def reminder_job():
@@ -1783,7 +1794,7 @@ def flush_task_news(force=False):
     if PUBLIC_URL:
         payload_base["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL + "/?v=5"}}]]}
+             "web_app": {"url": PUBLIC_URL + "/?v=20261227e"}}]]}
     sent = 0
     for u in rows:
         if u["id"] in exclude or u["id"] in ADMIN_IDS:
@@ -1948,7 +1959,7 @@ def _send_daily_msg(user, slot, st):
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL + "/?v=5"}}]]}
+             "web_app": {"url": PUBLIC_URL + "/?v=20261227e"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def daily_msg_job(force_slot=None):
@@ -2262,31 +2273,20 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "alias20261227":
+            if _qs.get("setup", [""])[0] == "menu20261227e":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_alias20261227'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261227e'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_alias20261227','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261227e','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
-            if _qs.get("setup", [""])[0] == "datacheck20261227":
-                try:
-                    init_db()
-                    with db() as c:
-                        _u = c.execute("SELECT COUNT(*) AS n, COALESCE(SUM(balance),0) AS bal, COALESCE(SUM(earned),0) AS earn, MIN(created) AS mn, MAX(created) AS mx FROM users").fetchone()
-                        _joy = c.execute("SELECT balance, earned, created FROM users WHERE id=8326835410").fetchone()
-                        _old = c.execute("SELECT COUNT(*) AS n FROM users WHERE created < ?", (int(time.time()) - 86400,)).fetchone()
-                        _counts = {t: c.execute("SELECT COUNT(*) AS n FROM " + t).fetchone()["n"] for t in ("history", "completions", "campaigns", "tasks", "ad_rewards")}
-                    return self.send_json({"ok": True, "users": _u["n"], "total_balance": int(_u["bal"]), "total_earned": int(_u["earn"]), "oldest_created": _u["mn"], "newest_created": _u["mx"], "users_older_than_1day": _old["n"], "joy": dict(_joy) if _joy else None, "counts": _counts})
-                except Exception as e:  # noqa: BLE001
-                    return self.send_json({"ok": False, "datacheck_error": str(e)[:200]})
             if _qs.get("catchup", ["0"])[0] in ("1", "true"):
                 try:
                     daily_code_job()
@@ -3906,7 +3906,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL + "/?v=5"}}})
+                    "web_app": {"url": PUBLIC_URL + "/?v=20261227e"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -3915,7 +3915,7 @@ class handler(BaseHTTPRequestHandler):
                     if PUBLIC_URL:
                         payload["reply_markup"] = {"inline_keyboard": [[
                             {"text": "🛠 অ্যাডমিন প্যানেল",
-                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=5"}}]]}
+                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=20261227e"}}]]}
                     tg_api("sendMessage", payload)
                 else:
                     tg_api("sendMessage", {"chat_id": chat_id,
@@ -3959,7 +3959,7 @@ class handler(BaseHTTPRequestHandler):
                              "url": f"https://t.me/{_ch}"}]]
                     if PUBLIC_URL:
                         _kb.append([{"text": _app_lbl,
-                                     "web_app": {"url": PUBLIC_URL + "/?v=5"}}])
+                                     "web_app": {"url": PUBLIC_URL + "/?v=20261227e"}}])
                     tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
                                            "reply_markup": {"inline_keyboard": _kb}})
                     return self.send_json({"ok": True})
@@ -3974,7 +3974,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL + "/?v=5"}}]]}
+                         "web_app": {"url": PUBLIC_URL + "/?v=20261227e"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
@@ -4001,7 +4001,7 @@ def setup_bot():
     if PUBLIC_URL:
         _menu = tg_api("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": "Open App",
-            "web_app": {"url": PUBLIC_URL + "/?v=5"}}})
+            "web_app": {"url": PUBLIC_URL + "/?v=20261227e"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "chat_member",
                                                         "pre_checkout_query",

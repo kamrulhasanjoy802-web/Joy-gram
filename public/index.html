@@ -509,6 +509,21 @@ h2{font-size:17px;margin:22px 0 10px}
 #gate{display:none}
 .icn{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 </style>
+<style id="premium-v5">
+/* premium v5 (2026-12-27): dark navy + gold, এক-ফাইলেই */
+html[data-theme="dark"]{--bg:#081020;--bg2:#050b16;--card:#121e36;--card2:#18294a;--ink:#f4f8ff;--muted:#9db1cf;--line:rgba(150,190,240,.18);--gold:#f7b733}
+html[data-theme="dark"] body{background:radial-gradient(720px 460px at 10% -6%,rgba(247,183,51,.34),transparent 62%),radial-gradient(720px 480px at 95% 0%,rgba(42,171,238,.36),transparent 62%),radial-gradient(680px 520px at 50% 108%,rgba(124,92,255,.28),transparent 62%),linear-gradient(180deg,#0c1832,#050b16)}
+.hero{background:linear-gradient(140deg,#0d6ea8,#123a6e 52%,#4a2c8a);border:1.5px solid rgba(255,217,122,.65);box-shadow:0 24px 52px rgba(8,36,86,.65),0 0 0 1px rgba(255,255,255,.06) inset,0 10px 34px rgba(247,183,51,.22);border-radius:28px}
+.hero .bal{font-size:46px;text-shadow:0 3px 18px rgba(0,0,0,.35)}
+html[data-theme="dark"] .card,html[data-theme="dark"] .row-card,html[data-theme="dark"] .stat,html[data-theme="dark"] .quick button,html[data-theme="dark"] .pack,html[data-theme="dark"] .menu,html[data-theme="dark"] details,html[data-theme="dark"] .chip{background:linear-gradient(160deg,rgba(42,64,104,.82),rgba(15,26,48,.72));border:1px solid rgba(160,200,250,.20);box-shadow:0 16px 36px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.09);border-radius:22px}
+.ad-hero{border:2px solid rgba(255,230,160,.95);box-shadow:0 24px 54px rgba(217,131,9,.55),0 0 34px rgba(247,183,51,.35);border-radius:28px}
+.head-bal{border:1.5px solid rgba(247,183,51,.75)!important;box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 18px rgba(247,183,51,.28)}
+.logo .mark{background:linear-gradient(145deg,#37b6f2,#7c5cff);box-shadow:0 10px 24px rgba(80,120,240,.6)}
+html[data-theme="dark"] nav{background:rgba(7,14,28,.94);border-top:1px solid rgba(247,183,51,.28);box-shadow:0 -14px 36px rgba(0,0,0,.5)}
+.btn-blue{background:linear-gradient(140deg,#2aabee,#1478ad);box-shadow:0 12px 28px rgba(42,171,238,.4)}
+h1{font-size:24px} h2{font-size:18px}
+</style>
+<!-- joygram v20261227e -->
 </head>
 <body>
 <div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:radial-gradient(520px 380px at 50% 18%,rgba(245,166,35,.35),transparent 62%),radial-gradient(520px 420px at 85% 90%,rgba(42,171,238,.30),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
@@ -2685,14 +2700,14 @@ function toggleSw(el, name){
 function toggleTheme(el){
   el.classList.toggle('on');
   document.documentElement.dataset.theme = el.classList.contains('on') ? 'dark' : 'light';
-  try { localStorage.setItem('joygram_theme', el.classList.contains('on') ? 'dark' : 'light'); } catch(e){}
+  try { localStorage.setItem('joygram_theme_v2', el.classList.contains('on') ? 'dark' : 'light'); } catch(e){}
   toast(el.classList.contains('on') ? 'ডার্ক মোড চালু' : 'লাইট মোড চালু');
 }
 var IS_ADMIN = null;  // null=জানা নেই, true/false সার্ভার যাচাইয়ের পর
 function apiCall(path, body){
   // timeout: ধীর/fail API যেন boot/gate অনন্ত আটকে না রাখে
   var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 8000) : null;
+  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 30000) : null;
   return fetch(path, {method: body ? "POST" : "GET",
     headers: {"Content-Type":"application/json",
               "X-Init-Data": (tg && tg.initData) || ""},
@@ -3215,6 +3230,7 @@ function syncFromServer(){
   window._syncing = 1;
   apiCall("/api/me").then(function(d){
     if (!d.ok) { if (!window._syncErrShown) { window._syncErrShown = 1; toast("ব্যালান্স আসছে না: " + (d.error || "অজানা")); } return; }
+    window._synced = 1;
     S.balance = d.user.balance;
     S.earned = d.user.earned;
     S.spent = d.user.spent;
@@ -3261,7 +3277,7 @@ function syncFromServer(){
               title: h.text, amt: h.amount, when: new Date(h.at*1000).toLocaleString("bn-BD")};
     });
     renderBalance(); renderTx(); renderMilestones(); saveState();
-  }).catch(function(e){}).then(function(){ window._syncing = 0; });
+  }).catch(function(e){ if (!window._synced) setTimeout(syncFromServer, 3000); }).then(function(){ window._syncing = 0; });
   apiCall("/api/tasks").then(function(d){
     if (!d.ok) return;
     var icons = {sub:["i-send","#229ed9","channel"], join:["i-send","#0ea5a4","channel"],
@@ -3371,7 +3387,7 @@ function openLangPicker(){
   var gc=$('growth-card'); if(gc){ gc.style.display='block'; $('v-home').appendChild(gc); }
   renderMilestones();
   var _theme = null;
-  try { _theme = localStorage.getItem('joygram_theme'); } catch(e){}
+  try { _theme = localStorage.getItem('joygram_theme_v2'); } catch(e){}
   var dark = _theme !== 'light';  /* premium dark+gold default; user toggle respected */
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   if (dark) $('sw-theme').classList.add('on');
@@ -3384,11 +3400,12 @@ function openLangPicker(){
     $('prof-avatar').textContent = name[0];
     $('ref-link').value = 'https://t.me/joygrom_bot?start=ref_' + u.id;
   }
+  if (tg && tg.initData) { txs = []; leaders = []; TASKS = []; promos = []; }
   renderStreak(); renderTasks(); renderPromoTypes(); calcPromo();
   renderPromos(); renderVerified(); renderPacks(); renderTx();
   applySettings();
   renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 100); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
+  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 1000); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
