@@ -950,12 +950,10 @@ def ga_ends_text(g):
     return dt.strftime("%d %b %Y, %I:%M %p") + " (ঢাকা সময় / Dhaka time)"
 
 def ga_post_text(g, cands):
-    # জয়ের নির্দেশ: ভোট পোস্টে কোনো লেখাই নয়, শুধু username বাটন,
-    # 🎁 gift box-ও নয়, ছোট্ট বিন্দুও নয় (2026-12-27)।
-    # Telegram-এ text ছাড়া message হয় না, তাই সম্পূর্ণ অদৃশ্য
-    # zero-width অক্ষর — চোখে কিছুই দেখা যায় না।
+    # জয়ের নির্দেশ (2026-12-27): ভোট পোস্টে শুধু সহজ ইংরেজিতে
+    # এই এক লাইন, তার নিচে username বাটন। 🎁/বিন্দু কিছুই নয়।
     # Admin-ক্ষমতার ঘোষণা থাকবে আলাদা ঘোষণা পোস্টে, এখানে নয়।
-    return "\u200b\u2060"
+    return "If you leave the channel, your vote will be deleted."
 
 def ga_edit_posts_invisible():
     """চলমান সব ভোট পোস্ট edit করে লেখা অদৃশ্য করো (delete নয়,
