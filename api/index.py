@@ -944,10 +944,41 @@ def ga_ends_text(g):
 
 def ga_post_text(g, cands):
     # জয়ের নির্দেশ: ভোট পোস্টে কোনো লেখাই নয়, শুধু username বাটন,
-    # 🎁 gift box-ও নয় (2026-12-27)। Telegram-এ text ছাড়া message
-    # হয় না, তাই সবচেয়ে কম দেখা যায় এমন একটা ছোট্ট বিন্দু।
+    # 🎁 gift box-ও নয়, ছোট্ট বিন্দুও নয় (2026-12-27)।
+    # Telegram-এ text ছাড়া message হয় না, তাই সম্পূর্ণ অদৃশ্য
+    # zero-width অক্ষর — চোখে কিছুই দেখা যায় না।
     # Admin-ক্ষমতার ঘোষণা থাকবে আলাদা ঘোষণা পোস্টে, এখানে নয়।
-    return "·"
+    return "\u200b\u2060"
+
+def ga_edit_posts_invisible():
+    """চলমান সব ভোট পোস্ট edit করে লেখা অদৃশ্য করো (delete নয়,
+    ভোটের হিসাব অক্ষত)। ফলাফলের তালিকা ফেরত।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return False, "bot/db configured নয়"
+    init_db()
+    with db() as c:
+        gids = [r["id"] for r in c.execute(
+            "SELECT id FROM giveaways WHERE message_id IS NOT NULL"
+            " AND status='open' ORDER BY id")]
+    out = []
+    for gid in gids:
+        g, cands = ga_load(gid)
+        if not g or not g.get("message_id"):
+            continue
+        res = tg_api("editMessageText",
+                     {"chat_id": "@" + (g["channel"] or "joygramofficial"),
+                      "message_id": int(g["message_id"]),
+                      "text": ga_post_text(g, cands), "parse_mode": "HTML",
+                      "reply_markup": ga_keyboard(g, cands)})
+        ok = bool(res.get("ok")) or \
+            "not modified" in str(res.get("description", ""))
+        out.append({"channel": g["channel"],
+                    "link": "https://t.me/%s/%d" % (g["channel"],
+                                                    g["message_id"]),
+                    "ok": ok,
+                    "error": "" if ok else
+                    str(res.get("description") or "")[:200]})
+    return all(o["ok"] for o in out) if out else False, out
 
 def _ga_esc(t):
     return (str(t or "").replace("&", "&amp;").replace("<", "&lt;")
@@ -2528,6 +2559,14 @@ class handler(BaseHTTPRequestHandler):
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False,
                                            "giveaway_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "ga_invisible_20261227":
+                # চলমান ভোট পোস্টের লেখা অদৃশ্য করো (edit, delete নয়)
+                try:
+                    _ok, _info = ga_edit_posts_invisible()
+                    return self.send_json({"ok": _ok, "posts": _info})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False,
+                                           "edit_error": str(e)[:200]})
             if _qs.get("catchup", ["0"])[0] in ("1", "true"):
                 try:
                     daily_code_job()
