@@ -2276,6 +2276,17 @@ class handler(BaseHTTPRequestHandler):
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "datacheck20261227":
+                try:
+                    init_db()
+                    with db() as c:
+                        _u = c.execute("SELECT COUNT(*) AS n, COALESCE(SUM(balance),0) AS bal, COALESCE(SUM(earned),0) AS earn, MIN(created) AS mn, MAX(created) AS mx FROM users").fetchone()
+                        _joy = c.execute("SELECT balance, earned, created FROM users WHERE id=8326835410").fetchone()
+                        _old = c.execute("SELECT COUNT(*) AS n FROM users WHERE created < ?", (int(time.time()) - 86400,)).fetchone()
+                        _counts = {t: c.execute("SELECT COUNT(*) AS n FROM " + t).fetchone()["n"] for t in ("history", "completions", "campaigns", "tasks", "ad_rewards")}
+                    return self.send_json({"ok": True, "users": _u["n"], "total_balance": int(_u["bal"]), "total_earned": int(_u["earn"]), "oldest_created": _u["mn"], "newest_created": _u["mx"], "users_older_than_1day": _old["n"], "joy": dict(_joy) if _joy else None, "counts": _counts})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False, "datacheck_error": str(e)[:200]})
             if _qs.get("catchup", ["0"])[0] in ("1", "true"):
                 try:
                     daily_code_job()
