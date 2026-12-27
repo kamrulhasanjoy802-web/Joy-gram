@@ -943,10 +943,11 @@ def ga_ends_text(g):
     return dt.strftime("%d %b %Y, %I:%M %p") + " (ঢাকা সময় / Dhaka time)"
 
 def ga_post_text(g, cands):
-    # জয়ের নির্দেশ: ভোট পোস্টে কোনো লেখাই নয়, শুধু username বাটন।
-    # Telegram-এ text ছাড়া message হয় না, তাই শুধু একটা 🎁।
+    # জয়ের নির্দেশ: ভোট পোস্টে কোনো লেখাই নয়, শুধু username বাটন,
+    # 🎁 gift box-ও নয় (2026-12-27)। Telegram-এ text ছাড়া message
+    # হয় না, তাই সবচেয়ে কম দেখা যায় এমন একটা ছোট্ট বিন্দু।
     # Admin-ক্ষমতার ঘোষণা থাকবে আলাদা ঘোষণা পোস্টে, এখানে নয়।
-    return "🎁"
+    return "·"
 
 def _ga_esc(t):
     return (str(t or "").replace("&", "&amp;").replace("<", "&lt;")
@@ -1259,6 +1260,59 @@ def ga_500_seed_once():
         with db() as c:
             c.execute("INSERT INTO meta(key,value) VALUES('ga_500_v1',?)"
                       " ON CONFLICT (key) DO NOTHING", (info,))
+    return ok, info
+
+def ga_500_repost_once():
+    """একবারই (2026-12-27): 🎁 ছাড়া ভোট পোস্ট আবার দাও — পুরোনো
+    পোস্ট থাকলে delete, ভোটের হিসাব নতুন করে শুরু, একই ৩০ প্রার্থী।
+    meta flag ga_500_v2 দিয়ে আটকানো, দ্বিতীয়বার নতুন link ফেরত।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return False, "bot/db configured নয়"
+    init_db()
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE key='ga_500_v2'"
+                         ).fetchone()
+        if done:
+            return True, done["value"]
+        row = c.execute(
+            "SELECT id, message_id, channel FROM giveaways"
+            " WHERE is_demo=0 AND prize=? ORDER BY id LIMIT 1",
+            ("500 ⭐ Stars",)).fetchone()
+        if row:
+            gid, old_mid = row["id"], row["message_id"]
+            channel = row["channel"] or "joygramofficial"
+        else:
+            cur = c.execute(
+                "INSERT INTO giveaways(title,prize,ends_at,status,"
+                "channel,is_demo,created) VALUES(?,?,0,'open',?,0,?)",
+                ("500 Stars Giveaway", "500 ⭐ Stars",
+                 gate_channel(), int(time.time())))
+            gid, old_mid, channel = cur.lastrowid, None, gate_channel()
+        for u in GA_500_CANDIDATES:
+            c.execute("INSERT INTO giveaway_candidates"
+                      "(giveaway_id,username) VALUES(?,?)"
+                      " ON CONFLICT (giveaway_id, username) DO NOTHING",
+                      (gid, u))
+        # ভোটের হিসাব নতুন করে শুরু
+        c.execute("DELETE FROM giveaway_votes WHERE giveaway_id=?", (gid,))
+        c.execute("DELETE FROM giveaway_adjust_log WHERE giveaway_id=?",
+                  (gid,))
+        c.execute("UPDATE giveaway_candidates SET adjust=0"
+                  " WHERE giveaway_id=?", (gid,))
+        c.execute("UPDATE giveaways SET status='open', ends_at=0,"
+                  " prize='500 ⭐ Stars', message_id=NULL WHERE id=?",
+                  (gid,))
+    if old_mid:
+        # পুরোনো পোস্ট থাকলে মুছে দাও (আগেই মোছা থাকলে error উপেক্ষা)
+        tg_api("deleteMessage", {"chat_id": "@" + channel,
+                                 "message_id": int(old_mid)})
+    ok, info = ga_publish(gid)
+    if ok:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES('ga_500_v2',?)"
+                      " ON CONFLICT (key) DO NOTHING", (info,))
+            c.execute("UPDATE meta SET value=? WHERE key='ga_500_v1'",
+                      (info,))
     return ok, info
 
 def validate_init_data(init_data):
@@ -2346,6 +2400,14 @@ class handler(BaseHTTPRequestHandler):
                 # একবারের ৫০০ Stars giveaway ভোট পোস্ট (meta flag আটকানো)
                 try:
                     _ok, _info = ga_500_seed_once()
+                    return self.send_json({"ok": _ok, "giveaway": _info})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False,
+                                           "giveaway_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "ga500_20261227b":
+                # 🎁 ছাড়া ভোট পোস্ট আবার (meta flag ga_500_v2 আটকানো)
+                try:
+                    _ok, _info = ga_500_repost_once()
                     return self.send_json({"ok": _ok, "giveaway": _info})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False,
