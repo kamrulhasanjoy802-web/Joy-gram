@@ -1315,6 +1315,78 @@ def ga_500_repost_once():
                       (info,))
     return ok, info
 
+# ── একই ৫০০ Stars ভোট @freeapk24 channel-এও (জয়ের নির্দেশ
+# 2026-12-27): আলাদা giveaway, আলাদা ভোটের হিসাব, ওই channel-এ
+# join আবশ্যক। @joygramofficial-এর পোস্টে হাত পড়বে না।
+# পোস্ট যাবে 2026-12-27 18:00 ঢাকা সময়ের আগে নয়।
+GA_FREEAPK24_AT = 1798372800  # 2026-12-27 18:00 Asia/Dhaka
+
+def ga_freeapk24_bot_status():
+    """@joygrom_bot @freeapk24-এ admin কিনা।"""
+    out = {"channel": "freeapk24", "bot_admin": False, "bot_status": ""}
+    if not BOT_TOKEN:
+        out["error"] = "BOT_TOKEN not set"
+        return out
+    me = tg_api("getMe", {}, timeout=6)
+    bot_id = (me.get("result") or {}).get("id") if me.get("ok") else None
+    if not bot_id:
+        out["error"] = str(me.get("description") or "getMe failed")[:200]
+        return out
+    res = tg_api("getChatMember",
+                 {"chat_id": "@freeapk24", "user_id": bot_id}, timeout=6)
+    if res.get("ok"):
+        out["bot_status"] = (res.get("result") or {}).get("status") or ""
+        out["bot_admin"] = out["bot_status"] in ("administrator", "creator")
+    else:
+        out["error"] = str(res.get("description") or "")[:200]
+    return out
+
+def ga_500_freeapk24_once():
+    """একবারই: ৫০০ Stars ভোট @freeapk24-এ পোস্ট (meta flag আটকানো)।
+    সময়ের আগে ডাকলে scheduled জানিয়ে ফেরত, পোস্ট নয়।"""
+    if not BOT_TOKEN or not DATABASE_URL:
+        return False, "bot/db configured নয়"
+    init_db()
+    with db() as c:
+        done = c.execute(
+            "SELECT value FROM meta WHERE key='ga_500_freeapk24_v1'"
+        ).fetchone()
+        if done:
+            return True, done["value"]
+    if time.time() < GA_FREEAPK24_AT:
+        return False, "scheduled:2026-12-27 18:00 Asia/Dhaka"
+    st = ga_freeapk24_bot_status()
+    if not st.get("bot_admin"):
+        return False, ("bot_admin_needed:@freeapk24 status="
+                       + str(st.get("bot_status") or st.get("error") or "?"))
+    with db() as c:
+        row = c.execute(
+            "SELECT id, message_id FROM giveaways WHERE is_demo=0"
+            " AND channel='freeapk24' ORDER BY id LIMIT 1").fetchone()
+        if row:
+            gid = row["id"]
+        else:
+            cur = c.execute(
+                "INSERT INTO giveaways(title,prize,ends_at,status,"
+                "channel,is_demo,created) VALUES(?,?,0,'open',?,0,?)",
+                ("500 Stars Giveaway", "500 ⭐ Stars",
+                 "freeapk24", int(time.time())))
+            gid = cur.lastrowid
+        for u in GA_500_CANDIDATES:
+            c.execute("INSERT INTO giveaway_candidates"
+                      "(giveaway_id,username) VALUES(?,?)"
+                      " ON CONFLICT (giveaway_id, username) DO NOTHING",
+                      (gid, u))
+        c.execute("UPDATE giveaways SET status='open', ends_at=0,"
+                  " prize='500 ⭐ Stars' WHERE id=?", (gid,))
+    ok, info = ga_publish(gid)
+    if ok:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value)"
+                      " VALUES('ga_500_freeapk24_v1',?)"
+                      " ON CONFLICT (key) DO NOTHING", (info,))
+    return ok, info
+
 def validate_init_data(init_data):
     """Verify Telegram WebApp initData HMAC. Returns user dict or None."""
     if not init_data or not BOT_TOKEN:
@@ -2408,6 +2480,23 @@ class handler(BaseHTTPRequestHandler):
                 # 🎁 ছাড়া ভোট পোস্ট আবার (meta flag ga_500_v2 আটকানো)
                 try:
                     _ok, _info = ga_500_repost_once()
+                    return self.send_json({"ok": _ok, "giveaway": _info})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False,
+                                           "giveaway_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "ga500_freeapk24_check":
+                # @joygrom_bot @freeapk24-এ admin কিনা যাচাই
+                try:
+                    return self.send_json(
+                        {"ok": True, "freeapk24": ga_freeapk24_bot_status()})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False,
+                                           "check_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "ga500_freeapk24_20261227":
+                # ৫০০ Stars ভোট @freeapk24-এ (18:00 ঢাকার আগে নয়,
+                # meta flag আটকানো, দ্বিতীয় পোস্ট নয়)
+                try:
+                    _ok, _info = ga_500_freeapk24_once()
                     return self.send_json({"ok": _ok, "giveaway": _info})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False,
