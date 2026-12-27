@@ -1,18 +1,41 @@
 <!doctype html>
-<html lang="bn">
+<html lang="bn" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:,">
 <title>JoyGram — Telegram Mini App</title>
-<link rel="preload" as="style" href="/style.css?v=20261227c" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="/style.css?v=20261227c"></noscript>
-<style>html,body{background:#0b1226;margin:0}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="preload" as="style" href="/style.css?v=20261227d" onload="window.__jgCss=1;this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/style.css?v=20261227d"></noscript>
+<style id="critical">
+:root{--bg:#0a1122;--bg2:#070d1a;--card:#141f36;--ink:#f2f6ff;--muted:#93a7c4;--line:rgba(140,175,235,.18);--gold:#f5a623;--blue:#2aabee}
+html,body{margin:0;background:radial-gradient(620px 420px at 15% -5%,rgba(245,166,35,.30),transparent 62%),radial-gradient(620px 440px at 92% 0%,rgba(42,171,238,.32),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#f2f6ff;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.app{max-width:520px;margin:0 auto;padding:0 16px 110px;position:relative}
+header{display:flex;align-items:center;gap:10px;padding:16px 2px 12px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px}
+.logo .mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#3db9f5,#7c5cff);box-shadow:0 8px 20px rgba(80,120,240,.55)}
+.logo small{display:block;font-size:11px;color:#93a7c4;font-weight:500}
+.head-bal{margin-left:auto;display:flex;align-items:center;gap:7px;background:rgba(20,31,54,.85);border:1px solid rgba(245,166,35,.55);padding:7px 13px 7px 8px;border-radius:999px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.coin{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#5a3800;font-size:12px;font-weight:800;background:radial-gradient(circle at 32% 28%,#ffe9a8,#f5a623 55%,#c96f04);box-shadow:0 4px 12px rgba(245,166,35,.5)}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;background:linear-gradient(145deg,#7c5cff,#4a2fd6)}
+.view{display:none}.view.on{display:block}
+.hero{border-radius:26px;padding:22px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(140deg,#0f5f8f,#123a6e 55%,#3a2a7a);border:1px solid rgba(255,217,122,.45);box-shadow:0 20px 44px rgba(10,40,90,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.hero .bal{font-size:44px;font-weight:800;display:flex;align-items:center;gap:10px}
+.hero .bal .coin{width:38px;height:38px;font-size:17px}
+.ad-hero{border-radius:26px;padding:20px 18px;margin:2px 0 16px;color:#fff;background:linear-gradient(135deg,#4a2c00,#8a5a00 34%,#d98309 68%,#f5a623);border:1.5px solid rgba(255,217,122,.85);box-shadow:0 20px 46px rgba(217,131,9,.5)}
+.card{background:linear-gradient(160deg,rgba(38,58,80,.72),rgba(20,34,50,.55));border:1px solid rgba(140,190,235,.18);border-radius:20px;padding:16px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+h2{font-size:17px;margin:22px 0 10px}
+.btn{border:0;border-radius:14px;padding:11px 18px;font-weight:800;cursor:pointer}
+#gate{display:none}
+.icn{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+</style>
 </head>
 <body>
-<div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:#0b1226;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
-  <div style="font-size:44px">🪙</div>
+<div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:radial-gradient(520px 380px at 50% 18%,rgba(245,166,35,.35),transparent 62%),radial-gradient(520px 420px at 85% 90%,rgba(42,171,238,.30),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
+  <div style="width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:800;color:#5a3800;background:radial-gradient(circle at 32% 28%,#ffe9a8,#f5a623 55%,#c96f04);box-shadow:0 0 0 6px rgba(245,166,35,.18),0 18px 44px rgba(245,166,35,.5)">J</div>
   <div style="font-size:20px;font-weight:800">JoyGram</div>
   <div id="boot-msg" style="font-size:14px;opacity:.85">লোড হচ্ছে… / Loading…</div>
   <button id="boot-retry" style="display:none;background:#229ed9;color:#fff;border:0;border-radius:12px;padding:12px 26px;font-size:16px;font-weight:700" onclick="location.replace(location.pathname+'?r='+Date.now())">🔄 আবার চেষ্টা করো / Retry</button>
@@ -390,8 +413,8 @@
     if(done) return; done=true;
     msg.textContent='প্রায় হয়ে গেছে… / Almost there…';
     var s=document.createElement('script');
-    s.src='/app.js?v=20261227c';
-    s.onerror=function(){ if(!window.__jgRetried){ window.__jgRetried=1; var s2=document.createElement('script'); s2.src='/app.js?v=20261227c&r='+Date.now(); s2.onerror=fail; document.body.appendChild(s2); } else fail(); };
+    s.src='/app.js?v=20261227d';
+    s.onerror=function(){ if(!window.__jgRetried){ window.__jgRetried=1; var s2=document.createElement('script'); s2.src='/app.js?v=20261227d&r='+Date.now(); s2.onerror=fail; document.body.appendChild(s2); } else fail(); };
     document.body.appendChild(s);
   }
   // Telegram bridge: wait at most 2.5s so a slow telegram.org can never hang the app

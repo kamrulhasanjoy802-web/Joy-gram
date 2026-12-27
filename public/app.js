@@ -986,6 +986,7 @@ function toggleSw(el, name){
 function toggleTheme(el){
   el.classList.toggle('on');
   document.documentElement.dataset.theme = el.classList.contains('on') ? 'dark' : 'light';
+  try { localStorage.setItem('joygram_theme', el.classList.contains('on') ? 'dark' : 'light'); } catch(e){}
   toast(el.classList.contains('on') ? 'ডার্ক মোড চালু' : 'লাইট মোড চালু');
 }
 var IS_ADMIN = null;  // null=জানা নেই, true/false সার্ভার যাচাইয়ের পর
@@ -1117,7 +1118,7 @@ function openAdmin(){
   _adminJsLoading=true;
   openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হচ্ছে…</p>');
   var sc=document.createElement("script");
-  sc.src="/admin.js?v=20261227c";
+  sc.src="/admin.js?v=20261227d";
   sc.onload=function(){ _adminJsLoading=false; openAdminReal(); };
   sc.onerror=function(){ _adminJsLoading=false;
     openSheet('<h3>🛠 অ্যাডমিন প্যানেল</h3><p>লোড হয়নি — ইন্টারনেট দেখে আবার চেষ্টা করো।</p>'
@@ -1609,7 +1610,7 @@ function ensureDict(cb){
   if (DICT) { cb(true); return; }
   if (window.JG_DICT) { DICT = window.JG_DICT; cb(true); return; }
   var sc = document.createElement("script");
-  sc.src = "/lang.js?v=20261227c";
+  sc.src = "/lang.js?v=20261227d";
   sc.onload = function(){ DICT = window.JG_DICT || {}; cb(true); };
   sc.onerror = function(){ cb(false); };
   document.head.appendChild(sc);
@@ -1670,7 +1671,9 @@ function openLangPicker(){
   if (location.search.indexOf('admin=1') > -1) setTimeout(openAdmin, 400);
   var gc=$('growth-card'); if(gc){ gc.style.display='block'; $('v-home').appendChild(gc); }
   renderMilestones();
-  var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var _theme = null;
+  try { _theme = localStorage.getItem('joygram_theme'); } catch(e){}
+  var dark = _theme !== 'light';  /* premium dark+gold default; user toggle respected */
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   if (dark) $('sw-theme').classList.add('on');
   if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
@@ -1695,5 +1698,12 @@ function openLangPicker(){
   }
   try { var _sl = localStorage.getItem("joygram_lang"); if (_sl && _sl !== "bn") setLang(_sl, true); } catch(e){}
   window.__jgBooted = true;
-  var _ld = document.getElementById("boot-loader"); if (_ld) _ld.style.display = "none";
+  var _ld = document.getElementById("boot-loader");
+  if (_ld) {
+    var _t0 = Date.now();
+    (function _hide(){
+      if (window.__jgCss || Date.now() - _t0 > 1200) { _ld.style.transition = "opacity .25s"; _ld.style.opacity = "0"; setTimeout(function(){ _ld.style.display = "none"; }, 260); }
+      else setTimeout(_hide, 60);
+    })();
+  }
 })();

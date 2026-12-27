@@ -443,3 +443,34 @@ nav button.on{background:linear-gradient(145deg,rgba(255,201,77,.34),rgba(61,185
 .gate-spin{width:44px;height:44px;margin:6px auto 14px;border-radius:50%;
   border:4px solid var(--line);border-top-color:var(--blue2);animation:gspin .7s linear infinite}
 @keyframes gspin{to{transform:rotate(360deg)}}
+
+/* ═══ premium v4 — dark navy + gold default (2026-12-27) ═══ */
+html[data-theme="dark"]{
+  --bg:#0a1122; --bg2:#070d1a; --card:#141f36; --card2:#1a2947;
+  --ink:#f2f6ff; --muted:#93a7c4; --line:rgba(140,175,235,.16);
+  --blue-soft:#12283f; --gold-soft:#3a2c10;
+  --nav:rgba(10,17,34,.88); --hero1:#0f5f8f; --hero2:#123a6e;
+}
+body{font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.num,.logo,.hero .bal,.stat b{font-family:"Manrope","Hind Siliguri",system-ui,sans-serif}
+html[data-theme="dark"] body{
+  background:
+    radial-gradient(700px 440px at 12% -5%, rgba(245,166,35,.26), transparent 62%),
+    radial-gradient(700px 460px at 92% 0%, rgba(42,171,238,.30), transparent 62%),
+    radial-gradient(640px 480px at 50% 105%, rgba(124,92,255,.22), transparent 62%),
+    linear-gradient(180deg,#0d1730,#070d1a);
+}
+html[data-theme="dark"] header{background:linear-gradient(180deg,rgba(10,17,34,.92) 72%,transparent)}
+html[data-theme="dark"] .card,html[data-theme="dark"] .row-card,html[data-theme="dark"] .stat,
+html[data-theme="dark"] .quick button,html[data-theme="dark"] .pack,html[data-theme="dark"] .menu,
+html[data-theme="dark"] details,html[data-theme="dark"] .chip{
+  background:linear-gradient(160deg,rgba(34,50,82,.78),rgba(16,26,46,.66));
+  border:1px solid rgba(150,190,240,.16);
+  box-shadow:0 12px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07)}
+.hero{border:1px solid rgba(255,217,122,.45)}
+.hero .lbl{letter-spacing:.4px;text-transform:uppercase;font-size:12px;opacity:.85}
+.ad-hero{margin-top:4px}
+.wd-card,.ref-home{border:1px solid rgba(255,217,122,.4)}
+.stats{gap:10px}
+.quick button{border-radius:20px}
+html[data-theme="dark"] nav{background:rgba(10,17,34,.88);border-top:1px solid rgba(150,190,240,.14)}
