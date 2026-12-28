@@ -580,8 +580,98 @@ header{padding:8px 2px 6px}
 .ms-foot{position:relative;display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#7e93b5;font-size:10px;white-space:nowrap;overflow:hidden}
 @media (max-height:640px){#price-chart{height:62px}.mine-screen .mine-coin{width:min(36vw,18vh,132px)}.ms-price{margin-top:6px}.mine-screen .mine-actions button{padding:8px 6px;min-height:36px}.ad-bar{margin-top:7px;padding:6px 10px}.ms-foot{display:none}}
 </style>
+
+<style id="mine-v3">
+/* ═══ Mine v3 (2026-12-28): সত্যিকারের এক screen + premium + Binance candle ═══ */
+:root{--appH:100dvh;--navH:60px;--headH:48px}
+nav{grid-template-columns:repeat(5,1fr);height:calc(var(--navH) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding-top:5px}
+nav button{padding:3px 0;font-size:10px;gap:2px;min-height:0}
+nav svg.icn{width:21px;height:21px}
+body.mine-on{overflow:hidden;height:var(--appH);position:fixed;inset:0;width:100%}
+body.mine-on .app{height:var(--appH);min-height:0;padding:0 10px calc(var(--navH) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 6px);display:flex;flex-direction:column}
+body.mine-on header{height:var(--headH);flex:none;padding:6px 2px 4px;position:relative;background:none}
+body.mine-on .logo{font-size:16px}body.mine-on .logo .mark{width:30px;height:30px;border-radius:9px}
+body.mine-on .head-bal{min-height:32px;padding:4px 10px 4px 5px;font-size:13px}
+body.mine-on .avatar{width:30px;height:30px;font-size:13px}
+body.mine-on #v-home{flex:1;min-height:0;display:flex;flex-direction:column}
+body.mine-on #v-home>*:not(.mine-screen){display:none!important}
+body.mine-on .view.on>*{animation:none}
+.mine-screen{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:10px 12px 9px;border-radius:26px;
+ background:
+  radial-gradient(130% 46% at 50% -6%,rgba(255,201,77,.34),transparent 58%),
+  radial-gradient(90% 42% at 96% 22%,rgba(42,171,238,.24),transparent 62%),
+  radial-gradient(80% 40% at 4% 88%,rgba(124,92,255,.20),transparent 62%),
+  linear-gradient(168deg,#162c52 0%,#0a1830 46%,#050d1c 100%);
+ border:1px solid rgba(255,217,122,.55);
+ box-shadow:0 24px 54px rgba(0,0,0,.62),0 0 34px rgba(247,183,51,.16),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -18px 34px rgba(0,0,0,.38)}
+.mine-screen:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.07) 46%,transparent 60%)}
+.ms-top{flex:none}
+.ms-bal b{font-size:clamp(18px,5.4vw,23px);text-shadow:0 2px 14px rgba(255,201,77,.35)}
+.ms-bal .coin{width:32px;height:32px}
+.ms-swap{padding:5px 10px;font-size:13px;border-radius:12px;background:linear-gradient(145deg,rgba(255,201,77,.30),rgba(245,166,35,.12));box-shadow:0 6px 18px rgba(245,166,35,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+.ms-chart{flex:1.05;min-height:58px;display:flex;flex-direction:column;margin-top:8px;padding:7px 9px 5px;border-radius:16px;
+ background:linear-gradient(180deg,rgba(11,14,17,.92),rgba(16,22,32,.88));
+ border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.38)}
+.ms-price{margin-top:0;flex:none;align-items:center}
+.mine-screen .price-sym{font-size:13.5px;letter-spacing:.3px}
+.mine-screen .price-sym small{display:inline;margin-left:7px;font-size:10.5px;color:#f0b90b;letter-spacing:.6px;text-transform:uppercase}
+.mine-screen .price-big{font-size:clamp(18px,5.6vw,24px);font-weight:800;letter-spacing:-.3px}
+.mine-screen .price-chg{display:inline-block;margin-left:8px;font-size:12px;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.07)}
+.mine-screen .price-chg.price-up{background:rgba(14,203,129,.16);color:#0ecb81}
+.mine-screen .price-chg.price-down{background:rgba(246,70,93,.16);color:#f6465d}
+#price-chart{flex:1;min-height:44px;height:auto;width:100%;margin-top:3px}
+.coin-wrap{flex:1.55;min-height:0;display:grid;place-items:center;position:relative}
+.coin-wrap:before{content:"";position:absolute;width:min(62vw,300px);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle,rgba(255,201,77,.30),rgba(255,201,77,.07) 55%,transparent 70%)}
+.mine-screen .mine-coin{position:relative;height:min(100%,44vw,196px);width:auto;aspect-ratio:1;margin:0;border-radius:50%;border:none;cursor:pointer;display:grid;place-items:center;
+ background:
+  radial-gradient(circle at 32% 26%,#fff8dc 0%,#ffe9a8 22%,#ffd75e 42%,#f5a623 66%,#c96f04 88%,#9a5200 100%);
+ box-shadow:0 0 0 7px rgba(255,201,77,.13),0 0 0 9px rgba(255,217,122,.28),0 22px 44px rgba(0,0,0,.55),0 0 58px rgba(255,183,51,.52),
+  inset 0 -16px 30px rgba(120,60,0,.50),inset 0 12px 24px rgba(255,255,255,.60),inset 0 0 0 3px rgba(255,243,196,.55);
+ transition:transform .07s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.mine-screen .mine-coin:active{transform:scale(.93)}
+.mine-screen .mine-coin:before{content:"";position:absolute;inset:7.5%;border-radius:50%;
+ background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.55),transparent 46%),conic-gradient(from 210deg,rgba(154,82,0,.34),rgba(255,233,168,.30),rgba(154,82,0,.34),rgba(255,233,168,.30),rgba(154,82,0,.34));
+ box-shadow:inset 0 3px 10px rgba(122,68,0,.55),inset 0 -3px 8px rgba(255,255,255,.5)}
+.mine-screen .mine-coin:after{content:"";position:absolute;inset:15%;border-radius:50%;border:2.5px dashed rgba(122,68,0,.50)}
+.mine-screen .mine-coin b{position:relative;z-index:1;font-size:clamp(52px,15vw,88px);line-height:1;color:#7a4400;
+ text-shadow:0 2px 0 rgba(255,255,255,.70),0 -2px 3px rgba(90,45,0,.55);font-family:Georgia,serif}
+.mine-float{position:absolute;font-weight:900;color:#ffd75e;font-size:22px;pointer-events:none;z-index:6;
+ animation:mineFloat .9s ease-out forwards;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+@keyframes mineFloat{to{transform:translateY(-92px);opacity:0}}
+.mine-screen .mine-sub{flex:none;font-size:11.5px;margin:0;color:#cfe2ff}
+.mine-screen .mine-meta{flex:none;display:flex;justify-content:space-between;color:#dbe9ff;font-size:12px;font-weight:700;margin-top:5px}
+.mine-screen .ms-meta2{font-size:10.5px;color:#9db1cf;margin-top:0}
+.mine-screen .mine-energy{flex:none;height:10px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:4px 1px}
+.mine-screen .mine-energy i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0ecb81,#ffd75e);box-shadow:0 0 12px rgba(255,215,94,.65);transition:width .25s}
+.mine-screen .mine-actions{flex:none;display:grid;grid-template-columns:1fr 1fr .82fr;gap:7px;margin-top:7px}
+.mine-screen .mine-actions button{border:none;border-radius:13px;padding:9px 4px;font-weight:900;font-size:12px;min-height:38px;cursor:pointer}
+.mine-boost-btn{background:linear-gradient(135deg,#ffdf8a,#f5a623);color:#4a2c00;box-shadow:0 8px 22px rgba(245,166,35,.42),inset 0 1px 0 rgba(255,255,255,.7)}
+.mine-refill-btn{background:rgba(255,255,255,.10);color:#ffe9b0;border:1px solid rgba(255,215,94,.55)!important}
+.mine-daily-btn{background:linear-gradient(135deg,rgba(124,92,255,.85),rgba(74,47,214,.85));color:#fff;box-shadow:0 8px 22px rgba(124,92,255,.40)}
+.ad-bar{flex:none;margin-top:7px;padding:6px 9px;border-radius:14px}
+.ad-bar-play{width:30px;height:30px}.ad-bar-btn{padding:7px 13px;min-height:34px}
+.ad-bar-text b{font-size:12.5px}.ad-bar-text p{font-size:10.5px}
+.ms-foot{display:none!important}
+@media (max-height:700px){
+ .mine-screen{padding:8px 11px 7px;border-radius:22px}
+ .ms-chart{margin-top:6px;padding:6px 8px 4px}
+ .mine-screen .mine-coin{height:min(100%,40vw,168px)}
+ .mine-screen .mine-actions button{min-height:35px;padding:7px 3px;font-size:11.5px}
+ .ad-bar{margin-top:6px;padding:5px 8px}
+}
+@media (max-height:600px){
+ :root{--headH:42px;--navH:54px}
+ .ms-bal small{display:none}.ms-bal .coin{width:27px;height:27px}
+ .mine-screen .mine-sub{display:none}
+ .mine-screen .mine-coin{height:min(100%,36vw,140px)}
+ .ad-bar-text p{display:none}
+}
+@media (prefers-reduced-motion:reduce){.mine-float{animation:none}}
+</style>
 </head>
-<body>
+<body class="mine-on">
 <div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:radial-gradient(520px 380px at 50% 18%,rgba(245,166,35,.35),transparent 62%),radial-gradient(520px 420px at 85% 90%,rgba(42,171,238,.30),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
   <div style="width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:800;color:#5a3800;background:radial-gradient(circle at 32% 28%,#ffe9a8,#f5a623 55%,#c96f04);box-shadow:0 0 0 6px rgba(245,166,35,.18),0 18px 44px rgba(245,166,35,.5)">J</div>
   <div style="font-size:20px;font-weight:800">JoyGram</div>
@@ -652,20 +742,22 @@ setTimeout(function(){
       <div class="ms-bal"><span class="coin">J</span><div><small>আমার ব্যালান্স</small><b><span class="num bal-num">0</span> <em>Joy Coin</em></b></div></div>
       <button class="ms-swap" onclick="goWithdraw()">🔄 Swap<small id="price-swap">countdown…</small></button>
     </div>
+    <div class="ms-chart">
     <div class="ms-price">
       <div class="price-sym">JOY / USDT<small>Swap rate</small></div>
-      <div class="ms-price-r"><div class="price-big num" id="price-big">$0.000006900</div>
-      <div class="price-chg num" id="price-chg">—</div></div>
+      <div class="ms-price-r"><span class="price-big num" id="price-big">$0.000006900</span><span class="price-chg num" id="price-chg">—</span></div>
     </div>
     <canvas id="price-chart" width="640" height="200"></canvas>
+    </div>
     <div class="mine-sub" id="mine-sub">প্রতি tap-এ +1 coin · ad দেখলে 2× boost!</div>
-    <button class="mine-coin" id="mine-coin" aria-label="Mining tap"><b>J</b></button>
+    <div class="coin-wrap"><button class="mine-coin" id="mine-coin" aria-label="Mining tap"><b>J</b></button></div>
     <div class="mine-meta"><span>⚡ Energy <span class="num" id="mine-energy-txt">1000 / 1000</span></span><span>আজ <span class="num" id="mine-today">0</span> coin</span></div>
     <div class="mine-energy"><i id="mine-energy-bar" style="width:100%"></i></div>
     <div class="mine-meta ms-meta2"><span id="mine-refill-txt">Energy পুরো আছে</span><span>Swap পর্যন্ত <span class="num" id="approx">15,000</span> বাকি</span></div>
     <div class="mine-actions">
       <button class="mine-boost-btn" onclick="mineBoostAd()">📺 Ad = 2× Mining</button>
       <button class="mine-refill-btn" onclick="mineRefillAd()">⚡ Ad = Energy ভরো</button>
+      <button class="mine-daily-btn" onclick="claimDaily()">🎁 Daily +25</button>
     </div>
     <div class="ad-bar" id="ad-card" style="display:none">
       <span class="ad-bar-play"><svg class="icn"><use href="#i-play"/></svg></span>
@@ -1837,6 +1929,15 @@ function broadcast(){
 /* ── Telegram Mini App bridge (works inside Telegram, harmless outside) ── */
 var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+function fitAppH(){
+  var h = (tg && (tg.viewportStableHeight || tg.viewportHeight)) || window.innerHeight;
+  if (h > 200) document.documentElement.style.setProperty('--appH', h + 'px');
+  if (typeof drawPriceChart === 'function') drawPriceChart();
+}
+fitAppH();
+window.addEventListener('resize', fitAppH);
+window.addEventListener('orientationchange', function(){ setTimeout(fitAppH, 250); });
+if (tg && tg.onEvent) { try { tg.onEvent('viewportChanged', fitAppH); } catch(e){} }
 function haptic(kind){
   var sw = document.getElementById('sw-haptic');
   if (sw && !sw.classList.contains('on')) return;
@@ -1914,6 +2015,8 @@ function go(v){
   var changed = v !== _curView; _curView = v;
   document.querySelectorAll('.view').forEach(function(el){ el.classList.toggle('on', el.id === 'v-'+v); });
   document.querySelectorAll('#bottom-nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
+  document.body.classList.toggle('mine-on', v === 'home');
+  fitAppH();
   window.scrollTo({top:0});
   haptic('success');
   // Tab বদলালে মাঝে মাঝে interstitial — shared ৩ মিনিট cooldown-ই
@@ -3503,7 +3606,7 @@ function clampP(p){ var b = priceBounds(); return Math.max(b[0], Math.min(b[1], 
 function mkCandle(o, c){
   var hi = Math.max(o, c) * (1 + Math.random() * 0.003);
   var lo = Math.min(o, c) * (1 - Math.random() * 0.003);
-  return {o:o, h:clampP(hi), l:clampP(lo), c:c};
+  return {o:o, h:clampP(hi), l:clampP(lo), c:c, v:0.3+Math.random()*0.7};
 }
 function seedCandles(){
   _candles = [];
@@ -3526,38 +3629,55 @@ function drawPriceChart(){
   var cv = $('price-chart'); if (!cv || !_candles.length) return;
   var dpr = Math.min(2, window.devicePixelRatio || 1);
   var w = cv.clientWidth || 320, h = cv.clientHeight || 82;
-  if (cv.width !== Math.round(w*dpr)) { cv.width = w*dpr; cv.height = h*dpr; }
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) { cv.width = w*dpr; cv.height = h*dpr; }
   var ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);
-  var mn = Infinity, mx = -Infinity;
-  _candles.forEach(function(c){ mn = Math.min(mn,c.l); mx = Math.max(mx,c.h); });
+  var volH = Math.max(10, h*0.16), ph = h - volH - 3;
+  var mn = Infinity, mx = -Infinity, vmx = 0.01;
+  _candles.forEach(function(c){ mn = Math.min(mn,c.l); mx = Math.max(mx,c.h); vmx = Math.max(vmx, c.v||0); });
   if (mx === mn) { mx *= 1.01; mn *= 0.99; }
-  var pad = (mx-mn)*0.18; mx += pad; mn -= pad;
-  var Y = function(p){ return 4 + (mx-p)*(h-8)/(mx-mn); };
-  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
-  for (var g=1; g<4; g++){ ctx.beginPath(); ctx.moveTo(0,h*g/4); ctx.lineTo(w,h*g/4); ctx.stroke(); }
-  var slot = w / _candles.length, bw = Math.max(3, slot*0.62);
+  var pad = (mx-mn)*0.16; mx += pad; mn -= pad;
+  var Y = function(p){ return 3 + (mx-p)*(ph-6)/(mx-mn); };
+  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+  ctx.fillStyle = 'rgba(147,167,196,.75)'; ctx.font = '9px Manrope,sans-serif'; ctx.textAlign = 'right';
+  for (var g=0; g<4; g++){
+    var gy = 3 + (ph-6)*g/3, gp = mx - (mx-mn)*g/3;
+    ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(w-52,gy); ctx.stroke();
+    ctx.fillText(gp.toFixed(9).slice(2), w-2, gy+3);
+  }
+  var slot = (w-54) / _candles.length, bw = Math.max(3, slot*0.64);
   _candles.forEach(function(c,i){
-    var x = slot*i + slot/2, up = c.c >= c.o, col = up ? '#16c784' : '#ea3943';
-    ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+    var x = slot*i + slot/2, up = c.c >= c.o, col = up ? '#0ecb81' : '#f6465d';
+    ctx.strokeStyle = col; ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
     ctx.fillStyle = col;
     var y1 = Y(Math.max(c.o,c.c)), y2 = Y(Math.min(c.o,c.c));
     ctx.fillRect(x-bw/2, y1, bw, Math.max(2, y2-y1));
+    ctx.globalAlpha = 0.55;
+    var vh = Math.max(1.5, volH * (c.v||0) / vmx);
+    ctx.fillRect(x-bw/2, h-vh, bw, vh);
+    ctx.globalAlpha = 1;
   });
   if (_tick != null) {
     var ly = Y(_tick), upNow = _candles[_candles.length-1].c >= _candles[_candles.length-1].o;
-    ctx.strokeStyle = upNow ? 'rgba(22,199,132,.55)' : 'rgba(234,57,67,.55)';
-    ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(w,ly); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = upNow ? '#16c784' : '#ea3943';
-    ctx.beginPath(); ctx.arc(w-5, ly, 3.5, 0, 7); ctx.fill();
+    var lc = upNow ? '#0ecb81' : '#f6465d';
+    ctx.strokeStyle = lc; ctx.globalAlpha = 0.65; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(w-52,ly); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.fillStyle = lc;
+    var tag = _tick.toFixed(9).slice(2);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(w-50, ly-8, 48, 16, 4); else ctx.rect(w-50, ly-8, 48, 16);
+    ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px Manrope,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(tag, w-26, ly+3.5);
   }
 }
 function updatePriceUI(dir){
   var big = $('price-big'); if (!big || _tick == null) return;
   big.textContent = fmtPrice(_tick);
-  big.style.color = dir > 0 ? '#16c784' : (dir < 0 ? '#ea3943' : '#fff');
+  big.style.color = dir > 0 ? '#0ecb81' : (dir < 0 ? '#f6465d' : '#fff');
+  big.style.textShadow = dir ? '0 0 16px ' + (dir>0?'rgba(14,203,129,.55)':'rgba(246,70,93,.55)') : 'none';
   if (_candles.length) {
     var ref = _candles[0].o, chg = ref ? (_tick-ref)/ref*100 : 0;
     var el = $('price-chg');
@@ -3566,26 +3686,34 @@ function updatePriceUI(dir){
   }
   drawPriceChart();
 }
+var _mom = 0;
 function tickPrice(){
   if (_tick == null) return;
-  var b = priceBounds(), anchor = _serverPrice || _tick;
-  var step = _tick * (Math.random() - 0.5) * 0.020 + (anchor - _tick) * 0.035;
-  /* range-এর ধারে গেলে ভেতরের দিকে ঠেলো, বাইরে কখনো নয় */
-  var span = b[1] - b[0];
-  if (_tick < b[0] + span*0.06) step += span * 0.004 * Math.random();
-  if (_tick > b[1] - span*0.06) step -= span * 0.004 * Math.random();
+  var b = priceBounds(), anchor = _serverPrice || _tick, span = b[1] - b[0];
+  /* Binance-ধাঁচ: বেশিরভাগ ছোট tick, মাঝে মাঝে বড় লাফ, trend (momentum) */
+  var r = Math.random(), mag;
+  if (r < 0.72) mag = 0.0016;        /* ছোট */
+  else if (r < 0.93) mag = 0.0045;   /* মাঝারি */
+  else mag = 0.011;                  /* বড় লাফ */
+  _mom = _mom*0.82 + (Math.random()-0.5)*0.0022;
+  if (Math.random() < 0.04) _mom = (Math.random()-0.5)*0.006; /* trend বদল */
+  var step = _tick * ((Math.random()-0.5)*2*mag + _mom) + (anchor-_tick)*0.012;
+  if (_tick < b[0] + span*0.07) step += span*0.0022*(0.4+Math.random());
+  if (_tick > b[1] - span*0.07) step -= span*0.0022*(0.4+Math.random());
   var old = _tick;
   _tick = clampP(_tick + step);
+  if (_tick === old) _tick = clampP(old + (old < (b[0]+b[1])/2 ? 1 : -1) * 1e-9);
   var cur = _candles[_candles.length-1];
   if (!cur) { seedCandles(); cur = _candles[_candles.length-1]; }
-  cur.c = _tick; cur.h = Math.max(cur.h, _tick); cur.l = Math.min(cur.l, _tick);
+  cur.c = _tick; cur.h = Math.max(cur.h,_tick); cur.l = Math.min(cur.l,_tick);
+  cur.v = (cur.v||0) + Math.abs(_tick-old)/span*22 + Math.random()*0.05;
   _tickInCandle++;
-  if (_tickInCandle >= 5) {           /* প্রতি ৫ সেকেন্ডে নতুন candle */
+  if (_tickInCandle >= 6) {          /* 6 × 500ms = প্রতি 3 সেকেন্ডে নতুন candle */
     _tickInCandle = 0;
-    _candles.push({o:_tick, h:_tick, l:_tick, c:_tick});
+    _candles.push({o:_tick, h:_tick, l:_tick, c:_tick, v:0.08});
     if (_candles.length > 30) _candles.shift();
   }
-  updatePriceUI(_tick > old ? 1 : (_tick < old ? -1 : 0));
+  updatePriceUI(_tick > old ? 1 : -1);
 }
 function renderPrice(){
   if (!PRICE) return;
@@ -3614,7 +3742,7 @@ function loadPrice(){
     if (d.ok) { PRICE = d; renderPrice(); }
   }).catch(function(){});
 }
-setInterval(tickPrice, 1000);
+setInterval(tickPrice, 500);
 setInterval(loadPrice, 3000);
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
 
@@ -3824,31 +3952,3 @@ function openLangPicker(){
 </script>
 </body>
 </html>
-/* ═══ Mining premium (2026-12-28) ═══ */
-.mine-card{position:relative;overflow:hidden;border-radius:26px;padding:20px 16px 16px;margin:4px 0 14px;text-align:center;
- background:radial-gradient(120% 90% at 50% 0%,rgba(255,201,77,.28),transparent 55%),linear-gradient(160deg,#13294d,#0a1526 70%);
- border:1px solid rgba(247,183,51,.45);box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
-.mine-card:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(255,215,94,.14),transparent 30%);animation:mineSpin 9s linear infinite;pointer-events:none}
-@keyframes mineSpin{to{transform:rotate(360deg)}}
-.mine-title{position:relative;font-weight:900;font-size:19px;color:#ffe9b0;letter-spacing:.2px}
-.mine-sub{position:relative;color:#bcd3f2;font-size:12.5px;margin-top:3px}
-.mine-coin{position:relative;width:min(56vw,230px);aspect-ratio:1;margin:16px auto 8px;border-radius:50%;border:none;cursor:pointer;
- background:radial-gradient(circle at 32% 28%,#fff3c4,#ffd75e 34%,#f5a623 62%,#b96a00 100%);
- box-shadow:0 0 0 10px rgba(255,201,77,.14),0 0 64px rgba(255,183,51,.55),inset 0 -14px 30px rgba(120,60,0,.45),inset 0 10px 22px rgba(255,255,255,.55);
- display:grid;place-items:center;transition:transform .08s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
-.mine-coin:active{transform:scale(.94)}
-.mine-coin b{font-size:104px;line-height:1;color:#7a4400;text-shadow:0 2px 0 rgba(255,255,255,.65),0 -2px 3px rgba(90,45,0,.5);font-family:Georgia,serif}
-.mine-coin:after{content:"";position:absolute;inset:14px;border-radius:50%;border:3px dashed rgba(122,68,0,.45)}
-.mine-float{position:absolute;font-weight:900;color:#ffd75e;font-size:22px;pointer-events:none;animation:mineFloat .9s ease-out forwards;text-shadow:0 2px 8px rgba(0,0,0,.6);z-index:5}
-@keyframes mineFloat{to{transform:translateY(-96px);opacity:0}}
-.mine-energy{position:relative;height:14px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:10px 2px 6px}
-.mine-energy i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22b573,#ffd75e);transition:width .25s}
-.mine-meta{position:relative;display:flex;justify-content:space-between;color:#dbe9ff;font-size:13px;font-weight:700}
-.mine-actions{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
-.mine-actions button{border:none;border-radius:15px;padding:12px 8px;font-weight:900;font-size:13.5px;cursor:pointer}
-.mine-boost-btn{background:linear-gradient(135deg,#ffcf5c,#f5a623);color:#4a2c00;box-shadow:0 8px 22px rgba(245,166,35,.4)}
-.mine-refill-btn{background:rgba(255,255,255,.12);color:#ffe9b0;border:1px solid rgba(255,215,94,.5)!important}
-.up-card{display:flex;align-items:center;gap:12px}
-.up-card .grow{flex:1;min-width:0}
-@media (prefers-reduced-motion:reduce){.mine-card:before{animation:none}}
-
