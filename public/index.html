@@ -1383,6 +1383,13 @@ setTimeout(function(){
     <button class="mine-refill-btn" style="color:var(--gold,#f5a623)" onclick="mineRefillAd()">⚡ Ad দেখে Energy ভরো</button>
   </div>
   <h2>⛏️ Top Miner</h2>
+  <div class="card" style="text-align:center;padding:16px">
+      <div style="font-size:44px">🎁</div>
+      <b>Lucky Chest</b>
+      <p class="note">Ad দেখলেই chest খুলবে, coin সরাসরি balance-এ!</p>
+      <button class="btn btn-blue" onclick="coinBurst();watchRewardAd()">📺 Ad দেখে Chest খোলো</button>
+      <p class="note" id="league-line" style="margin-top:10px"></p>
+    </div>
   <div class="rows" id="boost-miners"></div>
   <h2>🏆 Top Earner</h2>
   <div class="rows" id="boost-leaders"></div>
@@ -2678,7 +2685,7 @@ function claimSecondDaily(){
           ? 'বিজ্ঞাপন নেই এখন, তাই +' + d.bonus + ' coin পেলে — বিজ্ঞাপন থাকলে +' + (d.full_bonus || SETTINGS.secondDaily) + ' পেতে 📺'
           : '🎉 দ্বিতীয় bonus +' + d.bonus + ' Joy Coin!'); }
       else toast(d.error || "হয়নি");
-    }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    }).catch(function(e){ done(); netToast(e); });
   });
 }
 function claimStreakSave(){
@@ -2690,7 +2697,7 @@ function claimStreakSave(){
         haptic('success'); coinBurst(); syncFromServer();
         toast('🔥 Streak বেঁচে গেছে! এখন আজকের bonus নাও 🎁'); }
       else toast(d.error || "streak বাঁচল না");
-    }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    }).catch(function(e){ done(); netToast(e); });
   });
 }
 function renderQuest(){
@@ -2729,7 +2736,7 @@ function claimDaily(){
             ? 'বিজ্ঞাপন নেই এখন, তাই +' + d.bonus + ' coin পেলে — বিজ্ঞাপন থাকলে +' + (d.full_bonus || SETTINGS.daily) + ' পেতে 📺'
             : '🎉 +' + d.bonus + ' Joy Coin! কাল আবার +' + SETTINGS.daily + ' coin — বন্ধু ডাকলে দুজনেই +' + SETTINGS.refBonus + ' 👥'); }
         else toast(d.error || "হয়নি");
-      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+      }).catch(function(e){ done(); netToast(e); });
     });
     return;
   }
@@ -2861,7 +2868,7 @@ function doubleTask(id){
         openSheet('<div style="text-align:center;padding:8px 0"><h3>✖️2 +' + d.coins + ' Joy Coin!</h3><p>Task-এর coin দ্বিগুণ হয়ে গেছে 🎉</p></div>'
           + sheetBtns('ঠিক আছে', 'closeSheet();showInterstitial()', 'closeSheet();showInterstitial()')); }
       else toast(d.error || "দ্বিগুণ হয়নি");
-    }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+    }).catch(function(e){ done(); netToast(e); });
   });
 }
 function openQuiz(t){
@@ -3321,7 +3328,7 @@ function claimMilestone(need, bonus){
             : "🎉 মাইলস্টোন বোনাস 🪙 " + fmt(d.bonus) + " Joy Coin!"); }
         else toast(d.error || "এখনো হয়নি");
         renderMilestones(); syncFromServer();
-      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+      }).catch(function(e){ done(); netToast(e); });
     });
     return;
   }
@@ -3354,7 +3361,7 @@ function spin(){
               : "🎉 স্পিনে জিতলে 🪙 " + d.prize + " Joy Coin! বিজ্ঞাপন দেখে আরও spin আছে 🎡");
             syncFromServer(); }
           else toast(d.error || "হয়নি");
-        }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+        }).catch(function(e){ done(); netToast(e); });
       });
       return;
     }
@@ -3371,7 +3378,7 @@ function spin(){
             : "🎉 Extra spin-এ জিতলে 🪙 " + d.prize + " Joy Coin! বাকি " + extraSpinsLeft + "টা 🎡");
           syncFromServer(); }
         else toast(d.error || "হয়নি");
-      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+      }).catch(function(e){ done(); netToast(e); });
     });
     return;
   }
@@ -3395,7 +3402,7 @@ function redeemPromo(){
             : "🎉 প্রোমো কোডে 🪙 " + d.coins + " Joy Coin! বন্ধুকে ডাকো, দুজনেই +" + SETTINGS.refBonus + " বোনাস 👥");
           syncFromServer(); }
         else toast(d.error || "কোডটা ঠিক নয়");
-      }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+      }).catch(function(e){ done(); netToast(e); });
     });
     return;
   }
@@ -3464,10 +3471,14 @@ function toggleTheme(el){
   toast(el.classList.contains('on') ? 'ডার্ক মোড চালু' : 'লাইট মোড চালু');
 }
 var IS_ADMIN = null;  // null=জানা নেই, true/false সার্ভার যাচাইয়ের পর
-function apiCall(path, body, timeoutMs){
-  // timeout: ধীর/fail API যেন boot/gate অনন্ত আটকে না রাখে
+function netToast(e){
+  toast(e && e._timeout ? "নেট ধীর — আবার চেষ্টা করো 📶" : "সার্ভারে পৌঁছানো যাচ্ছে না — আবার চেষ্টা করো");
+}
+var _SAFE_RETRY = {"/api/ad/start":1, "/api/mine/tap":1};
+function apiCall(path, body, timeoutMs, _retried){
+  // timeout ছোট: click যেন 30s ঝুলে না থাকে; safe POST একবার retry
   var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, timeoutMs || 30000) : null;
+  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, timeoutMs || 12000) : null;
   return fetch(path, {method: body ? "POST" : "GET",
     headers: {"Content-Type":"application/json",
               "X-Init-Data": (tg && tg.initData) || ""},
@@ -3475,10 +3486,12 @@ function apiCall(path, body, timeoutMs){
     body: body ? JSON.stringify(body) : undefined})
     .then(function(r){ if (timer) clearTimeout(timer); return r.json(); })
     .catch(function(e){ if (timer) clearTimeout(timer);
-      if (!body && !window._apiRetry) { window._apiRetry = 1; setTimeout(function(){ window._apiRetry = 0; }, 4000);  // GET একবার retry: ধীর নেটে click আটকাবে না
-        return new Promise(function(res){ setTimeout(res, 700); })
-          .then(function(){ return apiCall(path, null, timeoutMs); });
+      var canRetry = !_retried && (!body || _SAFE_RETRY[path]);
+      if (canRetry) {
+        return new Promise(function(res){ setTimeout(res, 600); })
+          .then(function(){ return apiCall(path, body, timeoutMs, 1); });
       }
+      e = e || {}; e._timeout = (e.name === 'AbortError');
       throw e; });
 }
 /* ── Force-join gate: channel-এ join না হলে app খুলবে না ── */
@@ -3960,7 +3973,7 @@ function adGate(kind, code, claim){
       initAdsgram(); toast("বিজ্ঞাপন তৈরি হচ্ছে… 📺");
       setTimeout(function(){ if (_adRewardCtl) showAd(); else noFill(); }, 2500);
     }
-  }).catch(function(){ done(); toast("সার্ভারে পৌঁছানো যাচ্ছে না"); });
+  }).catch(function(e){ done(); netToast(e); });
 }
 function watchRewardAd(){
   if (_adBusy || !LIVE || !SETTINGS.adRewardBlock) return;
@@ -4127,7 +4140,9 @@ function renderMine(){
     : (MINE.energy <= 0 ? 'Energy শেষ — ad দেখে ভরো ⚡'
        : 'Energy নিজে ভরবে ' + Math.ceil((MINE.refill_in||0)/60) + ' মিনিটে');
 }
+function leagueName(t){return t>=100000?'💎 Diamond':t>=50000?'🏆 Platinum':t>=20000?'🥇 Gold':t>=5000?'🥈 Silver':'🥉 Bronze';}
 function renderBoost(){
+  var lg=$('league-line'); if(lg) lg.textContent='তোমার League: '+leagueName(MINE.total||0)+' · মোট mining '+fmt(MINE.total||0)+' coin';
   var el = $('upgrade-list'); if (!el) return;
   var rows = [
     ['power','👆 Tap Power','প্রতি tap-এ এখন +' + MINE.power + ' coin', MINE.power_lvl, MINE.costs.power],
@@ -4156,6 +4171,27 @@ function renderMiners(){
   var bl = $('boost-leaders'), lb = $('leaderboard');
   if (bl && lb) bl.innerHTML = lb.innerHTML;
 }
+var _combo=0,_comboT=0,_audioCtx=null;
+function tapCombo(){
+  var now=Date.now();
+  _combo = (now-_comboT<900) ? _combo+1 : 1; _comboT=now;
+  try{
+    _audioCtx=_audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    var o=_audioCtx.createOscillator(),g=_audioCtx.createGain();
+    o.frequency.value=520+Math.min(_combo,20)*28; o.type='sine';
+    g.gain.setValueAtTime(0.05,_audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,_audioCtx.currentTime+0.09);
+    o.connect(g); g.connect(_audioCtx.destination); o.start(); o.stop(_audioCtx.currentTime+0.1);
+  }catch(e){}
+  if(_combo>0 && _combo%10===0){
+    var card=$('mine-card');
+    if(card){var f=document.createElement('span');f.className='mine-float';
+      f.textContent='🔥 x'+_combo+' combo!';f.style.left='38%';f.style.top='18%';
+      f.style.fontSize='22px';card.appendChild(f);
+      setTimeout(function(){f.remove();},1000);}
+    haptic('success');
+  }
+}
 function mineTap(ev){
   if (!LIVE) { toast('অ্যাপটা Telegram থেকে খোলো'); return; }
   if (MINE.energy <= 0) { toast('⚡ Energy শেষ — ad দেখে ভরো!'); haptic('error'); return; }
@@ -4165,7 +4201,7 @@ function mineTap(ev){
   S.balance += MINE.power; S.earned += MINE.power;
   _minePending++;
   renderMine(); renderBalance();
-  haptic('light');
+  haptic('light'); tapCombo();
   var card = $('mine-card'), coin = $('mine-coin');
   if (card && coin) {
     var f = document.createElement('span'); f.className = 'mine-float';
@@ -4236,7 +4272,7 @@ function buyUpgrade(kind){
     S.balance = d.balance; if (d.mining) MINE = d.mining;
     haptic('success'); coinBurst(); toast('⚡ আপগ্রেড হয়ে গেছে!');
     renderMine(); renderBoost(); renderBalance(); syncFromServer();
-  }).catch(function(){ _upgrading = false; toast('সার্ভারে পৌঁছানো যাচ্ছে না'); });
+  }).catch(function(e){ _upgrading = false; netToast(e); });
 }
 function mineBoostAd(){
   if (!LIVE) { toast('অ্যাপটা Telegram থেকে খোলো'); return; }
@@ -4417,8 +4453,8 @@ function loadPrice(){
     if (d.ok) { PRICE = d; renderPrice(); }
   }).catch(function(){});
 }
-setInterval(tickPrice, 500);
-setInterval(loadPrice, 6000);
+setInterval(function(){ if(!document.hidden) tickPrice(); }, 500);
+setInterval(function(){ if(!document.hidden) loadPrice(); }, 10000);
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
 
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
@@ -4625,7 +4661,7 @@ function openLangPicker(){
     if (d && d.ok && d.settings) applyServerSettings(d.settings);
   }).catch(function(){});
   safe(renderRefs); safe(renderLeaders); safe(renderBalance); safe(loadLiveStats);
-  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending && !window._mineFlushing){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 3000); setInterval(syncFromServer, 15000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
+  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending && !window._mineFlushing){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 5000); setInterval(function(){ if(!document.hidden) syncFromServer(); }, 30000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
