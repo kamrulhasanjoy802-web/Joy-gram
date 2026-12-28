@@ -676,7 +676,7 @@ body.mine-on .view.on>*{animation:none}
   <div style="width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:800;color:#5a3800;background:radial-gradient(circle at 32% 28%,#ffe9a8,#f5a623 55%,#c96f04);box-shadow:0 0 0 6px rgba(245,166,35,.18),0 18px 44px rgba(245,166,35,.5)">J</div>
   <div style="font-size:20px;font-weight:800">JoyGram</div>
   <div id="boot-msg" style="font-size:14px;opacity:.85">লোড হচ্ছে… / Loading…</div>
-  <button id="boot-retry" style="display:none;background:#229ed9;color:#fff;border:0;border-radius:12px;padding:12px 26px;font-size:16px;font-weight:700" onclick="location.replace(location.pathname+'?r='+Date.now())">🔄 আবার চেষ্টা করো / Retry</button>
+  <button id="boot-retry" style="display:none;background:#229ed9;color:#fff;border:0;border-radius:12px;padding:12px 26px;font-size:16px;font-weight:700" onclick="location.replace(location.pathname+'?r='+Date.now()+location.hash)">🔄 আবার চেষ্টা করো / Retry</button>
 </div>
 <script>
 /* boot watchdog: মূল script আটকে গেলে retry দেখাও, একবার নিজে reload */
@@ -688,7 +688,7 @@ setTimeout(function(){
   try{
     if (!sessionStorage.getItem("jg_boot_retry")){
       sessionStorage.setItem("jg_boot_retry","1");
-      setTimeout(function(){ if(!window.__jgBooted) location.replace(location.pathname+"?r="+Date.now()); }, 8000);
+      setTimeout(function(){ if(!window.__jgBooted) location.replace(location.pathname+"?r="+Date.now()+location.hash); }, 8000);
     }
   }catch(e){}
 }, 10000);
@@ -1928,11 +1928,14 @@ function broadcast(){
 "use strict";
 /* ── Telegram Mini App bridge (works inside Telegram, harmless outside) ── */
 var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return Number(n||0).toLocaleString('en-US'); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
 function fitAppH(){
   var h = (tg && (tg.viewportStableHeight || tg.viewportHeight)) || window.innerHeight;
   if (h > 200) document.documentElement.style.setProperty('--appH', h + 'px');
-  if (typeof drawPriceChart === 'function') drawPriceChart();
+  if (window.__jgBooted && typeof drawPriceChart === 'function') { try { drawPriceChart(); } catch(e){} }
 }
 fitAppH();
 window.addEventListener('resize', fitAppH);
@@ -2941,10 +2944,10 @@ function toggleTheme(el){
   toast(el.classList.contains('on') ? 'ডার্ক মোড চালু' : 'লাইট মোড চালু');
 }
 var IS_ADMIN = null;  // null=জানা নেই, true/false সার্ভার যাচাইয়ের পর
-function apiCall(path, body){
+function apiCall(path, body, timeoutMs){
   // timeout: ধীর/fail API যেন boot/gate অনন্ত আটকে না রাখে
   var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 30000) : null;
+  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, timeoutMs || 30000) : null;
   return fetch(path, {method: body ? "POST" : "GET",
     headers: {"Content-Type":"application/json",
               "X-Init-Data": (tg && tg.initData) || ""},
@@ -3011,7 +3014,7 @@ function checkGate(fresh, fromRecheck){
     _loadTimer = setTimeout(showGateLoading, 250);
   if (fromRecheck && msg) msg.textContent = trText("Check করা হচ্ছে…");
   // app খোলা = DB থেকে তাৎক্ষণিক সিদ্ধান্ত; recheck = API দিয়ে fresh যাচাই
-  apiCall(fromRecheck ? "/api/gate?verify=1" : "/api/gate").then(function(d){
+  apiCall(fromRecheck ? "/api/gate?verify=1" : "/api/gate", null, 8000).then(function(d){
     if (_loadTimer) clearTimeout(_loadTimer);
     _gateChecking = false;
     if (!d.ok || !d.gate) {           // যাচাই হয়নি — ঢুকিয়ে না দিয়ে আটকাও
@@ -3626,11 +3629,12 @@ function seedCandles(){
   _tickInCandle = 0;
 }
 function drawPriceChart(){
+  if (typeof $ !== 'function') return;
   var cv = $('price-chart'); if (!cv || !_candles.length) return;
   var dpr = Math.min(2, window.devicePixelRatio || 1);
   var w = cv.clientWidth || 320, h = cv.clientHeight || 82;
   if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) { cv.width = w*dpr; cv.height = h*dpr; }
-  var ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  var ctx = cv.getContext('2d'); if (!ctx) return; ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);
   var volH = Math.max(10, h*0.16), ph = h - volH - 3;
   var mn = Infinity, mx = -Infinity, vmx = 0.01;
@@ -3738,7 +3742,7 @@ function loadPrice(){
       coins_per_usd:144927, swap_open_at:1803578400}; renderPrice(); }
     return;
   }
-  apiCall('/api/price').then(function(d){
+  apiCall('/api/price', null, 8000).then(function(d){
     if (d.ok) { PRICE = d; renderPrice(); }
   }).catch(function(){});
 }
@@ -3751,7 +3755,7 @@ var LIVE = !!(tg && tg.initData);
 function syncFromServer(){
   if (!LIVE || window._syncing) return;
   window._syncing = 1;
-  apiCall("/api/me").then(function(d){
+  apiCall("/api/me", null, 12000).then(function(d){
     if (!d.ok) { if (!window._syncErrShown) { window._syncErrShown = 1; toast("ব্যালান্স আসছে না: " + (d.error || "অজানা")); } return; }
     window._synced = 1;
     S.balance = d.user.balance;
@@ -3906,11 +3910,19 @@ function openLangPicker(){
 
 /* ── init ── */
 (function init(){
+  /* UI আগে, data পরে: loader এখনই সরাও, sync ধীর হলেও app খোলা থাকবে।
+     কোনো একটা render ব্যর্থ হলেও বাকি boot/sync চলবে। */
+  window.__jgBooted = true;
+  try { sessionStorage.removeItem("jg_boot_retry"); } catch(e){}
+  var _ld0 = document.getElementById("boot-loader");
+  if (_ld0) { _ld0.style.transition = "opacity .25s"; _ld0.style.opacity = "0";
+    setTimeout(function(){ _ld0.style.display = "none"; }, 260); }
+  function safe(fn){ try { fn(); } catch(e){} }
   var _ab = document.getElementById('admin-btn');
   if (_ab && myTgId() === ADMIN_ID) _ab.style.display = '';
   if (location.search.indexOf('admin=1') > -1) setTimeout(openAdmin, 400);
   var gc=$('growth-card'); if(gc){ gc.style.display='block'; $('v-home').appendChild(gc); }
-  renderMilestones();
+  safe(renderMilestones);
   var _theme = null;
   try { _theme = localStorage.getItem('joygram_theme_v2'); } catch(e){}
   var dark = _theme !== 'light';  /* premium dark+gold default; user toggle respected */
@@ -3926,11 +3938,11 @@ function openLangPicker(){
     $('ref-link').value = 'https://t.me/joygrom_bot?start=ref_' + u.id;
   }
   if (tg && tg.initData) { txs = []; leaders = []; TASKS = []; promos = []; }
-  renderStreak(); renderTasks(); renderPromoTypes(); calcPromo();
-  renderPromos(); renderVerified(); renderPacks(); renderTx();
-  applySettings();
-  renderRefs(); renderLeaders(); renderBalance(); loadLiveStats();
-  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance').then(function(d){ if(d.ok && !window._minePending){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 1000); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
+  safe(renderStreak); safe(renderTasks); safe(renderPromoTypes); safe(calcPromo);
+  safe(renderPromos); safe(renderVerified); safe(renderPacks); safe(renderTx);
+  safe(applySettings);
+  safe(renderRefs); safe(renderLeaders); safe(renderBalance); safe(loadLiveStats);
+  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 1000); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
@@ -3938,7 +3950,6 @@ function openLangPicker(){
     setTimeout(function(){ toast("🎁 রেফারেল বোনাস +" + SETTINGS.refBonus + " Joy Coin!"); }, 600);
   }
   try { var _sl = localStorage.getItem("joygram_lang"); if (_sl && _sl !== "bn") setLang(_sl, true); } catch(e){}
-  window.__jgBooted = true;
   var _ld = document.getElementById("boot-loader");
   if (_ld) {
     var _t0 = Date.now();
