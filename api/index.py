@@ -87,7 +87,7 @@ DEFAULT_SETTINGS = {
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 7500,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 15000,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 14,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 15,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     # বাকি বিজ্ঞাপন (2026-12-26): streak বাঁচানো, task coin দ্বিগুণ,
     # daily quest, tab বদলে interstitial — সব admin on/off করা যায়
     "streak_save_enabled": 1,             # বিজ্ঞাপন দেখে streak বাঁচানো
@@ -131,248 +131,126 @@ DEFAULT_SETTINGS = {
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
+def _read_saved_settings():
+    """DB-তে সেভ করা raw settings dict; row না থাকলে None।
+    DB পড়তে ব্যর্থ হলে exception — default দিয়ে চুপচাপ বদলে দেওয়া
+    যাবে না, নাহলে সেই default save হয়ে জয়ের আসল setting মুছে যায়।"""
+    init_db()
+    with db() as c:
+        row = c.execute("SELECT value FROM meta WHERE key='settings'").fetchone()
+    if not row:
+        return None
+    return json.loads(row["value"])
+
+def _merge_settings(saved):
+    """Default-এর উপর saved মান — saved-এ যা আছে সবসময় সেটাই জেতে।"""
+    data = json.loads(json.dumps(DEFAULT_SETTINGS))
+    if saved:
+        for k, v in saved.items():
+            if k in ("adsgram_reward_block_id",
+                     "adsgram_interstitial_block_id") and not v:
+                continue
+            if isinstance(v, dict) and isinstance(data.get(k), dict):
+                data[k].update(v)
+            else:
+                data[k] = v
+    return data
+
+def _write_settings_raw(data):
+    """Settings লেখার আগে আগের raw মান settings_prev-এ backup রাখা হয়,
+    যাতে ভুল save হলেও আগের মান ফেরানো যায়।"""
+    with db() as c:
+        prev = c.execute(
+            "SELECT value FROM meta WHERE key='settings'").fetchone()
+        if prev:
+            c.execute(
+                "INSERT INTO meta(key,value) VALUES('settings_prev',?)"
+                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                (prev["value"],))
+            c.execute(
+                "INSERT INTO meta(key,value) VALUES('settings_prev_at',?)"
+                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                (str(int(time.time())),))
+        c.execute(
+            "INSERT INTO meta(key,value) VALUES('settings',?)"
+            " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+            (json.dumps(data),))
+    _SETTINGS_CACHE.update(at=0, data=None)
+
 def get_settings():
-    """DB থেকে সেটিংস (৫ সেকেন্ড ক্যাশ)। DB না থাকলে ডিফল্ট।"""
+    """DB থেকে সেটিংস (৫ সেকেন্ড ক্যাশ)।
+    Migration নিয়ম (2026-12-28 থেকে): শুধু নতুন/missing key যোগ হয়,
+    admin panel-এ বসানো existing মান কখনো overwrite হয় না।"""
     now = time.time()
     if _SETTINGS_CACHE["data"] is not None and now - _SETTINGS_CACHE["at"] < 5:
         return _SETTINGS_CACHE["data"]
     data = json.loads(json.dumps(DEFAULT_SETTINGS))
     if DATABASE_URL:
         try:
-            init_db()
-            with db() as c:
-                row = c.execute("SELECT value FROM meta WHERE key='settings'").fetchone()
-            if row:
-                saved = json.loads(row["value"])
-                for k, v in saved.items():
-                    # খালি Adsgram ID পুরনো সেভ থেকে ডিফল্ট মুছবে না
-                    if k in ("adsgram_reward_block_id", "adsgram_interstitial_block_id") and not v:
-                        continue
-                    if isinstance(v, dict) and isinstance(data.get(k), dict):
-                        data[k].update(v)
-                    else:
-                        data[k] = v
-                # মাইগ্রেশন v2: উত্তোলনের হার ১০,০০০ কয়েন = ২ ডলার।
-                # DB-তে পুরনো হার (১০,০০০ কয়েন = ১ ডলার) সেভ থাকলেও
-                # একবার নতুন হার বসিয়ে সেভ করে দেওয়া হয়; এরপর অ্যাডমিন
-                # প্যানেল থেকে হার বদলালে সেটাই থাকবে (ভার্সন ২ হয়ে গেছে)।
-                try:
-                    _ver = int(saved.get("settings_version") or 0)
-                except (TypeError, ValueError):
-                    _ver = 0
-                if _ver < 3:
-                    data["sell_coins_per_usd"] = 5000
-                    data["settings_version"] = 3
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v4 (2026-12-26): daily/spin ৫ গুণ।
-                # saved মানগুলোই ৫ গুণ হয়, একবারই (version 4 হলে আর নয়),
-                # তাই পরে admin বদলালে সেটাই থাকবে।
-                if _ver < 4:
-                    for _k in ("daily_bonus", "daily_streak_bonus",
-                               "spin_min", "spin_max"):
-                        try:
-                            data[_k] = int(data.get(_k) or 0) * 5
-                        except (TypeError, ValueError):
-                            pass
-                    if data["spin_max"] < data["spin_min"]:
-                        data["spin_max"] = data["spin_min"]
-                    data["settings_version"] = 4
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v5 (2026-12-26): redeem/promo code ৫ গুণ নয়,
-                # মূল মানের দুই গুণ — promo 40–100, JOY50 = 100।
-                # একবারই; পরে admin বদলালে সেটাই থাকবে।
-                # used count/redemption অক্ষত।
-                if _ver < 5:
-                    data["promo_min_coins"] = 40
-                    data["promo_max_coins"] = 100
-                    data["settings_version"] = 5
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                            c2.execute("UPDATE promos SET coins=100"
-                                       " WHERE code='JOY50' AND coins IN (50,250)")
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v6 (2026-12-26): referral বোনাস ৫০ → ১৫০ করে
-                # (জয়েন + বন্ধুর প্রথম task, দুটোই)। একবারই; পরে admin
-                # বদলালে সেটাই থাকবে।
-                if _ver < 6:
-                    data["ref_join_bonus"] = 150
-                    data["ref_first_task_bonus"] = 150
-                    data["settings_version"] = 6
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v7 (2026-12-26): জয়ের শেষ সিদ্ধান্ত — referral
-                # বোনাস ১৫০ নয়, ২০০ করে (জয়েন + প্রথম task)। v6-এর ১৫০
-                # live হয়ে থাকলেও শেষ মান ২০০ হবে। একবারই; পরে admin
-                # বদলালে সেটাই থাকবে।
-                if _ver < 7:
-                    data["ref_join_bonus"] = 200
-                    data["ref_first_task_bonus"] = 200
-                    data["settings_version"] = 7
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v8 (2026-12-26): বিজ্ঞাপন দেখলে বেশি bonus,
-                # বিজ্ঞাপন না আসলে আগের কম পরিমাণ (daily 5/streak 30,
-                # spin 2–8, promo অর্ধেক)। একবারই; পরে admin বদলালে থাকবে।
-                if _ver < 8:
-                    data.setdefault("daily_bonus_noad", 5)
-                    data.setdefault("daily_streak_bonus_noad", 30)
-                    data.setdefault("spin_min_noad", 2)
-                    data.setdefault("spin_max_noad", 8)
-                    data.setdefault("promo_noad_pct", 50)
-                    data["settings_version"] = 8
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v9 (2026-12-26): সব interstitial (entry,
-                # referral share, task শেষ, campaign বানানো) মিলিয়ে
-                # একটা shared cooldown — জয়ের সিদ্ধান্তে ৩ মিনিট।
-                # একবারই; পরে admin বদলালে সেটাই থাকবে (0 = বন্ধ)।
-                if _ver < 9:
-                    data["interstitial_cooldown_min"] = 3
-                    data["settings_version"] = 9
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v10 (2026-12-26): বিজ্ঞাপন দেখে extra spin
-                # (দিনে ৩টা) + দ্বিতীয় daily bonus (25 / no-fill 5)।
-                # একবারই; পরে admin বদলালে সেটাই থাকবে।
-                if _ver < 10:
-                    data.setdefault("extra_spin_daily_limit", 3)
-                    data.setdefault("second_daily_enabled", 1)
-                    data.setdefault("second_daily_bonus", 25)
-                    data.setdefault("second_daily_bonus_noad", 5)
-                    data["settings_version"] = 10
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v11 (2026-12-26): বাকি বিজ্ঞাপন — streak
-                # বাঁচানো, task coin দ্বিগুণ (cap 100), daily quest
-                # (5 বিজ্ঞাপন → 100 coin), tab বদলে interstitial।
-                # একবারই; পরে admin বদলালে সেটাই থাকবে।
-                if _ver < 11:
-                    # জয়ের সিদ্ধান্ত: withdraw rate 10,000 coin = $2
-                    # একবারই বসে; পরে admin বদলালে সেটাই থাকবে।
-                    # আগের pending request-এর হিসাব বদলায় না — coin_sales
-                    # record-এ নিজের rate/usd_cents অক্ষত থাকে।
-                    data["sell_coins_per_usd"] = 5000
-                    data.setdefault("streak_save_enabled", 1)
-                    data.setdefault("task_double_enabled", 1)
-                    data.setdefault("task_double_cap", 100)
-                    data.setdefault("daily_quest_enabled", 1)
-                    data.setdefault("daily_quest_ads", 5)
-                    data.setdefault("daily_quest_coins", 100)
-                    data.setdefault("tab_switch_ad_enabled", 1)
-                    data["settings_version"] = 11
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v12 (2026-12-26): জয়ের সিদ্ধান্ত — withdraw
-                # 15,000 coin = $2 (min 15000, rate 7500)। একবারই বসে;
-                # পরে admin বদলালে সেটাই থাকবে। আগের pending request-এর
-                # হিসাব বদলায় না — coin_sales record অক্ষত থাকে।
-                if _ver < 12:
-                    data["sell_min_coins"] = 15000
-                    data["sell_coins_per_usd"] = 7500
-                    data["settings_version"] = 12
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v13 (2026-12-26): force-join gate —
-                # @joygramofficial channel-এ join না হলে app খুলবে না।
-                # একবারই; পরে admin বদলালে সেটাই থাকবে।
-                if _ver < 13:
-                    data.setdefault("force_join_enabled", 1)
-                    if not str(data.get("force_join_channel") or "").strip():
-                        data["force_join_channel"] = "joygramofficial"
-                    data["settings_version"] = 13
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
-                # মাইগ্রেশন v14 (2026-12-28): জয়ের নতুন Swap rate range
-                # $0.000003987–$0.000039870। একবারই; পরে admin panel
-                # থেকে বদলালে সেটাই থাকবে। Mining cap এখানে ছোঁয়া হয়
-                # না — জয় admin panel থেকে নিজে ঠিক করেছে, সেটাই থাকবে।
-                if _ver < 14:
-                    data["price_min_e9"] = 3987
-                    data["price_max_e9"] = 39870
-                    data["settings_version"] = 14
-                    try:
-                        with db() as c2:
-                            c2.execute(
-                                "INSERT INTO meta(key,value) VALUES('settings',?)"
-                                " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                                (json.dumps(data),))
-                    except Exception:
-                        pass
+            saved = _read_saved_settings()
         except Exception:
-            pass
+            # DB পড়া যায়নি: default দেখাও কিন্তু cache করো না,
+            # পরের call-এ আবার আসল মান পড়ার চেষ্টা হবে।
+            return data
+        if saved is not None:
+            data = _merge_settings(saved)
+            missing = [k for k in DEFAULT_SETTINGS if k not in saved]
+            try:
+                _ver = int(saved.get("settings_version") or 0)
+            except (TypeError, ValueError):
+                _ver = 0
+            if missing or _ver < 15:
+                merged = dict(saved)
+                for k in missing:
+                    merged[k] = json.loads(json.dumps(DEFAULT_SETTINGS[k]))
+                merged["settings_version"] = 15
+                try:
+                    _write_settings_raw(merged)
+                except Exception:
+                    pass
     _SETTINGS_CACHE.update(at=now, data=data)
     return data
 
+def restore_settings_20261228():
+    """একবারের restore (জয়ের নির্দেশ 2026-12-28): ad coin 120,
+    referral commission 40%। বাকি সব raw মান হুবহু থাকে; meta flag
+    থাকলে দ্বিতীয়বার চলে না, তাই পরে admin বদলালে সেটাই থাকবে।"""
+    init_db()
+    saved = _read_saved_settings() or {}
+    def _report(raw):
+        custom = sorted(k for k, v in raw.items()
+                        if k in DEFAULT_SETTINGS
+                        and v != DEFAULT_SETTINGS[k])
+        defaulted = sorted(k for k in DEFAULT_SETTINGS
+                           if k not in raw
+                           or raw.get(k) == DEFAULT_SETTINGS[k])
+        return {"ad_reward_coins": raw.get("ad_reward_coins"),
+                "commission_pct": raw.get("commission_pct"),
+                "settings_version": raw.get("settings_version"),
+                "custom_keys": custom, "default_keys": defaulted}
+    before = _report(saved)
+    with db() as c:
+        done = c.execute(
+            "SELECT 1 AS n FROM meta"
+            " WHERE key='settings_restore_20261228'").fetchone()
+    if done:
+        return {"ok": True, "already_done": True, "current": before}
+    new = dict(saved)
+    new["ad_reward_coins"] = 120
+    new["commission_pct"] = 40
+    _write_settings_raw(new)
+    with db() as c:
+        c.execute("INSERT OR IGNORE INTO meta(key,value)"
+                  " VALUES('settings_restore_20261228','1')")
+    after_raw = _read_saved_settings() or {}
+    return {"ok": True, "already_done": False,
+            "before": before, "after": _report(after_raw)}
+
 def save_settings(new):
     """যাচাই করে সেটিংস সেভ। ভুল মান বাদ/সীমার মধ্যে আনা হয়।"""
-    cur = json.loads(json.dumps(get_settings()))
+    # DB পড়তে না পারলে exception — default দিয়ে overwrite নয়
+    cur = _merge_settings(_read_saved_settings()) if DATABASE_URL \
+        else json.loads(json.dumps(DEFAULT_SETTINGS))
     def num(key, lo, hi):
         if key in new:
             try: cur[key] = max(lo, min(hi, int(new[key])))
@@ -485,11 +363,8 @@ def save_settings(new):
             try: out.append(max(0, min(1000000, int(it))))
             except (TypeError, ValueError): pass
         if out: cur["weekly_prizes"] = out
-    with db() as c:
-        c.execute("INSERT INTO meta(key,value) VALUES('settings',?)"
-                  " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
-                  (json.dumps(cur),))
-    _SETTINGS_CACHE.update(at=0, data=None)
+    if DATABASE_URL:
+        _write_settings_raw(cur)
     return get_settings()
 
 def public_settings(st=None):
@@ -2305,7 +2180,7 @@ def send_reminder(user, kind, **fmt):
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
-            {"text": t["btn"], "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}]]}
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL + "/?v=20261228f"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def reminder_job():
@@ -2378,7 +2253,7 @@ def flush_task_news(force=False):
     if PUBLIC_URL:
         payload_base["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}]]}
+             "web_app": {"url": PUBLIC_URL + "/?v=20261228f"}}]]}
     sent = 0
     for u in rows:
         if u["id"] in exclude or u["id"] in ADMIN_IDS:
@@ -2543,7 +2418,7 @@ def _send_daily_msg(user, slot, st):
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}]]}
+             "web_app": {"url": PUBLIC_URL + "/?v=20261228f"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def daily_msg_job(force_slot=None):
@@ -2857,20 +2732,28 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "menu20261228e":
+            if _qs.get("setup", [""])[0] == "menu20261228f":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228e'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228f'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228e','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228f','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "settings_restore_20261228":
+                # একবারের settings restore (ad 120, commission 40%),
+                # বাকি raw মান অক্ষত; flag থাকলে আবার চলে না
+                try:
+                    return self.send_json(restore_settings_20261228())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "restore_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "ga500_20261227":
                 # একবারের ৫০০ Stars giveaway ভোট পোস্ট (meta flag আটকানো)
                 try:
@@ -4080,7 +3963,14 @@ class handler(BaseHTTPRequestHandler):
 
         if uid in ADMIN_IDS and path.startswith("/api/admin/"):
             if path == "/api/admin/settings":
-                return self.send_json({"ok": True, "settings": save_settings(data)})
+                try:
+                    return self.send_json(
+                        {"ok": True, "settings": save_settings(data)})
+                except Exception:
+                    return self.send_json(
+                        {"ok": False,
+                         "error": "সেটিংস সেভ হয়নি, আবার চেষ্টা করো — "
+                                  "আগের সেটিংস মুছেনি"}, 503)
             if path == "/api/admin/campaign":
                 return self.admin_campaign(data)
             if path == "/api/admin/task":
@@ -4699,7 +4589,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}})
+                    "web_app": {"url": PUBLIC_URL + "/?v=20261228f"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -4708,7 +4598,7 @@ class handler(BaseHTTPRequestHandler):
                     if PUBLIC_URL:
                         payload["reply_markup"] = {"inline_keyboard": [[
                             {"text": "🛠 অ্যাডমিন প্যানেল",
-                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=20261228e"}}]]}
+                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=20261228f"}}]]}
                     tg_api("sendMessage", payload)
                 else:
                     tg_api("sendMessage", {"chat_id": chat_id,
@@ -4752,7 +4642,7 @@ class handler(BaseHTTPRequestHandler):
                              "url": f"https://t.me/{_ch}"}]]
                     if PUBLIC_URL:
                         _kb.append([{"text": _app_lbl,
-                                     "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}])
+                                     "web_app": {"url": PUBLIC_URL + "/?v=20261228f"}}])
                     tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
                                            "reply_markup": {"inline_keyboard": _kb}})
                     return self.send_json({"ok": True})
@@ -4767,7 +4657,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}]]}
+                         "web_app": {"url": PUBLIC_URL + "/?v=20261228f"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
@@ -4794,7 +4684,7 @@ def setup_bot():
     if PUBLIC_URL:
         _menu = tg_api("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": "Open App",
-            "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}})
+            "web_app": {"url": PUBLIC_URL + "/?v=20261228f"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "edited_message", "chat_member",
                                                         "pre_checkout_query",

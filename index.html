@@ -3261,7 +3261,19 @@ function saveSettings(){
   if (aib) st.adsgram_interstitial_block_id = aib.value.trim();
   var fjc = document.getElementById("set-forceJoinChannel");
   if (fjc) st.force_join_channel = fjc.value.trim();
-  apiCall("/api/admin/settings", st).then(function(d){
+  var _mwe = document.getElementById("set-modExtra");
+  if (_mwe) st.mod_words_extra = _mwe.value;
+  var _mwr = document.getElementById("set-modRemoved");
+  if (_mwr) st.mod_words_removed = _mwr.value;
+  /* শুধু বদলানো field পাঠাও — পুরনো/default form থেকে save হলেও
+     বাকি admin setting মুছবে না (2026-12-28) */
+  var payload = {};
+  Object.keys(st).forEach(function(k){
+    if (JSON.stringify(st[k]) !== JSON.stringify(SERVER_SETTINGS[k]))
+      payload[k] = st[k];
+  });
+  if (!Object.keys(payload).length) { toast("কোনো বদল নেই"); return; }
+  apiCall("/api/admin/settings", payload).then(function(d){
     if (!d.ok) { toast(d.error || "সেভ হয়নি"); return; }
     SERVER_SETTINGS = d.settings; applyServerSettings(d.settings);
     haptic("success"); toast("সেটিংস সার্ভারে সেভ হয়েছে ✅ সবার জন্য প্রযোজ্য");
