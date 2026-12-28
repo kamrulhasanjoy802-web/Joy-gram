@@ -1864,6 +1864,11 @@ function settingsForm(){
     + row("set-adLimit","দিনে সর্বোচ্চ কয়টা বিজ্ঞাপন দেখতে পারবে", st.ad_daily_limit)
     + row("set-adCooldown","দুই বিজ্ঞাপনের মাঝে অপেক্ষা (সেকেন্ড)", st.ad_cooldown_sec)
     + row("set-interCooldown","📺 অটো বিজ্ঞাপন (সব জায়গা মিলিয়ে) সর্বোচ্চ কত মিনিটে একবার (0 = বন্ধ)", st.interstitial_cooldown_min == null ? 3 : st.interstitial_cooldown_min)
+    + row("set-autoInterEnabled","📺 অটো বিজ্ঞাপন schedule চালু (১) / বন্ধ (০)", st.auto_inter_enabled == null ? 1 : st.auto_inter_enabled)
+    + '<label class="f">📺 অটো বিজ্ঞাপনের সময় — app খোলার পর কত সেকেন্ডে (কমা দিয়ে)</label>'
+    + '<input class="inp num" id="set-autoInterSchedule" value="'
+    + esc((st.auto_inter_schedule_sec || [10,50,100,200,500,700]).join(",")) + '">'
+    + '<p class="note">এরপর একই ধারায় ব্যবধান বাড়তে থাকবে। Sheet/rewarded ad চললে বিজ্ঞাপন পরে আসবে।</p>'
     + row("set-adWatchEnabled","📺 সাপ্তাহিক Top Ad Watchers পুরস্কার চালু (১) / বন্ধ (০)", st.ad_watch_enabled == null ? 1 : st.ad_watch_enabled)
     + '<label class="f">📺 Top Ad Watchers পুরস্কার ১ম,২য়,৩য় (কমা দিয়ে)</label>'
     + '<input class="inp num" id="set-adWatchPrizes" value="'
@@ -3165,6 +3170,7 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:null, adLimit:null,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
+  autoInterEnabled:1, autoInterSchedule:[10,50,100,200,500,700],
   sellEnabled:1, sellRate:144927, sellMin:0, swapOpenAt:1803578400, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
@@ -3182,6 +3188,7 @@ function cacheSettings(){
     var keep = {};
     ["daily","dailyStreak","spinMin","spinMax","refBonus","refFirstTask",
      "commissionPct","adCoins","adLimit","adCooldown","interCooldownMin",
+     "autoInterEnabled","autoInterSchedule",
      "sellMin","sellEnabled","swapOpenAt","questAds","questCoins"].forEach(function(k){
       if (SETTINGS[k] != null) keep[k] = SETTINGS[k];
     });
@@ -3219,6 +3226,10 @@ function applyServerSettings(st){
   if (st.interstitial_interval_min != null) SETTINGS.adIntervalMin = st.interstitial_interval_min;
   if (st.ref_share_ad_cooldown_min != null) SETTINGS.refShareAdCooldownMin = st.ref_share_ad_cooldown_min;
   if (st.interstitial_cooldown_min != null) SETTINGS.interCooldownMin = st.interstitial_cooldown_min;
+  if (st.auto_inter_enabled != null) SETTINGS.autoInterEnabled = st.auto_inter_enabled;
+  if (Array.isArray(st.auto_inter_schedule_sec) && st.auto_inter_schedule_sec.length)
+    SETTINGS.autoInterSchedule = st.auto_inter_schedule_sec.slice();
+  if (typeof restartAutoInterIfChanged === "function") restartAutoInterIfChanged();
   if (st.sell_enabled != null) SETTINGS.sellEnabled = st.sell_enabled;
   if (st.sell_coins_per_usd) SETTINGS.sellRate = st.sell_coins_per_usd;
   if (st.sell_min_coins != null) SETTINGS.sellMin = st.sell_min_coins;
@@ -3291,6 +3302,7 @@ function saveSettings(){
     ad_reward_coins:"set-adCoins", ad_daily_limit:"set-adLimit",
     ad_cooldown_sec:"set-adCooldown",
     interstitial_cooldown_min:"set-interCooldown",
+    auto_inter_enabled:"set-autoInterEnabled",
     sell_enabled:"set-sellEnabled", sell_coins_per_usd:"set-sellRate",
     sell_min_coins:"set-sellMin", reminders_enabled:"set-reminders",
     ad_watch_enabled:"set-adWatchEnabled",
@@ -3343,6 +3355,15 @@ function saveSettings(){
   var awm = document.getElementById("set-adWatchMinAds");
   if (awm) st.ad_watch_min_ads = awm.value.split(/[,\s]+/).filter(Boolean)
     .map(function(x){ return parseInt(x) || 0; });
+  var ais = document.getElementById("set-autoInterSchedule");
+  if (ais) {
+    var _sched = ais.value.split(/[,\s]+/).filter(Boolean)
+      .map(function(x){ return parseInt(x) || 0; })
+      .filter(function(x){ return x >= 1 && x <= 86400; });
+    _sched = _sched.filter(function(x, i){ return _sched.indexOf(x) === i; })
+      .sort(function(a, b){ return a - b; });
+    if (_sched.length) st.auto_inter_schedule_sec = _sched;
+  }
   var wp = document.getElementById("set-weekly");
   if (wp) st.weekly_prizes = wp.value.split(/[,\s]+/).filter(Boolean)
     .map(function(x){ return parseInt(x) || 0; });
@@ -3552,11 +3573,11 @@ function sheetOpen(){
 }
 /* Interstitial দেখানোর চেষ্টা; done() সবসময় ডাকা হবে (বিজ্ঞাপন
    দেখানো হোক, cooldown-এ আটকাক, বা no-fill হোক) — কাজ আটকাবে না। */
-function showInterstitial(done){
+function showInterstitial(done, force){
   done = done || function(){};
   var cool = interCooldownMs();
-  if (!LIVE || !cool || _adBusy || !_adInterCtl || sheetOpen()
-      || Date.now() - interLastAt() < cool) {
+  if (!LIVE || (!force && !cool) || _adBusy || !_adInterCtl || sheetOpen()
+      || (!force && Date.now() - interLastAt() < cool)) {
     if (LIVE && !_adInterCtl) initAdsgram();
     done(); return;
   }
@@ -3569,22 +3590,78 @@ function showInterstitial(done){
     setTimeout(fin, 45000);  // বিজ্ঞাপন আটকে গেলেও কাজ এগোবে
   } catch(e){ fin(); }
 }
-var _interShownThisSession = false;
-function maybeShowInterstitial(){
-  // অ্যাপে ঢোকার ১ মিনিট পর একবার, shared cooldown মেনে
-  if (!LIVE || _interShownThisSession || _adBusy) return;
-  if (!_adInterCtl) { initAdsgram(); setTimeout(maybeShowInterstitial, 5000); return; }
-  if (sheetOpen()) { setTimeout(maybeShowInterstitial, 10000); return; }
-  var waitMs = interCooldownMs() - (Date.now() - interLastAt());
-  if (interCooldownMs() && waitMs > 0) {
-    setTimeout(maybeShowInterstitial, Math.min(waitMs + 1000, 10 * 60000));
-    return;
-  }
-  _interShownThisSession = true;
-  showInterstitial();
+/* ── অটো interstitial schedule (জয়ের order 2026-12-28) ──
+   App খোলার পর elapsed সেকেন্ডে: 10, 50, 100, 200, 500, 700,
+   এরপর ব্যবধান বাড়তে থাকে (1000, 1400, 1900, 2500...)।
+   Admin panel-এ on/off ও সময় বদলানো যায়। শুধু app খোলা
+   (visible) থাকলে; sheet/gate/rewarded ad চললে পরে আসবে;
+   no-fill হলে user আটকাবে না, পরের schedule-এ যাবে।
+   এই schedule shared cooldown মানে না (নাহলে 10/50/100s-এর
+   বিজ্ঞাপন cooldown-এ আটকে যেত) — অন্য trigger আগের মতোই। */
+var _autoInterStart = Date.now();
+var _autoInterIdx = 0;
+var _autoInterTimer = null;
+var _autoInterSig = "";
+function autoInterTimes(){
+  var base = (Array.isArray(SETTINGS.autoInterSchedule)
+    && SETTINGS.autoInterSchedule.length)
+    ? SETTINGS.autoInterSchedule.slice() : [10,50,100,200,500,700];
+  base = base.map(function(x){ return parseInt(x) || 0; })
+    .filter(function(x){ return x >= 1; })
+    .sort(function(a, b){ return a - b; });
+  if (!base.length) base = [10,50,100,200,500,700];
+  return base;
 }
-setTimeout(maybeShowInterstitial, 60000);
-
+function autoInterDueSec(idx){
+  var base = autoInterTimes();
+  if (idx < base.length) return base[idx];
+  var last = base[base.length - 1];
+  var gap = base.length > 1
+    ? Math.max(300, base[base.length - 1] - base[base.length - 2]) : 300;
+  for (var i = base.length; i <= idx; i++) { last += gap; gap += 100; }
+  return last;
+}
+function gateOpen(){
+  var g = document.getElementById("gate");
+  return !!(g && g.classList.contains("on"));
+}
+function scheduleAutoInter(delayMs){
+  if (_autoInterTimer) clearTimeout(_autoInterTimer);
+  _autoInterTimer = setTimeout(autoInterTick, Math.max(250, delayMs));
+}
+function autoInterTick(){
+  if (!SETTINGS.autoInterEnabled) { scheduleAutoInter(30000); return; }
+  if (!LIVE) { scheduleAutoInter(30000); return; }
+  var dueMs = _autoInterStart + autoInterDueSec(_autoInterIdx) * 1000;
+  var wait = dueMs - Date.now();
+  if (wait > 0) { scheduleAutoInter(Math.min(wait, 60000)); return; }
+  // সময় হয়েছে — কিন্তু app visible না হলে / sheet, gate বা
+  // rewarded ad চললে এখন নয়, ৫ সেকেন্ড পর আবার দেখবে
+  if (document.hidden || sheetOpen() || gateOpen() || _adBusy) {
+    scheduleAutoInter(5000); return;
+  }
+  if (!SETTINGS.adInterBlock) { scheduleAutoInter(60000); return; }
+  if (!_adInterCtl) {
+    initAdsgram(); scheduleAutoInter(5000); return;
+  }
+  _autoInterIdx++;
+  showInterstitial(function(){
+    var nextMs = _autoInterStart + autoInterDueSec(_autoInterIdx) * 1000;
+    scheduleAutoInter(Math.max(1000, nextMs - Date.now()));
+  }, true);
+}
+function restartAutoInterIfChanged(){
+  var sig = (SETTINGS.autoInterEnabled ? "1" : "0") + ":"
+    + autoInterTimes().join(",");
+  if (sig === _autoInterSig) return;
+  var first = !_autoInterSig;
+  _autoInterSig = sig;
+  if (!first) {  // admin বদলালে নতুন schedule এখন থেকে শুরু
+    _autoInterStart = Date.now(); _autoInterIdx = 0;
+  }
+  scheduleAutoInter(1000);
+}
+restartAutoInterIfChanged();
 
 
 /* ═══ Mining (2026-12-28) ═══ */
