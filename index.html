@@ -1511,13 +1511,20 @@ setTimeout(function(){
   <h2>🎯 ইনভাইট মাইলস্টোন</h2>
   <div class="card" id="milestones"></div>
 
-  <h2>👥 Top Referral — সেরা ১০ জন</h2>
-  <div class="rows" id="top-referral"></div>
-  <p class="note" id="my-ref-rank" style="margin-top:8px"></p>
-
-  <h2>🏆 Top Earner — সেরা ১০ জন</h2>
+  <h2>🏆 Top Earner — বেশি earning, সেরা ১০ জন</h2>
+  <p class="note">🎁 পুরস্কার swap-এর দিন দেওয়া হবে — ১ম 500,000 · ২য় 300,000 · ৩য় 200,000 coin!</p>
   <div class="rows" id="top-earner-friends"></div>
   <p class="note" id="my-earner-rank" style="margin-top:8px"></p>
+
+  <h2>📺 Top Ad Watcher — বেশি video/ad দেখেছে, সেরা ১০ জন</h2>
+  <p class="note">🎁 পুরস্কার swap-এর দিন দেওয়া হবে — ১ম 500,000 · ২য় 300,000 · ৩য় 200,000 coin!</p>
+  <div class="rows" id="top-ad"></div>
+  <p class="note" id="my-ad-rank" style="margin-top:8px"></p>
+
+  <h2>👥 Top Referral — বেশি referral করেছে, সেরা ১০ জন</h2>
+  <p class="note">🎁 পুরস্কার swap-এর দিন দেওয়া হবে — ১ম 500,000 · ২য় 300,000 · ৩য় 200,000 coin!</p>
+  <div class="rows" id="top-referral"></div>
+  <p class="note" id="my-ref-rank" style="margin-top:8px"></p>
 
   <h2>আমার বন্ধুরা</h2>
   <div class="rows" id="ref-list"></div>
@@ -2330,6 +2337,9 @@ function settingsForm(){
     + '<label class="f">📺 Top Ad Watchers পুরস্কার ১ম,২য়,৩য় (কমা দিয়ে)</label>'
     + '<input class="inp num" id="set-adWatchPrizes" value="'
     + (st.ad_watch_prizes || [1000,500,300]).join(",") + '">'
+    + '<label class="f">🏆 তিন Leaderboard (Top Earner/Ad Watcher/Referral) সেরা ১০-এর পুরস্কার — swap-এর দিন দেওয়া হবে (কমা দিয়ে ১০টা)</label>'
+    + '<input class="inp num" id="set-topPrizes" value="'
+    + (st.top_prizes || [500000,300000,200000,150000,100000,80000,60000,40000,30000,20000]).join(",") + '">'
     + '<label class="f">📺 পুরস্কারের শর্ত — কমপক্ষে বিজ্ঞাপন ১ম,২য়,৩য় (কমা দিয়ে)</label>'
     + '<input class="inp num" id="set-adWatchMinAds" value="'
     + (st.ad_watch_min_ads || [100,50,30]).join(",") + '">';
@@ -3306,17 +3316,18 @@ function renderAdWatch(aw){
                  : " 🎉 সব শর্ত পূরণ — পুরস্কারের দৌড়ে আছ!")
     : "তুমি এই সপ্তাহে এখনো বিজ্ঞাপন দেখোনি — ৩য় পুরস্কারের শর্ত মাত্র " + fmt(mins[2]) + "টা, শুরু করো!";
 }
-var REF_TOP=[], MY_RANKS={};
-function topRow(name, sub, val, i, me, bg){
+var REF_TOP=[], AD_TOP=[], MY_RANKS={};
+function topRow(name, sub, val, i, me, bg, prize){
   var medals=['🥇','🥈','🥉'];
   return '<div class="row-card"'+(me?' style="border:1.5px solid var(--blue)"':'')+'>'
     + '<span class="ic" style="background:'+bg+'">'+(medals[i]||(i+1))+'</span>'
-    + '<div class="grow"><b>'+esc(name||'ইউজার')+(me?' (তুমি)':'')+'</b><p>'+sub+'</p></div>'
+    + '<div class="grow"><b>'+esc(name||'ইউজার')+(me?' (তুমি)':'')+'</b><p>'+sub
+    + (prize ? ' · 🎁 পুরস্কার '+fmt(prize)+' coin (swap-এর দিন)' : '')+'</p></div>'
     + '<b class="num">'+val+'</b></div>';
 }
 function renderLeaders(){
   var html = leaders.length ? leaders.slice(0,10).map(function(l,i){
-    return topRow(l.name, 'মোট আয়', fmt(l.pts)+' 🪙', i, l.me, l.color);
+    return topRow(l.name, 'মোট আয়', fmt(l.pts)+' 🪙', i, l.me, l.color, l.prize);
   }).join('') : '<div class="empty">এখনো কেউ নেই</div>';
   var a=$('leaderboard'); if(a) a.innerHTML=html;
   var b=$('top-earner-friends'); if(b) b.innerHTML=html;
@@ -3324,11 +3335,20 @@ function renderLeaders(){
   var mr=$('my-earner-rank');
   if(mr && MY_RANKS.earner) mr.textContent='তোমার অবস্থান: #'+MY_RANKS.earner+' · মোট আয় '+fmt(S.earned||0)+' coin';
 }
+function renderTopAd(){
+  var el=$('top-ad'); if(!el) return;
+  el.innerHTML = AD_TOP.length ? AD_TOP.slice(0,10).map(function(r,i){
+    return topRow(r.name, 'মোট বিজ্ঞাপন দেখেছে', fmt(r.ads)+'টা 📺', i, r.me,
+      'linear-gradient(145deg,#7c5cff,#4a2fb8)', r.prize);
+  }).join('') : '<div class="empty">এখনো কেউ বিজ্ঞাপন দেখেনি — প্রথম হয়ে যাও 📺</div>';
+  var mr=$('my-ad-rank');
+  if(mr && MY_RANKS.ad) mr.textContent='তোমার অবস্থান: #'+MY_RANKS.ad+' · মোট বিজ্ঞাপন '+fmt(MY_RANKS.my_ads||0)+'টা';
+}
 function renderTopReferral(){
   var el=$('top-referral'); if(!el) return;
   el.innerHTML = REF_TOP.length ? REF_TOP.slice(0,10).map(function(r,i){
     return topRow(r.name, 'বন্ধু এনেছে', fmt(r.refs)+' জন', i, r.me,
-      'linear-gradient(145deg,#22b573,#0e7a4c)');
+      'linear-gradient(145deg,#22b573,#0e7a4c)', r.prize);
   }).join('') : '<div class="empty">এখনো কেউ বন্ধু আনেনি — প্রথম হয়ে যাও 👥</div>';
   var mr=$('my-ref-rank');
   if(mr && MY_RANKS.referral) mr.textContent='তোমার অবস্থান: #'+MY_RANKS.referral+' · মোট বন্ধু '+fmt(MY_RANKS.my_refs||0)+' জন';
@@ -3843,6 +3863,9 @@ function saveSettings(){
   var pk = parsePairs("set-packs"); if (pk) st.stars_packs = pk;
   var awp = document.getElementById("set-adWatchPrizes");
   if (awp) st.ad_watch_prizes = awp.value.split(/[,\s]+/).filter(Boolean)
+    .map(function(x){ return parseInt(x) || 0; });
+  var tp = document.getElementById("set-topPrizes");
+  if (tp) st.top_prizes = tp.value.split(/[,\s]+/).filter(Boolean)
     .map(function(x){ return parseInt(x) || 0; });
   var awm = document.getElementById("set-adWatchMinAds");
   if (awm) st.ad_watch_min_ads = awm.value.split(/[,\s]+/).filter(Boolean)
@@ -4628,11 +4651,12 @@ function syncFromServer(){
     if (!d.ok) return;
     var colors = ["#f5a623","#229ed9","#e5484d","#7c5cff","#22b573"];
     leaders = d.leaders.slice(0,10).map(function(l,i){
-      return {name:l.name || "ইউজার", pts:l.earned, me:!!l.me, color:colors[i % colors.length]};
+      return {name:l.name || "ইউজার", pts:l.earned, me:!!l.me, prize:l.prize, color:colors[i % colors.length]};
     });
     if (d.referrers) REF_TOP = d.referrers;
+    if (d.ad_top) AD_TOP = d.ad_top;
     if (d.my_ranks) MY_RANKS = d.my_ranks;
-    renderLeaders(); renderTopReferral();
+    renderLeaders(); renderTopReferral(); renderTopAd();
     var tu = document.getElementById("trust-users");
     if (tu && d.total_users != null)
       tu.textContent = fmt(d.total_users) + " জন user";

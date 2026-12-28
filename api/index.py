@@ -74,6 +74,10 @@ DEFAULT_SETTINGS = {
     "milestones": [[5, 200], [20, 1000], [50, 3000], [100, 8000]],
     "stars_packs": [[50, 500], [100, 1100], [250, 3000], [500, 6500]],
     "weekly_prizes": [1000, 700, 500, 300, 200, 150, 100, 100, 50, 50],
+    # তিন leaderboard (Top Earner / Top Ad Watcher / Top Referral) সেরা ১০-এর
+    # পুরস্কার — swap-এর দিন দেওয়া হবে, admin panel থেকে বদলানো যাবে
+    "top_prizes": [500000, 300000, 200000, 150000, 100000,
+                   80000, 60000, 40000, 30000, 20000],
     # Adsgram বিজ্ঞাপন — block ID খালি থাকলে বিজ্ঞাপন পুরোপুরি বন্ধ
     "adsgram_reward_block_id": "67643",        # rewarded (ক্লিক করে দেখে কয়েন)
     "adsgram_interstitial_block_id": "int-67642",  # interstitial (অটো, মাঝে মাঝে)
@@ -301,7 +305,7 @@ def broadcast_unlimited_20261228():
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}]]}
     sent = sum(1 for i in ids
                if tg_api("sendMessage", dict(payload, chat_id=i)).get("ok"))
     chan_text = "\n".join([
@@ -443,6 +447,12 @@ def save_settings(new):
             try: out.append(max(0, min(100000, int(it))))
             except (TypeError, ValueError): pass
         if out: cur["ad_watch_min_ads"] = (out + [0, 0, 0])[:3]
+    if isinstance(new.get("top_prizes"), list):
+        out = []
+        for it in new["top_prizes"][:10]:
+            try: out.append(max(0, min(100000000, int(it))))
+            except (TypeError, ValueError): pass
+        if out: cur["top_prizes"] = (out + [0] * 10)[:10]
     if isinstance(new.get("weekly_prizes"), list):
         out = []
         for it in new["weekly_prizes"][:50]:
@@ -2266,7 +2276,7 @@ def send_reminder(user, kind, **fmt):
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
-            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def reminder_job():
@@ -2339,7 +2349,7 @@ def flush_task_news(force=False):
     if PUBLIC_URL:
         payload_base["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}]]}
     sent = 0
     for u in rows:
         if u["id"] in exclude or u["id"] in ADMIN_IDS:
@@ -2506,7 +2516,7 @@ def _send_daily_msg(user, slot, st):
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def daily_msg_job(force_slot=None):
@@ -2820,16 +2830,16 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "menu20261228t":
+            if _qs.get("setup", [""])[0] == "menu20261228u":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228t'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228u'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228t','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228u','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
@@ -3143,8 +3153,25 @@ class handler(BaseHTTPRequestHandler):
                     "my_refs": my_refs}
                 total_users = c.execute(
                     "SELECT COUNT(*) AS n FROM users").fetchone()["n"]
+                top_prizes = (list(st.get("top_prizes") or
+                    [500000, 300000, 200000, 150000, 100000,
+                     80000, 60000, 40000, 30000, 20000]) + [0] * 10)[:10]
+                for i, r in enumerate(rows):
+                    r["prize"] = int(top_prizes[i])
+                for i, r in enumerate(referrers):
+                    r["prize"] = int(top_prizes[i])
+                ad_top = ad_watch_standings("2000-01-01", "2999-12-31", 10)
+                for i, r in enumerate(ad_top):
+                    r["prize"] = int(top_prizes[i]); r["rank"] = i + 1
+                    r["me"] = (r.get("id") == user["id"])
+                    r.pop("id", None)
+                my_ad = ad_watch_my(user["id"], "2000-01-01", "2999-12-31")
+                my_ranks["ad"] = my_ad["rank"]
+                my_ranks["my_ads"] = my_ad["week_ads"]
                 return self.send_json({"ok": True, "leaders": rows, "miners": miners,
-                    "referrers": referrers, "my_ranks": my_ranks,
+                    "referrers": referrers, "ad_top": ad_top,
+                    "top_prizes": [int(x) for x in top_prizes],
+                    "my_ranks": my_ranks,
                     "total_users": total_users,
                     "ad_watch": {"enabled": bool(st.get("ad_watch_enabled", 1)),
                                  "prizes": [int(x) for x in prizes],
@@ -4735,7 +4762,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}})
+                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -4788,7 +4815,7 @@ class handler(BaseHTTPRequestHandler):
                              "url": f"https://t.me/{_ch}"}]]
                     if PUBLIC_URL:
                         _kb.append([{"text": _app_lbl,
-                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}])
+                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}])
                     tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
                                            "reply_markup": {"inline_keyboard": _kb}})
                     return self.send_json({"ok": True})
@@ -4803,7 +4830,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
+                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
@@ -4830,7 +4857,7 @@ def setup_bot():
     if PUBLIC_URL:
         _menu = tg_api("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": "Open App",
-            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}})
+            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228u"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "edited_message", "chat_member",
                                                         "pre_checkout_query",
