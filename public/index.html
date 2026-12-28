@@ -1673,6 +1673,10 @@ function settingsForm(){
     + row("set-promoMin","প্রোমো কোডে সর্বনিম্ন কয়েন", st.promo_min_coins)
     + row("set-promoMax","প্রোমো কোডে সর্বোচ্চ কয়েন", st.promo_max_coins)
     + row("set-promoUses","প্রোমো কোড সর্বোচ্চ কতজন নিতে পারবে", st.promo_max_uses);
+  var _me = document.getElementById("set-modExtra");
+  if (_me) st.mod_words_extra = _me.value;
+  var _mr = document.getElementById("set-modRemoved");
+  if (_mr) st.mod_words_removed = _mr.value;
   ["sub","join","view","react","bot"].forEach(function(t){
     html += row("set-reward-" + t, typeNames[t] + " — ইউজার কমপক্ষে পাবে", st.rewards[t])
           + row("set-margin-" + t, typeNames[t] + " — তোমার (কোম্পানির) ভাগ", st.margins[t]);
@@ -1718,6 +1722,16 @@ function settingsForm(){
     + row("set-priceBaseSupply","Base supply (coin)", st.price_base_supply == null ? 1000000 : st.price_base_supply)
     + row("set-priceMin","Swap rate সর্বনিম্ন (×10^-9 $, 3987 = $0.000003987)", st.price_min_e9 == null ? 3987 : st.price_min_e9)
     + row("set-priceMax","Swap rate সর্বোচ্চ (×10^-9 $, 9890 = $0.000009890)", st.price_max_e9 == null ? 9890 : st.price_max_e9)
+    + '<div class="set-sec">🛡️ Comment খারাপ শব্দ delete</div>'
+    + row("set-modEnabled","Auto-delete on/off (1/0)", st.mod_enabled == null ? 1 : st.mod_enabled)
+    + row("set-modWarn","Warn on/off (1/0)", st.mod_warn_enabled == null ? 1 : st.mod_warn_enabled)
+    + row("set-modMute","Mute on/off (1/0)", st.mod_mute_enabled == null ? 0 : st.mod_mute_enabled)
+    + row("set-modLimit","কতবার করলে warn/mute", st.mod_strikes_limit == null ? 3 : st.mod_strikes_limit)
+    + row("set-modMuteH","Mute কত ঘণ্টা", st.mod_mute_hours == null ? 24 : st.mod_mute_hours)
+    + '<label class="set-lbl">নিজের যোগ করা খারাপ শব্দ (কমা দিয়ে)</label>'
+    + '<textarea id="set-modExtra" class="set-in" rows="2">' + esc(st.mod_words_extra || "") + '</textarea>'
+    + '<label class="set-lbl">বাদ দেওয়া শব্দ (delete হবে না, কমা দিয়ে)</label>'
+    + '<textarea id="set-modRemoved" class="set-in" rows="2">' + esc(st.mod_words_removed || "") + '</textarea>' 
     + '<h3 style="margin-top:18px">🔔 Reminder message</h3>'
     + '<p class="note">সন্ধ্যায় daily bonus / streak / নতুন task-এর খবর bot থেকে যাবে। একজন user দিনে সর্বোচ্চ ১টা message পাবে।</p>'
     + row("set-reminders","Reminder চালু (১) / বন্ধ (০)", st.reminders_enabled == null ? 1 : st.reminders_enabled)
@@ -3070,6 +3084,9 @@ function saveSettings(){
     price_pool_usd_cents:"set-pricePool",
     price_base_supply:"set-priceBaseSupply",
     price_min_e9:"set-priceMin", price_max_e9:"set-priceMax",
+    mod_enabled:"set-modEnabled", mod_warn_enabled:"set-modWarn",
+    mod_mute_enabled:"set-modMute", mod_strikes_limit:"set-modLimit",
+    mod_mute_hours:"set-modMuteH",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);

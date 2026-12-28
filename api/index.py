@@ -125,6 +125,9 @@ DEFAULT_SETTINGS = {
     "price_base_coins_per_usd": 7500, "price_pool_usd_cents": 0,
     "price_base_supply": 1000000,
     "price_min_e9": 3987, "price_max_e9": 9890,  # $0.000003987–$0.000009890
+    "mod_enabled": 1, "mod_warn_enabled": 1, "mod_mute_enabled": 0,
+    "mod_strikes_limit": 3, "mod_mute_hours": 24,
+    "mod_words_extra": "", "mod_words_removed": "",
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -409,12 +412,18 @@ def save_settings(new):
                       ("price_pool_usd_cents",0,100000000),
                       ("price_base_supply",1,1000000000),
                       ("price_min_e9",1,1000000000),
-                      ("price_max_e9",1,1000000000)]:
+                      ("price_max_e9",1,1000000000),
+                      ("mod_enabled",0,1),("mod_warn_enabled",0,1),
+                      ("mod_mute_enabled",0,1),("mod_strikes_limit",1,100),
+                      ("mod_mute_hours",1,8760)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
         cur["spin_max_noad"] = cur["spin_min_noad"]
     if cur["qty_max"] < cur["qty_min"]: cur["qty_max"] = cur["qty_min"]
+    for _mk in ("mod_words_extra", "mod_words_removed"):
+        if _mk in new:
+            cur[_mk] = str(new[_mk] or "")[:2000]
     if "announcement" in new:
         cur["announcement"] = str(new["announcement"])[:500]
     if "force_join_channel" in new:
@@ -1756,6 +1765,112 @@ def mine_public(user, st=None):
 # ── Estimated swap rate (2026-12-28): ভুয়া/random দাম নয় ──
 # দাম = (base pool + ad income pool) / (base supply + আসল coin supply)
 # base pool এমনভাবে ধরা যাতে pool=0, supply=0 হলে দাম = base rate।
+
+# ---------- comment/group bad-word moderation ----------
+BAD_WORDS = [
+    # বাংলা
+    "মাগী","মাগি","খানকি","বেশ্যা","চুদি","চোদা","বাল","শালা","শালি","হারামজাদা",
+    "কুত্তা","কুত্তি","শুয়োর","গাধা","বদমাইশ","লুচ্চা","নষ্টা","পতিতা","রেন্ডি",
+    "মাদারচোদ","বোনচোদ","খানকির","চুতমারানি","ভোদা","ধন","লেওড়া","গু খা",
+    # Roman Bangla
+    "magi","khanki","beshya","chudi","choda","madarchod","bonchod","baler",
+    "shala","shali","haramjada","kutta","kutti","shuor","gadha","luchcha",
+    "rendi","chutmarani","vodha","leora","khankir","bal","sala","putki",
+    "chudbo","chudbi","chudse","gaand","gand","lund","bhosdi","randi",
+    # English
+    "fuck","fucking","fucker","shit","bitch","bastard","asshole","dick",
+    "pussy","whore","slut","motherfucker","nigger","nigga","porn","sex video",
+]
+
+def _mod_normalize(text):
+    t = (text or "").lower()
+    for a, b in (("0","o"),("1","i"),("@","a"),("$","s"),("3","e")):
+        t = t.replace(a, b)
+    t = re.sub(r"[\u200b-\u200f\ufeff]", "", t)
+    return t
+
+def mod_find_bad(text, st=None):
+    st = st or get_settings()
+    removed = {w.strip().lower() for w in
+               re.split(r"[,\n]", str(st.get("mod_words_removed") or "")) if w.strip()}
+    extra = [w.strip().lower() for w in
+             re.split(r"[,\n]", str(st.get("mod_words_extra") or "")) if w.strip()]
+    words = [w for w in BAD_WORDS if w not in removed] + extra
+    t = _mod_normalize(text)
+    squashed = re.sub(r"[^a-z\u0980-\u09ff]", "", t)
+    for w in words:
+        wn = _mod_normalize(w)
+        if not wn:
+            continue
+        if " " in wn:
+            if wn in t:
+                return w
+            continue
+        if re.search(r"(?<![a-z\u0980-\u09ff])" + re.escape(wn) +
+                     r"(?![a-z\u0980-\u09ff])", t):
+            return w
+        # f.u.c.k / f u c k ধরনের ফাঁকি
+        if len(wn) >= 4 and re.sub(r"[^a-z\u0980-\u09ff]", "", wn) in squashed:
+            return w
+    return None
+
+def mod_handle_group_message(msg):
+    """Group/comment-এ খারাপ শব্দ হলে delete; admin-দের নয়। True = handled."""
+    chat = msg.get("chat") or {}
+    if chat.get("type") not in ("group", "supergroup"):
+        return False
+    frm = msg.get("from") or {}
+    uid = frm.get("id")
+    if not uid or frm.get("is_bot") or msg.get("sender_chat"):
+        return True
+    if uid in ADMIN_IDS:
+        return True
+    text = msg.get("text") or msg.get("caption") or ""
+    if not text:
+        return True
+    st = get_settings()
+    if not int(st.get("mod_enabled", 1)):
+        return True
+    bad = mod_find_bad(text, st)
+    if not bad:
+        return True
+    # admin-দের message delete নয়
+    try:
+        r = tg_api("getChatMember", {"chat_id": chat["id"], "user_id": uid})
+        status = ((r or {}).get("result") or {}).get("status")
+        if status in ("administrator", "creator"):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    tg_api("deleteMessage", {"chat_id": chat["id"],
+                             "message_id": msg.get("message_id")})
+    ensure_schema()
+    with db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS mod_strikes("
+                  "user_id INTEGER PRIMARY KEY, count INTEGER DEFAULT 0,"
+                  " last_at INTEGER DEFAULT 0)")
+        row = c.execute("SELECT count FROM mod_strikes WHERE user_id=?",
+                        (uid,)).fetchone()
+        count = (int(row["count"]) if row else 0) + 1
+        c.execute("INSERT OR REPLACE INTO mod_strikes(user_id,count,last_at)"
+                  " VALUES(?,?,?)", (uid, count, int(time.time())))
+    limit = max(1, int(st.get("mod_strikes_limit", 3)))
+    name = frm.get("first_name") or "বন্ধু"
+    if count >= limit:
+        if int(st.get("mod_warn_enabled", 1)):
+            tg_api("sendMessage", {"chat_id": chat["id"], "text":
+                f"⚠️ {name}, খারাপ শব্দ ব্যবহার করায় তোমার {count}টা message "
+                f"delete হয়েছে। আর করলে mute হতে পারো। সবাই ভদ্রভাবে কথা বলো 🙏"})
+        if int(st.get("mod_mute_enabled", 0)):
+            hours = max(1, int(st.get("mod_mute_hours", 24)))
+            tg_api("restrictChatMember", {
+                "chat_id": chat["id"], "user_id": uid,
+                "permissions": {"can_send_messages": False},
+                "until_date": int(time.time()) + hours * 3600})
+        with db() as c:
+            c.execute("UPDATE mod_strikes SET count=0 WHERE user_id=?", (uid,))
+    return True
+
 def estimated_price(st=None):
     """JoyGram swap rate: admin-এর range-এর ভেতরে, ad pool ও supply অনুযায়ী।
     pool বাড়লে দাম বাড়ে, supply বাড়লে কমে; range-এর বাইরে কখনো নয়।"""
@@ -4508,6 +4623,13 @@ class handler(BaseHTTPRequestHandler):
                     credit(uid, coins, "Stars দিয়ে কয়েন কেনা")
                     tg_api("sendMessage", {"chat_id": uid,
                            "text": f"✅ 🪙 {coins} কয়েন তোমার ব্যালান্সে যোগ হয়েছে!"})
+            return self.send_json({"ok": True})
+        # comment/group moderation — vote/callback আলাদা, এতে হাত পড়ে না
+        if (msg.get("chat") or {}).get("type") in ("group", "supergroup"):
+            try:
+                mod_handle_group_message(msg)
+            except Exception:  # noqa: BLE001 - webhook আটকাবে না
+                pass
             return self.send_json({"ok": True})
         chat_id = (msg.get("chat") or {}).get("id")
         text = (msg.get("text") or "").strip()
