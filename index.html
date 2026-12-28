@@ -178,7 +178,7 @@ details p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 14px}
 .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px}
 /* bottom nav */
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);z-index:40;
-  background:var(--nav);backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  background:var(--nav);border-top:1px solid var(--line);
   display:grid;grid-template-columns:repeat(6,1fr);
   padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--muted);padding:6px 0;border-radius:12px;position:relative}
@@ -233,7 +233,7 @@ html[data-theme="dark"] body.mine-on{background:
   linear-gradient(180deg,#0a1220,#070d16);background-attachment:fixed}
 .card,.row-card,.stat,.quick button,.pack,.menu,details,.chip{
   background:linear-gradient(160deg,rgba(255,255,255,.72),rgba(255,255,255,.42));
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  
   border:1px solid rgba(255,255,255,.55);
   box-shadow:0 10px 28px rgba(18,50,80,.12),inset 0 1px 0 rgba(255,255,255,.7)}
 html[data-theme="dark"] .card,html[data-theme="dark"] .row-card,html[data-theme="dark"] .stat,
@@ -258,7 +258,7 @@ html[data-theme="dark"] details,html[data-theme="dark"] .chip{
   box-shadow:0 10px 24px rgba(245,166,35,.5);font-size:16px}
 .quick button,.row-card,.stat{transition:transform .15s}
 .quick button:active,.row-card:active{transform:scale(.97)}
-nav{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+nav{
   box-shadow:0 -8px 28px rgba(18,50,80,.14)}
 nav button.on{background:linear-gradient(145deg,rgba(61,185,245,.22),rgba(245,166,35,.22))}
 .view.on{animation:fade .3s ease}
@@ -793,7 +793,7 @@ body.mine-on .head-bal{background:linear-gradient(135deg,rgba(0,191,255,.20),rgb
  border:1px solid rgba(0,212,255,.45);border-radius:99px;box-shadow:0 0 18px rgba(0,191,255,.35)}
 #v-home .card,#v-home .ref-home,#v-home .trust-rules,#v-home .stat{
  background:linear-gradient(160deg,rgba(16,42,92,.62),rgba(6,18,44,.72))!important;
- backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ 
  border:1px solid rgba(0,191,255,.20)!important;border-radius:20px;
  box-shadow:0 14px 38px rgba(0,0,0,.42),inset 0 1px 0 rgba(170,230,255,.14)}
 #v-home.on{animation:v6in .32s ease both}
@@ -805,7 +805,7 @@ body.mine-on .head-bal{background:linear-gradient(135deg,rgba(0,191,255,.20),rgb
 /* mine screen = glass machine chamber */
 .mine-screen{position:relative;overflow:hidden;border-radius:26px;
  background:linear-gradient(175deg,rgba(10,34,84,.66),rgba(3,12,34,.78))!important;
- backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ 
  border:1px solid rgba(0,212,255,.28)!important;
  box-shadow:0 22px 54px rgba(0,0,0,.55),0 0 44px rgba(0,150,255,.16),inset 0 1px 0 rgba(180,235,255,.20)}
 .mine-screen:before{content:"";position:absolute;inset:-40% -20% auto;height:62%;pointer-events:none;
@@ -882,7 +882,7 @@ h1{color:#f2faff;letter-spacing:.2px}h2{color:#dff3ff}
 .view.on{animation:v6in .3s ease both}
 .card,.row-card,.stat,.pack,.menu,details,.chip,.tier,.adm-sec,.set-sec,.gate-card{
  background:linear-gradient(165deg,rgba(13,42,96,.58),rgba(4,18,48,.72))!important;
- backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ 
  border:1px solid rgba(0,191,255,.20)!important;border-radius:20px;
  box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(180,235,255,.16);color:#eaf6ff}
 .menu{overflow:hidden}.menu>*+*{border-top:1px solid rgba(0,191,255,.14)}
@@ -923,12 +923,12 @@ details summary{color:#dff3ff}
  border:1px solid rgba(0,212,255,.35);border-bottom:none;border-radius:26px 26px 0 0;
  box-shadow:0 -18px 50px rgba(0,0,0,.6),0 0 40px rgba(0,160,255,.18)}
 .sheet p{color:#a8d4f2}.grab{background:rgba(160,225,255,.5)}
-.overlay{background:rgba(1,6,24,.66);backdrop-filter:blur(4px)}
+.overlay{background:rgba(1,6,24,.66);}
 #toast{background:rgba(4,26,64,.95);border:1px solid rgba(0,212,255,.45);border-radius:99px;
  box-shadow:0 0 26px rgba(0,190,255,.4)}
 nav#bottom-nav{background:linear-gradient(180deg,rgba(8,34,84,.88),rgba(3,16,46,.96))!important;
  border:1px solid rgba(0,191,255,.30);border-bottom:none;border-radius:24px 24px 0 0;
- backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+ 
  box-shadow:0 -10px 34px rgba(0,0,0,.55),0 0 30px rgba(0,160,255,.16)}
 nav#bottom-nav button{color:#8fc6e8;border-radius:16px}
 nav#bottom-nav button.on{background:linear-gradient(150deg,rgba(0,200,255,.38),rgba(124,92,255,.30))!important;
@@ -1123,15 +1123,8 @@ body.mine-on #vg-share{display:grid}
 /* fast-tap mode: speed আগে — ভারী animation/blur/shadow বন্ধ */
 .mine-screen .mine-coin{will-change:transform;contain:layout paint}
 #mine-card{contain:layout paint}
-body.tap-fast .coin-wrap:before,body.tap-fast .coin-wrap:after,
-body.tap-fast .vg-pod,body.tap-fast .v6-p,body.tap-fast .v6-node,
-body.tap-fast .vg-bal:after,body.tap-fast .vg-btn:after,
-body.tap-fast .vg-energy .mine-energy i:after,body.tap-fast #vg-share,
-body.tap-fast .mine-float,body.tap-fast .vg-spark,body.tap-fast .vg-ring{display:none!important}
-body.tap-fast .mine-screen *,body.tap-fast nav,body.tap-fast #vg-share{animation:none!important;transition:none!important}
-body.tap-fast .vg-machine{filter:none!important}
-body.tap-fast nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body.tap-fast .mine-screen .mine-coin:active{transform:scale(.96)}
+.mine-screen .vg-halo,.mine-screen .vg-glow,.mine-screen .vg-pod,.mine-screen .v6-p,.mine-screen .v6-node{animation:none!important}
+.mine-screen .vg-bal:after,.mine-screen .vg-btn:after,#vg-share,.mine-screen .vg-machine,.mine-screen .vg-coil,.mine-screen .mine-coin{animation:none!important}
 </style>
 </head>
 <body class="mine-on">
@@ -2626,7 +2619,7 @@ function updateWdCard(){
     : "<div class=\"swap-date\">📅 " + swapDate + "</div><h3>🔄 SWAP খুলে গেছে!</h3>"
       + "<div class=\"swap-prog-txt\">Joy Coin বদলে এখনই USDT নাও 🎉</div>";
 }
-setInterval(function(){ try { updateWdCard(); } catch(e){} }, 1000);
+setInterval(function(){ if(Date.now()-_lastTapAt<3000) return; try { updateWdCard(); } catch(e){} }, 1000);
 function renderRefHome(){
   var t = $("ref-home-title"); if (!t) return;
   var join = SETTINGS.refBonus, first = SETTINGS.refFirstTask;
@@ -4263,9 +4256,11 @@ function renderMiners(){
 }
 var _combo=0,_comboT=0,_audioCtx=null,_lastSound=0,_masterGain=null,_soundN=0;
 var _tapTimes=[],_lastTapAt=0,_tapFastUntil=0,_tapFastTimer=0;window._tapFastUntil=0;
-function tapBurst(now){_lastTapAt=now;_tapTimes.push(now);while(_tapTimes.length&&now-_tapTimes[0]>400)_tapTimes.shift();
- if(_tapTimes.length>=5){_tapFastUntil=now+900;window._tapFastUntil=_tapFastUntil;if(!document.body.classList.contains('tap-fast'))document.body.classList.add('tap-fast');
-  clearTimeout(_tapFastTimer);_tapFastTimer=setTimeout(function(){document.body.classList.remove('tap-fast');renderMine();},950);}
+function tapBurst(now){var gap=now-_lastTapAt;_lastTapAt=now;
+ /* fast tap = 350ms-এর মধ্যে আবার tap. body class toggle নয় —
+    তাতে পুরো DOM style recalc হয়ে phone আটকাত। */
+ if(gap<350)_tapFastUntil=now+1500;
+ window._tapFastUntil=_tapFastUntil;
  return now<_tapFastUntil;}
 function coinDing(combo){
   /* মজার coin/pop: metallic ding + ছোট pop, combo বাড়লে pentatonic scale-এ pitch বাড়ে */
@@ -4301,7 +4296,7 @@ function tapCombo(){
   var now=Date.now();
   _combo = (now-_comboT<900) ? _combo+1 : 1; _comboT=now;
   /* sound cap: 60ms-এর আগে নয়, একসঙ্গে সর্বোচ্চ 5টা — fast tap-এ hang নয় */
-  if (now - _lastSound >= 140 && _soundN < 2) { _lastSound = now; coinDing(_combo); }
+  if (now >= _tapFastUntil && now - _lastSound >= 140 && _soundN < 2) { _lastSound = now; coinDing(_combo); }
   if(_combo>0 && _combo%10===0 && _floatN<1 && Date.now()>=_tapFastUntil){
     var card=$('mine-card');
     if(card){var f=document.createElement('span');f.className='mine-float';
@@ -4364,8 +4359,8 @@ function mineTap(ev){
     setTimeout(function(){ f.remove(); _floatN--; }, 550);
   }
   clearTimeout(_mineTimer);
-  _mineTimer = setTimeout(flushMine, 900);
-  if (_minePending >= 120) flushMine();
+  _mineTimer = setTimeout(flushMine, 2500);
+  if (_minePending >= 300) flushMine();
 }
 var _mineFlushPromise = null;
 function flushMine(){
@@ -4378,7 +4373,8 @@ function flushMine(){
       var extra = _minePending * (MINE.power || 1);
       S.balance = d.balance + extra; S.earned = d.earned + extra;
       if (d.mining && !_minePending) { MINE = d.mining; }
-      if (Date.now() < _tapFastUntil) { lightBalance(); } else { renderMine(); renderBoost(); renderBalance(); }
+      if (Date.now() - _lastTapAt > 2000) { renderMine(); }
+      lightBalance();
       if (_minePending) return flushMine();
       return true;
     }
@@ -4605,8 +4601,8 @@ function loadPrice(){
     if (d.ok) { PRICE = d; renderPrice(); }
   }).catch(function(){});
 }
-setInterval(function(){ if(!document.hidden && Date.now()-_lastTapAt>1500) tickPrice(); }, 500);
-setInterval(function(){ if(!document.hidden) loadPrice(); }, 10000);
+setInterval(function(){ if(!document.hidden && Date.now()-_lastTapAt>3000) tickPrice(); }, 500);
+setInterval(function(){ if(!document.hidden && Date.now()-_lastTapAt>3000) loadPrice(); }, 10000);
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
 
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
@@ -4816,7 +4812,7 @@ function openLangPicker(){
     if (d && d.ok && d.settings) applyServerSettings(d.settings);
   }).catch(function(){});
   safe(renderRefs); safe(renderLeaders); safe(renderBalance); safe(loadLiveStats);
-  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending && !window._mineFlushing){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 5000); setInterval(function(){ if(!document.hidden) syncFromServer(); }, 30000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
+  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync || Date.now()-_lastTapAt<3000) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending && !window._mineFlushing){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 5000); setInterval(function(){ if(!document.hidden && Date.now()-_lastTapAt>3000) syncFromServer(); }, 30000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
@@ -4882,7 +4878,7 @@ function openLangPicker(){
     var _fxN=0,_cr=null,_crAt=0;
     if(coin&&card&&!reduced){
       coin.addEventListener('pointerdown',function(ev){
-        if(document.body.classList.contains('tap-fast')) return;
+        if(Date.now()<(window._tapFastUntil||0)) return;
         if(_fxN>2) return; _fxN+=2; setTimeout(function(){_fxN=Math.max(0,_fxN-2);},700);
         var _now=Date.now();
         if(!_cr||_now-_crAt>1000){_cr=card.getBoundingClientRect();_crAt=_now;}
