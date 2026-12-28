@@ -768,7 +768,7 @@ setTimeout(function(){
   </div>
     <button class="wd-card" id="wd-card" onclick="goWithdraw()">
     <b id="wd-title">🔄 Swap — Joy Coin বদলাও</b>
-    <span id="wd-sub">15,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
+    <span id="wd-sub">15,000 Joy Coin হলেই swap · live Swap rate অনুযায়ী USDT</span>
     <span style="display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:10px;max-width:78%;overflow:hidden"><span id="wd-prog" style="display:block;height:100%;width:0%;border-radius:99px;background:#ffd75e;transition:width .5s"></span></span>
     <span id="wd-prog-txt" style="font-size:12px;margin-top:5px"></span>
   </button>
@@ -857,6 +857,7 @@ setTimeout(function(){
   <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="টাস্ক কম থাকলেও বিজ্ঞাপন দেখে coin আয় করো">টাস্ক কম থাকলেও বিজ্ঞাপন দেখে coin আয় করো</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="rows" id="task-list"></div>
   <p class="note" style="margin-top:14px">টাস্ক সম্পন্ন করার পর কমপক্ষে ৫ দিন সাবস্ক্রিপশন ধরে রাখুন, নইলে Joy Coin ফেরত নেওয়া হবে।</p>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="আরও coin চাইলে বিজ্ঞাপন দেখো, সঙ্গে সঙ্গে ব্যালান্সে 📺">আরও coin চাইলে বিজ্ঞাপন দেখো, সঙ্গে সঙ্গে ব্যালান্সে 📺</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
 </section>
 
 <!-- ═══ PROMOTE ═══ -->
@@ -920,6 +921,7 @@ setTimeout(function(){
   <div class="rows" id="boost-miners"></div>
   <h2>🏆 Top Earner</h2>
   <div class="rows" id="boost-leaders"></div>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="Upgrade-এর coin জোগাড়ে বিজ্ঞাপন দেখো ⚡">Upgrade-এর coin জোগাড়ে বিজ্ঞাপন দেখো ⚡</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
 </section>
 
 <!-- ═══ WALLET ═══ -->
@@ -942,7 +944,7 @@ setTimeout(function(){
   <div class="card" id="swap-countdown" style="text-align:center"></div>
   <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="আরও coin জমিয়ে swap-এর কাছে যাও 🔄">আরও coin জমিয়ে swap-এর কাছে যাও 🔄</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="card" id="sell-card">
-    <b id="sell-rate">15,000 Joy Coin = $2.00</b>
+    <b id="sell-rate">Swap rate live আসছে…</b>
     <p class="note" id="sell-note">Withdraw your Joy Coin balance as USDT. Payment is sent to your saved wallet after admin approval. Coins are held while your request is pending.</p>
     <label class="f">Amount (Joy Coin)</label>
     <input class="inp num" id="sell-amount" type="number" min="0" step="1" placeholder="15000" oninput="sellCalc()">
@@ -1015,6 +1017,7 @@ setTimeout(function(){
 
   <h2>আমার বন্ধুরা</h2>
   <div class="rows" id="ref-list"></div>
+  <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="বিজ্ঞাপন দেখে coin, বন্ধু ডাকলে আরও বেশি 👥">বিজ্ঞাপন দেখে coin, বন্ধু ডাকলে আরও বেশি 👥</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
 </section>
 
 <!-- ═══ PROFILE ═══ -->
@@ -1038,7 +1041,7 @@ setTimeout(function(){
   <h2>অ্যাকাউন্ট</h2>
   <div class="menu">
     <button onclick="go('wallet')"><span class="ic gold"><svg class="icn"><use href="#i-wallet"/></svg></span>ওয়ালেট ও টপ-আপ<span class="end num bal-num">0 Joy Coin</span></button>
-    <button onclick="goWithdraw()"><span class="ic green">🔄</span>Swap — Joy Coin বদলাও<span class="end" id="pf-wd-rate">15,000 = $2</span></button>
+    <button onclick="goWithdraw()"><span class="ic green">🔄</span>Swap — Joy Coin বদলাও<span class="end" id="pf-wd-rate">Swap rate live</span></button>
     <button onclick="go('boost')"><span class="ic violet"><svg class="icn"><use href="#i-boost"/></svg></span>Mining আপগ্রেড<span class="end" id="pf-promo-end">⚡</span></button>
     <div class="card"><b>🏅 আমার অর্জন</b><div id="achievements" style="margin-top:10px"></div>
     <p class="note">লেভেল: <b id="my-level">Gold 🥇</b> · সাপ্তাহিক লিডারবোর্ডের সেরা ১০ জন প্রতি সোমবার Joy Coin পুরস্কার পাবে।</p></div>
@@ -1830,7 +1833,7 @@ function settingsForm(){
     + row("set-mineTap","প্রতি tap-এ coin (level 0)", st.mine_tap_coins == null ? 1 : st.mine_tap_coins)
     + row("set-mineEnergy","সর্বোচ্চ energy (level 0)", st.mine_energy_max == null ? 1000 : st.mine_energy_max)
     + row("set-mineRefillH","Energy পুরো ভরতে ঘণ্টা", st.mine_refill_hours == null ? 6 : st.mine_refill_hours)
-    + row("set-mineCap","দিনে mining সর্বোচ্চ coin (0 = সীমা নেই)", st.mine_daily_cap == null ? 4000 : st.mine_daily_cap)
+    + row("set-mineCap","দিনে mining সর্বোচ্চ coin (0 = সীমা নেই)", st.mine_daily_cap == null ? 2000 : st.mine_daily_cap)
     + row("set-mineUpBase","Upgrade খরচের ভিত্তি (coin)", st.mine_upgrade_base == null ? 500 : st.mine_upgrade_base)
     + row("set-mineRefillAd","Ad দেখে energy refill — দিনে সর্বোচ্চ", st.mine_refill_ad_limit == null ? 5 : st.mine_refill_ad_limit)
     + '<h3 style="margin-top:18px">📈 আনুমানিক swap rate (price chart)</h3>'
@@ -1839,7 +1842,7 @@ function settingsForm(){
     + row("set-pricePool","Ad income pool (cent-এ, $1 = 100)", st.price_pool_usd_cents == null ? 0 : st.price_pool_usd_cents)
     + row("set-priceBaseSupply","Base supply (coin)", st.price_base_supply == null ? 1000000 : st.price_base_supply)
     + row("set-priceMin","Swap rate সর্বনিম্ন (×10^-9 $, 3987 = $0.000003987)", st.price_min_e9 == null ? 3987 : st.price_min_e9)
-    + row("set-priceMax","Swap rate সর্বোচ্চ (×10^-9 $, 9890 = $0.000009890)", st.price_max_e9 == null ? 9890 : st.price_max_e9)
+    + row("set-priceMax","Swap rate সর্বোচ্চ (×10^-9 $, 39870 = $0.000039870)", st.price_max_e9 == null ? 39870 : st.price_max_e9)
     + '<div class="set-sec">🛡️ Comment খারাপ শব্দ delete</div>'
     + row("set-modEnabled","Auto-delete on/off (1/0)", st.mod_enabled == null ? 1 : st.mod_enabled)
     + row("set-modWarn","Warn on/off (1/0)", st.mod_warn_enabled == null ? 1 : st.mod_warn_enabled)
@@ -3089,7 +3092,7 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
-  sellEnabled:1, sellRate:7500, sellMin:15000, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
+  sellEnabled:1, sellRate:144927, sellMin:15000, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -3479,7 +3482,7 @@ setTimeout(maybeShowInterstitial, 60000);
 /* ═══ Mining (2026-12-28) ═══ */
 var MINE = {energy:1000, energy_max:1000, power:1, power_lvl:0, energy_lvl:0,
   refill_lvl:0, costs:{power:500,energy:400,refill:600}, today:0, total:0,
-  daily_cap:4000, refill_in:0, boost:false};
+  daily_cap:2000, refill_in:0, boost:false};
 var MINERS = [];
 var _minePending = 0, _mineTimer = null, _mineFlushing = false;
 function renderMine(){
@@ -3502,10 +3505,14 @@ function renderBoost(){
     ['energy','🔋 Energy','সর্বোচ্চ energy ' + fmt(MINE.energy_max), MINE.energy_lvl, MINE.costs.energy],
     ['refill','⏱️ দ্রুত Refill','Energy তাড়াতাড়ি ভরবে', MINE.refill_lvl, MINE.costs.refill]
   ];
-  el.innerHTML = rows.map(function(r){
+  el.innerHTML = '<p class="note" style="margin:0 2px 10px">💰 তোমার ব্যালান্স: <b class="num">'
+    + fmt(S.balance || 0) + ' Joy Coin</b> · আজ mining ' + fmt(MINE.today || 0)
+    + ' / ' + fmt(MINE.daily_cap || 2000) + ' coin</p>'
+    + rows.map(function(r){
+    var afford = (S.balance || 0) >= r[4];
     return '<div class="card up-card"><div class="grow"><b>' + r[1] + ' · Lv ' + r[3] + '</b>'
       + '<p class="note" style="margin:3px 0 0">' + r[2] + '</p></div>'
-      + '<button class="btn btn-blue" style="flex:none" onclick="buyUpgrade(\'' + r[0] + '\')">'
+      + '<button class="btn ' + (afford ? 'btn-blue' : 'btn-soft') + '" style="flex:none" onclick="buyUpgrade(\'' + r[0] + '\')">'
       + fmt(r[4]) + ' coin</button></div>';
   }).join('');
 }
@@ -3544,28 +3551,63 @@ function mineTap(ev){
   _mineTimer = setTimeout(flushMine, 300);
   if (_minePending >= 25) flushMine();
 }
+var _mineFlushPromise = null;
 function flushMine(){
-  if (!_minePending || _mineFlushing) return;
+  if (_mineFlushing) return _mineFlushPromise;
+  if (!_minePending) return Promise.resolve(true);
   var taps = _minePending; _minePending = 0; _mineFlushing = true;
-  apiCall('/api/mine/tap', {taps:taps}).then(function(d){
+  _mineFlushPromise = apiCall('/api/mine/tap', {taps:taps}).then(function(d){
     _mineFlushing = false;
     if (d.ok) {
-      if (!_minePending) { S.balance = d.balance; S.earned = d.earned; }
+      var extra = _minePending * (MINE.power || 1);
+      S.balance = d.balance + extra; S.earned = d.earned + extra;
       if (d.mining && !_minePending) { MINE = d.mining; }
       renderMine(); renderBoost(); renderBalance();
+      if (_minePending) return flushMine();
+      return true;
     }
-    if (_minePending) flushMine();
+    _minePending += taps;
+    setTimeout(flushMine, 2000);
+    return false;
   }).catch(function(){ _mineFlushing = false; _minePending += taps;
-    setTimeout(flushMine, 2000); });
+    setTimeout(flushMine, 2000); return false; });
+  return _mineFlushPromise;
 }
+var _upgrading = false;
 function buyUpgrade(kind){
   if (!LIVE) { toast('অ্যাপটা Telegram থেকে খোলো'); return; }
-  apiCall('/api/mine/upgrade', {kind:kind}).then(function(d){
-    if (!d.ok) { toast(d.error || 'হয়নি'); return; }
+  if (_upgrading) return;
+  _upgrading = true;
+  /* আগে pending tap server-এ পাঠাও, তারপর আসল balance/cost নাও —
+     নাহলে display-তে 1200 থাকলেও server-এ কম থাকায় 'ব্যালান্স কম'
+     আসত (জয়ের পাওয়া bug)। */
+  flushMine().then(function(){
+    return apiCall('/api/me', null, 12000);
+  }).then(function(me){
+    if (me && me.ok) {
+      S.balance = me.user.balance; S.earned = me.user.earned;
+      if (me.mining) MINE = me.mining;
+      renderMine(); renderBoost(); renderBalance();
+    }
+    var cost = (MINE.costs || {})[kind];
+    if (cost != null && (S.balance || 0) < cost) {
+      _upgrading = false;
+      toast('ব্যালান্স কম আছে — তোমার ' + fmt(S.balance || 0)
+        + ' coin, লাগবে ' + fmt(cost) + ' coin');
+      return null;
+    }
+    return apiCall('/api/mine/upgrade', {kind:kind});
+  }).then(function(d){
+    _upgrading = false;
+    if (!d) return;
+    if (!d.ok) {
+      if (d.balance != null) { S.balance = d.balance; renderBalance(); renderBoost(); }
+      toast(d.error || 'হয়নি'); return;
+    }
     S.balance = d.balance; if (d.mining) MINE = d.mining;
     haptic('success'); coinBurst(); toast('⚡ আপগ্রেড হয়ে গেছে!');
     renderMine(); renderBoost(); renderBalance(); syncFromServer();
-  }).catch(function(){ toast('সার্ভারে পৌঁছানো যাচ্ছে না'); });
+  }).catch(function(){ _upgrading = false; toast('সার্ভারে পৌঁছানো যাচ্ছে না'); });
 }
 function mineBoostAd(){
   if (!LIVE) { toast('অ্যাপটা Telegram থেকে খোলো'); return; }
@@ -3604,7 +3646,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) f
 var PRICE = null, _tick = null, _serverPrice = null, _candles = [], _tickInCandle = 0;
 function fmtPrice(p){ return '$' + p.toFixed(9); }
 function priceBounds(){ return [(PRICE && PRICE.price_min) || 0.000003987,
-                                (PRICE && PRICE.price_max) || 0.000009890]; }
+                                (PRICE && PRICE.price_max) || 0.000039870]; }
 function clampP(p){ var b = priceBounds(); return Math.max(b[0], Math.min(b[1], p)); }
 function mkCandle(o, c){
   var hi = Math.max(o, c) * (1 + Math.random() * 0.003);
@@ -3738,7 +3780,7 @@ function renderPrice(){
 function loadPrice(){
   if (!LIVE) {
     if (!PRICE) { PRICE = {ok:true, price_usd:0.000006900, price_min:0.000003987,
-      price_max:0.000009890, pool_usd:0, supply:0, ads_today:0, history:[],
+      price_max:0.000039870, pool_usd:0, supply:0, ads_today:0, history:[],
       coins_per_usd:144927, swap_open_at:1803578400}; renderPrice(); }
     return;
   }
@@ -3758,8 +3800,10 @@ function syncFromServer(){
   apiCall("/api/me", null, 12000).then(function(d){
     if (!d.ok) { if (!window._syncErrShown) { window._syncErrShown = 1; toast("ব্যালান্স আসছে না: " + (d.error || "অজানা")); } return; }
     window._synced = 1;
-    S.balance = d.user.balance;
-    S.earned = d.user.earned;
+    if (!_minePending && !_mineFlushing) {
+      S.balance = d.user.balance;
+      S.earned = d.user.earned;
+    }
     S.spent = d.user.spent;
     renderBalance();
     S.refEarned = d.ref_earned || 0;
@@ -3781,7 +3825,7 @@ function syncFromServer(){
       if (d.wallet.provider) SELL.provider = d.wallet.provider; }
     if (d.sales) SELL.sales = d.sales;
     renderSell();
-    if (d.mining) { MINE = d.mining; renderMine(); renderBoost(); }
+    if (d.mining && !_minePending && !_mineFlushing) { MINE = d.mining; renderMine(); renderBoost(); }
     if (d.settings) applyServerSettings(d.settings);
     renderAdCard();
     var todayStart = new Date(); todayStart.setHours(0,0,0,0);
@@ -3942,7 +3986,7 @@ function openLangPicker(){
   safe(renderPromos); safe(renderVerified); safe(renderPacks); safe(renderTx);
   safe(applySettings);
   safe(renderRefs); safe(renderLeaders); safe(renderBalance); safe(loadLiveStats);
-  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 1000); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
+  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending && !window._mineFlushing){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 1000); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
