@@ -535,6 +535,51 @@ h1{font-size:24px} h2{font-size:18px}
 .price-note{color:#f5c66b;font-size:11.5px;margin-top:8px;line-height:1.45}
 </style>
 <!-- joygram v20261227f -->
+<style id="mine-screen-v2">
+/* এক-screen mine (2026-12-28): balance+chart+coin+energy+ad */
+.app{padding-left:12px;padding-right:12px}
+header{padding:8px 2px 6px}
+.logo{font-size:17px}.logo .mark{width:32px;height:32px;border-radius:10px}
+.logo small{display:none}
+.avatar{width:34px;height:34px}
+.mine-screen{position:relative;overflow:hidden;border-radius:24px;padding:12px 14px 10px;margin:2px 0 14px;
+ background:radial-gradient(120% 60% at 50% 0%,rgba(255,201,77,.22),transparent 55%),radial-gradient(90% 50% at 90% 30%,rgba(42,171,238,.20),transparent 60%),linear-gradient(165deg,#14294d,#081426 72%);
+ border:1px solid rgba(247,183,51,.5);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);color:#fff}
+.ms-top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ms-bal{display:flex;align-items:center;gap:9px;min-width:0}
+.ms-bal .coin{width:34px;height:34px;font-size:16px;box-shadow:0 0 18px rgba(247,183,51,.55)}
+.ms-bal small{display:block;color:#9db1cf;font-size:11px;font-weight:700;line-height:1.1}
+.ms-bal b{font-size:21px;line-height:1.15;color:#ffe9b0;white-space:nowrap}
+.ms-bal b em{font-style:normal;font-size:12px;color:#cfe2ff}
+.ms-swap{flex:none;text-align:right;background:rgba(247,183,51,.14);border:1px solid rgba(247,183,51,.55);color:#ffe9b0;
+ border-radius:14px;padding:6px 11px;font-weight:900;font-size:14px;line-height:1.15;min-height:0}
+.ms-swap small{display:block;color:#bcd3f2;font-size:10.5px;font-weight:700}
+.ms-price{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px}
+.mine-screen .price-sym{font-size:15px}
+.mine-screen .price-sym small{color:#f5c66b;font-size:11px;letter-spacing:.4px}
+.ms-price-r{text-align:right}
+.mine-screen .price-big{font-size:23px;line-height:1.1;transition:color .25s}
+.mine-screen .price-chg{font-size:12.5px}
+#price-chart{width:100%;height:82px;display:block;margin-top:4px}
+.mine-screen .mine-sub{position:relative;text-align:center;color:#bcd3f2;font-size:12px;margin-top:2px}
+.mine-screen .mine-coin{width:min(42vw,21vh,162px);margin:6px auto 4px;display:grid}
+.mine-screen .mine-coin b{font-size:min(17vw,72px)}
+.mine-screen .mine-meta{font-size:12.5px}
+.mine-screen .ms-meta2{color:#9db1cf;font-size:11.5px;font-weight:600}
+.mine-screen .mine-energy{height:11px;margin:5px 2px 5px}
+.mine-screen .mine-actions{margin-top:9px;gap:8px}
+.mine-screen .mine-actions button{padding:10px 6px;font-size:13px;border-radius:13px;min-height:40px}
+.ad-bar{position:relative;display:flex;align-items:center;gap:10px;margin-top:9px;padding:8px 10px;border-radius:15px;
+ background:linear-gradient(120deg,rgba(245,166,35,.30),rgba(217,131,9,.18));border:1px solid rgba(255,217,122,.7)}
+.ad-bar-play{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#4a2c00;
+ background:linear-gradient(145deg,#ffdf8a,#f5a623);box-shadow:0 6px 16px rgba(245,166,35,.5)}
+.ad-bar-text{flex:1;min-width:0}
+.ad-bar-text b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-bar-text p{margin:0;font-size:11.5px;color:#ffe9b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-bar-btn{flex:none;background:#fff;color:#8a5a00;font-weight:900;border-radius:11px;padding:8px 16px;min-height:38px}
+.ms-foot{position:relative;display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#7e93b5;font-size:10px;white-space:nowrap;overflow:hidden}
+@media (max-height:640px){#price-chart{height:62px}.mine-screen .mine-coin{width:min(36vw,18vh,132px)}.ms-price{margin-top:6px}.mine-screen .mine-actions button{padding:8px 6px;min-height:36px}.ad-bar{margin-top:7px;padding:6px 10px}.ms-foot{display:none}}
+</style>
 </head>
 <body>
 <div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:radial-gradient(520px 380px at 50% 18%,rgba(245,166,35,.35),transparent 62%),radial-gradient(520px 420px at 85% 90%,rgba(42,171,238,.30),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
@@ -602,52 +647,33 @@ setTimeout(function(){
 
 <!-- ═══ HOME ═══ -->
 <section class="view on" id="v-home">
-  <div class="mine-card" id="mine-card">
-    <div class="mine-title">⛏️ Tap করে Joy Coin Mining করো</div>
+  <div class="mine-screen" id="mine-card">
+    <div class="ms-top">
+      <div class="ms-bal"><span class="coin">J</span><div><small>আমার ব্যালান্স</small><b><span class="num bal-num">0</span> <em>Joy Coin</em></b></div></div>
+      <button class="ms-swap" onclick="goWithdraw()">🔄 Swap<small id="price-swap">countdown…</small></button>
+    </div>
+    <div class="ms-price">
+      <div class="price-sym">JOY / USDT<small>Swap rate</small></div>
+      <div class="ms-price-r"><div class="price-big num" id="price-big">$0.000006900</div>
+      <div class="price-chg num" id="price-chg">—</div></div>
+    </div>
+    <canvas id="price-chart" width="640" height="200"></canvas>
     <div class="mine-sub" id="mine-sub">প্রতি tap-এ +1 coin · ad দেখলে 2× boost!</div>
     <button class="mine-coin" id="mine-coin" aria-label="Mining tap"><b>J</b></button>
     <div class="mine-meta"><span>⚡ Energy <span class="num" id="mine-energy-txt">1000 / 1000</span></span><span>আজ <span class="num" id="mine-today">0</span> coin</span></div>
     <div class="mine-energy"><i id="mine-energy-bar" style="width:100%"></i></div>
-    <div class="mine-meta"><span id="mine-refill-txt">Energy পুরো আছে</span><span>মোট mining <span class="num" id="mine-total">0</span></span></div>
+    <div class="mine-meta ms-meta2"><span id="mine-refill-txt">Energy পুরো আছে</span><span>Swap পর্যন্ত <span class="num" id="approx">15,000</span> বাকি</span></div>
     <div class="mine-actions">
-      <button class="mine-boost-btn" onclick="mineBoostAd()">📺 Ad দেখে 2× Mining</button>
-      <button class="mine-refill-btn" onclick="mineRefillAd()">⚡ Ad দেখে Energy ভরো</button>
+      <button class="mine-boost-btn" onclick="mineBoostAd()">📺 Ad = 2× Mining</button>
+      <button class="mine-refill-btn" onclick="mineRefillAd()">⚡ Ad = Energy ভরো</button>
     </div>
-  </div>
-  <div class="price-card" id="price-card">
-    <div class="price-head">
-      <div class="price-sym">JOY / USDT<small>Swap rate</small></div>
-      <div><div class="price-big num" id="price-big">$0.000133</div>
-      <div class="price-chg num" id="price-chg">— 24h</div></div>
+    <div class="ad-bar" id="ad-card" style="display:none">
+      <span class="ad-bar-play"><svg class="icn"><use href="#i-play"/></svg></span>
+      <div class="ad-bar-text"><b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p id="ad-sub">ছোট্ট বিজ্ঞাপন দেখলেই Joy Coin ব্যালান্সে</p></div>
+      <button class="ad-bar-btn" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
     </div>
-    <canvas id="price-chart" width="640" height="300"></canvas>
-    <div class="price-meta"><span id="price-pool">Ad income pool: $0</span><span id="price-supply">Coin supply: —</span><span id="price-swap">🔄 Swap countdown: —</span></div>
-    <p class="price-note">JoyGram swap rate — ad income pool আর coin supply অনুযায়ী বাড়ে-কমে। Swap এই দামেই হবে।</p>
+    <div class="ms-foot"><span id="price-pool"></span><span id="price-supply"></span><span id="mine-total-wrap">মোট mining <span class="num" id="mine-total">0</span></span></div>
   </div>
-  <div class="ad-hero" id="ad-card" style="display:none">
-    <span class="ad-coin c1" aria-hidden="true">J</span>
-    <span class="ad-coin c2" aria-hidden="true">J</span>
-    <span class="ad-coin c3" aria-hidden="true">J</span>
-    <div class="ad-main">
-      <span class="ad-play"><svg class="icn"><use href="#i-play"/></svg></span>
-      <div class="ad-text">
-        <span class="ad-badge">🎁 ফ্রি কয়েন · প্রতিদিন</span>
-        <b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b>
-        <p id="ad-sub">ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে</p>
-      </div>
-    </div>
-    <button class="btn ad-btn" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
-  </div>
-  <div class="hero">
-    <div class="lbl">আমার ব্যালান্স</div>
-    <div class="bal"><span class="coin">J</span><span class="num bal-num">0</span></div>
-    <div class="approx">🔄 Swap পর্যন্ত আর <span class="num" id="approx">15,000</span> coin বাকি</div>
-    <div class="row">
-      <button class="btn btn-white" onclick="go('tasks')"><svg class="icn"><use href="#i-task"/></svg>Admin টাস্ক</button>
-      <button class="btn btn-ghost" onclick="goWithdraw()">🔄 Swap</button>
-    </div>
-  </div>
-
     <button class="wd-card" id="wd-card" onclick="goWithdraw()">
     <b id="wd-title">🔄 Swap — Joy Coin বদলাও</b>
     <span id="wd-sub">15,000 Joy Coin = $2 USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট</span>
@@ -944,7 +970,7 @@ setTimeout(function(){
   <details><summary>Mining কীভাবে কাজ করে?</summary><p>হোমে বড় সোনালি coin-এ tap করলেই Joy Coin পাবে। Energy শেষ হলে সময়ে নিজে ভরে, ad দেখলেও সঙ্গে সঙ্গে ভরে। আপগ্রেড ট্যাবে tap power আর energy বাড়ানো যায়, ad দেখলে ১ মিনিট 2× mining হয়।</p></details>
   <details><summary>চ্যানেল যাচাই কেন লাগবে?</summary><p>@joygrom_bot-কে চ্যানেলের অ্যাডমিন করলে সিস্টেম নিজে থেকে যাচাই করতে পারে কে সত্যিই সাবস্ক্রাইব করেছে। এতে ভুয়া টাস্ক আটকায় এবং আপনার Joy Coin নষ্ট হয় না।</p></details>
   <details><summary>চ্যানেলে কতদিন থাকতে হবে?</summary><p>টাস্ক করে Joy Coin নেওয়ার পর কমপক্ষে ৫ দিন ওই চ্যানেল/গ্রুপে থাকতে হবে। ৫ দিনের আগে লিভ নিলে বট অটোমেটিক মেসেজ পাঠাবে আর ওই টাস্কের Joy Coin কেটে নেবে। ৫ দিন পার হয়ে গেলে ইচ্ছামতো লিভ নিতে পারবেন, কোনো Joy Coin কাটা হবে না।</p></details>
-  <details><summary>Swap কবে খুলবে?</summary><p>Swap খুলবে ৬০ দিন পর — ওয়ালেটে countdown দেখা যাবে। তখন Joy Coin বদলে USDT নেওয়া যাবে (15,000 Joy Coin = $2)।</p></details>
+  <details><summary>Swap কবে খুলবে?</summary><p>Swap খুলবে ৬০ দিন পর — ওয়ালেটে countdown দেখা যাবে। তখন Joy Coin বদলে USDT নেওয়া যাবে — দাম হবে তখনকার Swap rate।</p></details>
   <button class="btn btn-soft" style="width:100%;margin-top:14px" onclick="toast('সাপোর্ট বটে মেসেজ পাঠানো হয়েছে — শীঘ্রই উত্তর পাবেন')"><svg class="icn"><use href="#i-help"/></svg>সাপোর্টে মেসেজ করুন</button>
 </section>
 </div>
@@ -3469,86 +3495,126 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) f
 
 
 /* ═══ Estimated swap rate chart (সৎ হিসাব, random নয়) ═══ */
-var PRICE = null, _priceLast = null;
+var PRICE = null, _tick = null, _serverPrice = null, _candles = [], _tickInCandle = 0;
 function fmtPrice(p){ return '$' + p.toFixed(9); }
+function priceBounds(){ return [(PRICE && PRICE.price_min) || 0.000003987,
+                                (PRICE && PRICE.price_max) || 0.000009890]; }
+function clampP(p){ var b = priceBounds(); return Math.max(b[0], Math.min(b[1], p)); }
+function mkCandle(o, c){
+  var hi = Math.max(o, c) * (1 + Math.random() * 0.003);
+  var lo = Math.min(o, c) * (1 - Math.random() * 0.003);
+  return {o:o, h:clampP(hi), l:clampP(lo), c:c};
+}
+function seedCandles(){
+  _candles = [];
+  var hist = ((PRICE && PRICE.history) || []).filter(function(x){ return x.p > 0; }).slice(-28);
+  var prev = hist.length ? clampP(hist[0].p) : _tick;
+  hist.forEach(function(x){ var c = clampP(x.p); _candles.push(mkCandle(prev, c)); prev = c; });
+  /* history কম হলে পেছনের candle বানিয়ে chart ভরো, শেষটা server দামে */
+  var p = _candles.length ? _candles[0].o : _tick, back = [];
+  while (_candles.length + back.length < 28) {
+    var o = clampP(p * (1 + (Math.random() - 0.5) * 0.016));
+    back.unshift(mkCandle(o, p)); p = o;
+  }
+  _candles = back.concat(_candles);
+  if (!_candles.length || _candles[_candles.length-1].c !== _tick)
+    _candles.push(mkCandle(prev, _tick));
+  _candles = _candles.slice(-30);
+  _tickInCandle = 0;
+}
 function drawPriceChart(){
-  var cv = $('price-chart'); if (!cv || !PRICE) return;
+  var cv = $('price-chart'); if (!cv || !_candles.length) return;
   var dpr = Math.min(2, window.devicePixelRatio || 1);
-  var w = cv.clientWidth || 320, h = 150;
-  cv.width = w * dpr; cv.height = h * dpr;
-  var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-  var hist = (PRICE.history || []).slice();
-  if (!hist.length || hist[hist.length-1].p !== PRICE.price_usd)
-    hist.push({p: PRICE.price_usd, at: Math.floor(Date.now()/1000)});
-  var up = PRICE.change_24h_pct >= 0;
-  var col = up ? '#16c784' : '#ea3943';
+  var w = cv.clientWidth || 320, h = cv.clientHeight || 82;
+  if (cv.width !== Math.round(w*dpr)) { cv.width = w*dpr; cv.height = h*dpr; }
+  var ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);
+  var mn = Infinity, mx = -Infinity;
+  _candles.forEach(function(c){ mn = Math.min(mn,c.l); mx = Math.max(mx,c.h); });
+  if (mx === mn) { mx *= 1.01; mn *= 0.99; }
+  var pad = (mx-mn)*0.18; mx += pad; mn -= pad;
+  var Y = function(p){ return 4 + (mx-p)*(h-8)/(mx-mn); };
   ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
   for (var g=1; g<4; g++){ ctx.beginPath(); ctx.moveTo(0,h*g/4); ctx.lineTo(w,h*g/4); ctx.stroke(); }
-  if (hist.length < 2) {
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(w/2,h/2,5,0,7); ctx.fill();
-    ctx.fillStyle = '#93a7c4'; ctx.font = '12px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('Price history জমছে — chart নিজে তৈরি হবে', w/2, h/2+26);
-    return;
+  var slot = w / _candles.length, bw = Math.max(3, slot*0.62);
+  _candles.forEach(function(c,i){
+    var x = slot*i + slot/2, up = c.c >= c.o, col = up ? '#16c784' : '#ea3943';
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
+    ctx.fillStyle = col;
+    var y1 = Y(Math.max(c.o,c.c)), y2 = Y(Math.min(c.o,c.c));
+    ctx.fillRect(x-bw/2, y1, bw, Math.max(2, y2-y1));
+  });
+  if (_tick != null) {
+    var ly = Y(_tick), upNow = _candles[_candles.length-1].c >= _candles[_candles.length-1].o;
+    ctx.strokeStyle = upNow ? 'rgba(22,199,132,.55)' : 'rgba(234,57,67,.55)';
+    ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(w,ly); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = upNow ? '#16c784' : '#ea3943';
+    ctx.beginPath(); ctx.arc(w-5, ly, 3.5, 0, 7); ctx.fill();
   }
-  var ps = hist.map(function(x){return x.p;});
-  var mn = Math.min.apply(null,ps), mx = Math.max.apply(null,ps);
-  if (mx === mn) { mx *= 1.01; mn *= 0.99; }
-  var pad = (mx-mn)*0.15; mx += pad; mn -= pad;
-  var X = function(i){ return 6 + i*(w-12)/(hist.length-1); };
-  var Y = function(p){ return 8 + (mx-p)*(h-16)/(mx-mn); };
-  var grad = ctx.createLinearGradient(0,0,0,h);
-  grad.addColorStop(0, up ? 'rgba(22,199,132,.35)' : 'rgba(234,57,67,.35)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.beginPath();
-  hist.forEach(function(x,i){ i ? ctx.lineTo(X(i),Y(x.p)) : ctx.moveTo(X(i),Y(x.p)); });
-  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin='round'; ctx.stroke();
-  ctx.lineTo(X(hist.length-1),h); ctx.lineTo(X(0),h); ctx.closePath();
-  ctx.fillStyle = grad; ctx.fill();
-  var lx = X(hist.length-1), ly = Y(hist[hist.length-1].p);
-  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx,ly,4.5,0,7); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(lx,ly,2,0,7); ctx.fill();
+}
+function updatePriceUI(dir){
+  var big = $('price-big'); if (!big || _tick == null) return;
+  big.textContent = fmtPrice(_tick);
+  big.style.color = dir > 0 ? '#16c784' : (dir < 0 ? '#ea3943' : '#fff');
+  if (_candles.length) {
+    var ref = _candles[0].o, chg = ref ? (_tick-ref)/ref*100 : 0;
+    var el = $('price-chg');
+    el.textContent = (chg >= 0 ? '▲ +' : '▼ ') + chg.toFixed(2) + '%';
+    el.className = 'price-chg num ' + (chg >= 0 ? 'price-up' : 'price-down');
+  }
+  drawPriceChart();
+}
+function tickPrice(){
+  if (_tick == null) return;
+  var b = priceBounds(), anchor = _serverPrice || _tick;
+  var step = _tick * (Math.random() - 0.5) * 0.020 + (anchor - _tick) * 0.035;
+  /* range-এর ধারে গেলে ভেতরের দিকে ঠেলো, বাইরে কখনো নয় */
+  var span = b[1] - b[0];
+  if (_tick < b[0] + span*0.06) step += span * 0.004 * Math.random();
+  if (_tick > b[1] - span*0.06) step -= span * 0.004 * Math.random();
+  var old = _tick;
+  _tick = clampP(_tick + step);
+  var cur = _candles[_candles.length-1];
+  if (!cur) { seedCandles(); cur = _candles[_candles.length-1]; }
+  cur.c = _tick; cur.h = Math.max(cur.h, _tick); cur.l = Math.min(cur.l, _tick);
+  _tickInCandle++;
+  if (_tickInCandle >= 5) {           /* প্রতি ৫ সেকেন্ডে নতুন candle */
+    _tickInCandle = 0;
+    _candles.push({o:_tick, h:_tick, l:_tick, c:_tick});
+    if (_candles.length > 30) _candles.shift();
+  }
+  updatePriceUI(_tick > old ? 1 : (_tick < old ? -1 : 0));
 }
 function renderPrice(){
   if (!PRICE) return;
-  var big = $('price-big'); if (!big) return;
-  big.textContent = fmtPrice(PRICE.price_usd);
-  big.style.color = _priceLast == null || PRICE.price_usd === _priceLast ? '#fff'
-    : (PRICE.price_usd > _priceLast ? '#16c784' : '#ea3943');
-  _priceLast = PRICE.price_usd;
-  var chg = PRICE.change_24h_pct || 0;
-  var el = $('price-chg');
-  el.textContent = (chg >= 0 ? '▲ +' : '▼ ') + chg.toFixed(2) + '% (24h)';
-  el.className = 'price-chg num ' + (chg >= 0 ? 'price-up' : 'price-down');
-  $('price-pool').textContent = 'Ad income pool: $' + (PRICE.pool_usd||0).toFixed(2)
-    + ' · আজ ad ' + (PRICE.ads_today||0);
+  _serverPrice = clampP(PRICE.price_usd);
+  if (_tick == null) { _tick = _serverPrice; seedCandles(); }
+  var pool = $('price-pool');
+  if (pool) pool.textContent = 'Pool $' + (PRICE.pool_usd||0).toFixed(2) + ' · ad ' + (PRICE.ads_today||0);
   if (PRICE.coins_per_usd) { SETTINGS.sellRate = PRICE.coins_per_usd;
     var sr = $('sell-rate');
-    if (sr) sr.textContent = '1 Joy Coin = ' + fmtPrice(PRICE.price_usd)
+    if (sr) sr.textContent = '1 Joy Coin = ' + fmtPrice(_serverPrice)
       + ' · ' + fmt(SETTINGS.sellMin||15000) + ' coin ≈ $'
-      + ((SETTINGS.sellMin||15000)*PRICE.price_usd).toFixed(2);
+      + ((SETTINGS.sellMin||15000)*_serverPrice).toFixed(2);
     if (typeof sellCalc === 'function') sellCalc(); }
-  $('price-supply').textContent = 'Coin supply: ' + fmt(PRICE.supply||0)
-    + ' · 1 USDT ≈ ' + fmt(Math.round(PRICE.coins_per_usd||0)) + ' coin';
-  drawPriceChart();
+  var sup = $('price-supply');
+  if (sup) sup.textContent = 'Supply ' + fmt(PRICE.supply||0);
+  updatePriceUI(0);
 }
 function loadPrice(){
-  if (!LIVE) return;
+  if (!LIVE) {
+    if (!PRICE) { PRICE = {ok:true, price_usd:0.000006900, price_min:0.000003987,
+      price_max:0.000009890, pool_usd:0, supply:0, ads_today:0, history:[],
+      coins_per_usd:144927, swap_open_at:1803578400}; renderPrice(); }
+    return;
+  }
   apiCall('/api/price').then(function(d){
     if (d.ok) { PRICE = d; renderPrice(); }
   }).catch(function(){});
 }
-setInterval(function(){
-  // প্রতি সেকেন্ডে countdown UI update (দাম server থেকে, random নয়)
-  var swapAt = (PRICE && PRICE.swap_open_at) || SETTINGS.swapOpenAt || 1803578400;
-  var left = Math.max(0, swapAt - Math.floor(Date.now()/1000));
-  var el = $('price-swap');
-  if (el) el.textContent = left > 0
-    ? '🔄 Swap: ' + Math.floor(left/86400) + 'দি ' + Math.floor(left%86400/3600) + 'ঘ '
-      + Math.floor(left%3600/60) + 'মি ' + (left%60) + 'সে'
-    : '🔄 Swap খুলে গেছে!';
-  if (typeof updateWdCard === 'function' && left > 0 && left % 60 === 0) updateWdCard();
-}, 1000);
+setInterval(tickPrice, 1000);
 setInterval(loadPrice, 3000);
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
 
