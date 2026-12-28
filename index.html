@@ -855,6 +855,116 @@ body.mine-on .head-bal{background:linear-gradient(135deg,rgba(0,191,255,.20),rgb
  border:1px solid rgba(0,230,190,.45)!important;border-radius:18px}
 @media (prefers-reduced-motion:reduce){.mine-screen .mine-coin,.coin-wrap:before,.coin-wrap:after,.v6-p,.v6-node,.mine-actions .mine-daily-btn,#v-home.on{animation:none!important}}
 </style>
+<style id="premium-v7">
+/* premium v7 (2026-12-28): video frame হুবহু — deep navy #020d2b, ice-glass machine,
+   balance pill, pale cyan button, glass nav; একই theme সব page-এ */
+html[data-theme="dark"] body{background:
+ radial-gradient(520px 360px at 50% -4%,rgba(0,170,255,.20),transparent 62%),
+ radial-gradient(480px 400px at 95% 92%,rgba(124,92,255,.16),transparent 62%),
+ radial-gradient(380px 300px at 2% 72%,rgba(0,212,255,.10),transparent 60%),
+ linear-gradient(180deg,#03122e 0%,#020d2b 48%,#01071c 100%) fixed,#020d2b}
+html[data-theme="dark"] body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.45;
+ background:linear-gradient(rgba(0,191,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,191,255,.045) 1px,transparent 1px);
+ background-size:44px 44px;mask-image:radial-gradient(75% 55% at 50% 26%,#000,transparent);animation:none}
+.app,header{position:relative;z-index:1}
+header{background:linear-gradient(180deg,rgba(2,13,43,.92) 72%,transparent)}
+.logo{color:#eaf7ff}.logo small{color:#8fc6e8}
+.logo .mark{background:linear-gradient(150deg,rgba(190,240,255,.95),rgba(0,170,255,.75));color:#04304d;
+ box-shadow:0 0 20px rgba(0,200,255,.55),inset 0 1px 0 #fff}
+.head-bal,.ms-bal{background:rgba(4,26,64,.82)!important;border:1px solid rgba(0,191,255,.42)!important;
+ border-radius:99px;box-shadow:0 0 20px rgba(0,170,255,.30),inset 0 1px 0 rgba(190,240,255,.35);color:#fff}
+.ms-bal b{background:none;-webkit-background-clip:initial;color:#fff}
+.ms-bal small{color:#9fd8f5}
+.coin{background:radial-gradient(circle at 34% 28%,#eafcff,#8fe3ff 55%,#1fb6f5);
+ color:#043a5c;box-shadow:0 0 14px rgba(0,200,255,.65),inset 0 1px 0 #fff}
+h1{color:#f2faff;letter-spacing:.2px}h2{color:#dff3ff}
+.sub,.note{color:#93bcd9}
+.view.on{animation:v6in .3s ease both}
+.card,.row-card,.stat,.pack,.menu,details,.chip,.tier,.adm-sec,.set-sec,.gate-card{
+ background:linear-gradient(165deg,rgba(13,42,96,.58),rgba(4,18,48,.72))!important;
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ border:1px solid rgba(0,191,255,.20)!important;border-radius:20px;
+ box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(180,235,255,.16);color:#eaf6ff}
+.menu{overflow:hidden}.menu>*+*{border-top:1px solid rgba(0,191,255,.14)}
+.chip{color:#cfeeff}.chip.on{background:linear-gradient(135deg,#aeeaff,#54d8ff);color:#04304d;border-color:transparent;
+ box-shadow:0 0 18px rgba(0,200,255,.45)}
+.btn{border-radius:99px;transition:transform .14s ease,box-shadow .2s ease,filter .2s ease}
+.btn:active,button:active{transform:scale(.96)}
+.btn-blue{background:linear-gradient(135deg,#c9f2ff,#63dcff 55%,#1fb6f5)!important;color:#04304d!important;
+ border:none;box-shadow:0 10px 26px rgba(0,190,255,.42),inset 0 1px 0 #fff;font-weight:800}
+.btn-soft{background:linear-gradient(150deg,rgba(210,240,255,.92),rgba(150,220,255,.82))!important;color:#04304d!important;
+ border:1px solid rgba(190,240,255,.6);box-shadow:0 8px 22px rgba(0,170,255,.30),inset 0 1px 0 #fff;font-weight:700}
+.inp,select.inp,textarea.inp{background:rgba(3,20,52,.75)!important;border:1px solid rgba(0,191,255,.30)!important;
+ color:#eaf7ff!important;border-radius:16px;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
+.inp:focus{border-color:rgba(0,212,255,.75)!important;box-shadow:0 0 0 3px rgba(0,200,255,.22)}
+.inp::placeholder{color:#6f9cc0}
+label.f{color:#a8d4f2}
+.hero{background:linear-gradient(160deg,rgba(10,52,120,.85),rgba(4,20,58,.92) 60%,rgba(38,24,96,.85));
+ border:1px solid rgba(0,212,255,.35);border-radius:26px;
+ box-shadow:0 20px 48px rgba(0,0,0,.5),0 0 40px rgba(0,160,255,.20),inset 0 1px 0 rgba(190,240,255,.3)}
+.hero .bal{color:#fff}
+.bar{background:rgba(0,40,90,.7)!important;border:1px solid rgba(0,212,255,.25);overflow:hidden;border-radius:99px}
+.bar i{background:linear-gradient(90deg,#63dcff,#aeeaff)!important;box-shadow:0 0 14px rgba(0,200,255,.8)}
+.ad-mini{background:linear-gradient(150deg,rgba(13,48,108,.72),rgba(5,22,58,.85))!important;
+ border:1px solid rgba(255,205,80,.5)!important;border-radius:20px;
+ box-shadow:0 0 24px rgba(245,166,35,.22),inset 0 1px 0 rgba(190,240,255,.2);color:#eaf6ff}
+.ad-mini-btn,.ad-bar-btn{background:linear-gradient(135deg,#ffe9a8,#ffb52e)!important;color:#5a3800!important;
+ border-radius:99px;font-weight:800;box-shadow:0 8px 20px rgba(245,166,35,.45)}
+.ad-coin-badge{background:linear-gradient(150deg,#ffe9a8,#ffb52e);color:#5a3800;border-radius:14px;
+ box-shadow:0 0 18px rgba(245,166,35,.55)}
+.swap-hero,.swap-big{background:linear-gradient(140deg,rgba(245,166,35,.94),rgba(255,130,40,.9),rgba(124,92,255,.88))!important;
+ border-radius:22px;box-shadow:0 14px 36px rgba(245,140,30,.42),inset 0 1px 0 rgba(255,255,255,.5);color:#fff}
+.swap-box{background:rgba(2,13,43,.55);border:1px solid rgba(255,255,255,.35);border-radius:14px}
+.tier b,.stat b{color:#bdf3ff}
+.pill{border:1px solid rgba(0,212,255,.35)}
+.ic{box-shadow:0 0 16px rgba(0,190,255,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+details summary{color:#dff3ff}
+.sheet{background:linear-gradient(175deg,rgba(10,38,92,.96),rgba(3,14,40,.98))!important;color:#eaf6ff;
+ border:1px solid rgba(0,212,255,.35);border-bottom:none;border-radius:26px 26px 0 0;
+ box-shadow:0 -18px 50px rgba(0,0,0,.6),0 0 40px rgba(0,160,255,.18)}
+.sheet p{color:#a8d4f2}.grab{background:rgba(160,225,255,.5)}
+.overlay{background:rgba(1,6,24,.66);backdrop-filter:blur(4px)}
+#toast{background:rgba(4,26,64,.95);border:1px solid rgba(0,212,255,.45);border-radius:99px;
+ box-shadow:0 0 26px rgba(0,190,255,.4)}
+nav#bottom-nav{background:linear-gradient(180deg,rgba(8,34,84,.88),rgba(3,16,46,.96))!important;
+ border:1px solid rgba(0,191,255,.30);border-bottom:none;border-radius:24px 24px 0 0;
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+ box-shadow:0 -10px 34px rgba(0,0,0,.55),0 0 30px rgba(0,160,255,.16)}
+nav#bottom-nav button{color:#8fc6e8;border-radius:16px}
+nav#bottom-nav button.on{background:linear-gradient(150deg,rgba(0,200,255,.38),rgba(124,92,255,.30))!important;
+ color:#fff;box-shadow:0 0 20px rgba(0,200,255,.45),inset 0 1px 0 rgba(190,240,255,.5)}
+.badge{background:linear-gradient(150deg,#ffe9a8,#ffb52e);color:#5a3800}
+.switch{background:rgba(0,60,120,.7);border:1px solid rgba(0,212,255,.4)}
+.switch.on{background:linear-gradient(135deg,#63dcff,#1fb6f5)}
+.adm-sec summary{color:#dff3ff}
+.set-in{background:rgba(3,20,52,.8)!important;border:1px solid rgba(0,191,255,.3)!important;color:#eaf7ff!important;border-radius:12px}
+.set-lbl{color:#a8d4f2}
+/* ice-glass mining machine — video-র মাঝখানের machine */
+.mine-screen{background:linear-gradient(180deg,rgba(6,28,76,.55),rgba(2,12,40,.72))!important;
+ border:1px solid rgba(0,212,255,.26)!important;border-radius:28px}
+.coin-wrap:before{border:1.5px dashed rgba(140,225,255,.45)}
+.coin-wrap:after{border:1px solid rgba(0,212,255,.5);
+ box-shadow:0 0 44px rgba(0,190,255,.4),inset 0 0 44px rgba(0,170,255,.28)}
+.mine-screen .mine-coin{background:
+ repeating-radial-gradient(circle at 50% 50%,rgba(220,248,255,.55) 0 3px,rgba(120,220,255,.20) 3px 9px),
+ radial-gradient(circle at 36% 28%,#ffffff 0%,#c9f2ff 34%,#63dcff 62%,#0e7fc4 100%)!important;
+ border:2px solid rgba(220,248,255,.85)!important;
+ box-shadow:0 0 0 6px rgba(0,212,255,.20),0 0 60px rgba(0,210,255,.65),0 0 120px rgba(0,160,255,.4),
+  0 26px 46px rgba(0,0,0,.55),inset 0 -16px 30px rgba(0,90,160,.5),inset 0 14px 26px rgba(255,255,255,.75)!important}
+.mine-screen .mine-coin:before{border:2px solid rgba(255,255,255,.65)}
+.mine-screen .mine-coin:after{border:2.5px dashed rgba(4,80,140,.45)}
+.mine-screen .mine-coin b{color:#04507e;text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 22px rgba(140,230,255,.9)}
+.v6-node{width:44px;height:44px;border-radius:14px;font-size:19px;
+ background:linear-gradient(150deg,rgba(220,248,255,.65),rgba(0,160,255,.30));
+ border:1px solid rgba(220,248,255,.8);
+ box-shadow:0 0 26px rgba(0,210,255,.65),inset 0 1px 0 #fff,inset 0 -8px 16px rgba(0,110,190,.45)}
+.mine-actions button{background:linear-gradient(150deg,#e6f7ff,#aeeaff)!important;color:#04304d!important;
+ border-radius:99px!important;box-shadow:0 10px 26px rgba(0,190,255,.4),inset 0 1px 0 #fff}
+.mine-actions .mine-boost-btn{background:linear-gradient(135deg,#c9f2ff,#54d8ff)!important}
+.mine-energy i{background:linear-gradient(90deg,#54d8ff,#aeeaff,#ffd75e)!important}
+.ref-hook{background:linear-gradient(135deg,rgba(0,191,255,.26),rgba(34,197,94,.22))!important}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none!important}}
+</style>
 </head>
 <body class="mine-on">
 <div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:radial-gradient(520px 380px at 50% 18%,rgba(245,166,35,.35),transparent 62%),radial-gradient(520px 420px at 85% 90%,rgba(42,171,238,.30),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
