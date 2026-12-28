@@ -4248,21 +4248,44 @@ function renderMiners(){
   var a = $('home-promos'); if (a) a.innerHTML = html;
   var b = $('boost-miners'); if (b) b.innerHTML = html;
 }
-var _combo=0,_comboT=0,_audioCtx=null,_lastSound=0;
+var _combo=0,_comboT=0,_audioCtx=null,_lastSound=0,_masterGain=null,_soundN=0;
+function coinDing(combo){
+  /* মজার coin/pop: metallic ding + ছোট pop, combo বাড়লে pentatonic scale-এ pitch বাড়ে */
+  try{
+    _audioCtx=_audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if (_audioCtx.state === 'suspended') _audioCtx.resume();
+    if (!_masterGain){ _masterGain=_audioCtx.createGain(); _masterGain.gain.value=0.55;
+      _masterGain.connect(_audioCtx.destination); }
+    var t=_audioCtx.currentTime;
+    var scale=[0,2,4,7,9,12,14,16,19,21,24];
+    var step=scale[Math.min(Math.floor(combo/2),scale.length-1)];
+    var f=880*Math.pow(2,step/12); /* A5 থেকে উপরে */
+    function tone(type,freq,at,dur,vol,sweepTo){
+      var o=_audioCtx.createOscillator(),g=_audioCtx.createGain();
+      o.type=type; o.frequency.setValueAtTime(freq,t+at);
+      if(sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo,t+at+dur);
+      g.gain.setValueAtTime(0.0001,t+at);
+      g.gain.exponentialRampToValueAtTime(vol,t+at+0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+at+dur);
+      o.connect(g); g.connect(_masterGain); o.start(t+at); o.stop(t+at+dur+0.02);
+    }
+    _soundN++;
+    tone('sine',f*0.55,0,0.07,0.10,f*0.9);        /* pop */
+    tone('triangle',f,0.01,0.14,0.16);             /* coin ding */
+    tone('sine',f*2.76,0.01,0.09,0.05);           /* metallic ঝিলিক */
+    tone('triangle',f*1.5,0.045,0.12,0.10);       /* দ্বিতীয় ding */
+    setTimeout(function(){_soundN--;},220);
+    if(combo>0 && combo%10===0){ /* milestone sparkle */
+      tone('sine',f*2,0.09,0.16,0.08);
+      tone('sine',f*2.5,0.14,0.18,0.07);
+    }
+  }catch(e){}
+}
 function tapCombo(){
   var now=Date.now();
   _combo = (now-_comboT<900) ? _combo+1 : 1; _comboT=now;
-  if (now - _lastSound < 140) { /* fast tap-এ sound cap, hang নয় */ }
-  else try{
-    _lastSound = now;
-    _audioCtx=_audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-    if (_audioCtx.state === 'suspended') _audioCtx.resume();
-    var o=_audioCtx.createOscillator(),g=_audioCtx.createGain();
-    o.frequency.value=520+Math.min(_combo,20)*28; o.type='sine';
-    g.gain.setValueAtTime(0.05,_audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001,_audioCtx.currentTime+0.09);
-    o.connect(g); g.connect(_audioCtx.destination); o.start(); o.stop(_audioCtx.currentTime+0.1);
-  }catch(e){}
+  /* sound cap: 60ms-এর আগে নয়, একসঙ্গে সর্বোচ্চ 5টা — fast tap-এ hang নয় */
+  if (now - _lastSound >= 60 && _soundN < 5) { _lastSound = now; coinDing(_combo); }
   if(_combo>0 && _combo%10===0 && _floatN<6){
     var card=$('mine-card');
     if(card){var f=document.createElement('span');f.className='mine-float';
