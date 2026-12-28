@@ -86,7 +86,7 @@ DEFAULT_SETTINGS = {
     # Joy Coin উত্তোলন: ১৫,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 7500,           # কত কয়েনে ১ ডলার
-    "sell_min_coins": 15000,              # ন্যূনতম উত্তোলন (কয়েন)
+    "sell_min_coins": 0,              # ন্যূনতম উত্তোলন (কয়েন)
     "settings_version": 15,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     # বাকি বিজ্ঞাপন (2026-12-26): streak বাঁচানো, task coin দ্বিগুণ,
     # daily quest, tab বদলে interstitial — সব admin on/off করা যায়
@@ -118,7 +118,7 @@ DEFAULT_SETTINGS = {
     "new_task_msg_enabled": 1,            # নতুন task/campaign এলে সবাইকে মেসেজ
     # Mining (2026-12-28): JoyGram এখন mining-first, task শুধু admin দেবে
     "mining_enabled": 1, "mine_tap_coins": 1, "mine_energy_max": 1000,
-    "mine_refill_hours": 6, "mine_daily_cap": 2000,
+    "mine_refill_hours": 6, "mine_daily_cap": 0,
     "mine_upgrade_base": 500, "mine_refill_ad_limit": 5,
     "swap_open_at": 1803578400,  # 2027-02-26 ঢাকা (৬০ দিন পর swap খুলবে)
     # Estimated swap rate (ভুয়া দাম নয়): base rate + ad income pool / supply
@@ -246,6 +246,33 @@ def restore_settings_20261228():
     return {"ok": True, "already_done": False,
             "before": before, "after": _report(after_raw)}
 
+def unlimited_20261228():
+    """একবারের (জয়ের নির্দেশ 2026-12-28): unlimited mining
+    (mine_daily_cap=0) + swap minimum নেই (sell_min_coins=0)।
+    বাকি admin setting অক্ষত; flag থাকলে আবার চলে না, পরে admin
+    panel থেকে বদলালে সেটাই থাকবে।"""
+    init_db()
+    with db() as c:
+        done = c.execute(
+            "SELECT 1 AS n FROM meta"
+            " WHERE key='unlimited_20261228'").fetchone()
+    saved = _read_saved_settings() or {}
+    if done:
+        return {"ok": True, "already_done": True,
+                "mine_daily_cap": saved.get("mine_daily_cap"),
+                "sell_min_coins": saved.get("sell_min_coins")}
+    new = dict(saved)
+    new["mine_daily_cap"] = 0
+    new["sell_min_coins"] = 0
+    _write_settings_raw(new)
+    with db() as c:
+        c.execute("INSERT OR IGNORE INTO meta(key,value)"
+                  " VALUES('unlimited_20261228','1')")
+    raw = _read_saved_settings() or {}
+    return {"ok": True, "already_done": False,
+            "mine_daily_cap": raw.get("mine_daily_cap"),
+            "sell_min_coins": raw.get("sell_min_coins")}
+
 def save_settings(new):
     """যাচাই করে সেটিংস সেভ। ভুল মান বাদ/সীমার মধ্যে আনা হয়।"""
     # DB পড়তে না পারলে exception — default দিয়ে overwrite নয়
@@ -278,7 +305,7 @@ def save_settings(new):
                       ("interstitial_cooldown_min",0,1440),
                       ("sell_enabled",0,1),
                       ("sell_coins_per_usd",1,100000000),
-                      ("sell_min_coins",1,100000000),("reminders_enabled",0,1),
+                      ("sell_min_coins",0,100000000),("reminders_enabled",0,1),
                       ("ad_watch_enabled",0,1),
                       ("streak_save_enabled",0,1),
                       ("task_double_enabled",0,1),
@@ -2180,7 +2207,7 @@ def send_reminder(user, kind, **fmt):
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
-            {"text": t["btn"], "web_app": {"url": PUBLIC_URL + "/?v=20261228g"}}]]}
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def reminder_job():
@@ -2253,7 +2280,7 @@ def flush_task_news(force=False):
     if PUBLIC_URL:
         payload_base["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL + "/?v=20261228g"}}]]}
+             "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}]]}
     sent = 0
     for u in rows:
         if u["id"] in exclude or u["id"] in ADMIN_IDS:
@@ -2299,8 +2326,8 @@ DAILY_MSG_POOL = [
      "📺 One ad = {ad_coins} coins, up to {ad_limit} a day!"),
     ("🔥 Streak বাঁচাও — ৭ম দিনে বড় bonus!",
      "🔥 Keep your streak — big bonus on day 7!"),
-    ("🔄 আর {left} coin হলেই swap!",
-     "🔄 Only {left} coins left to swap!"),
+    ("♾️ Unlimited mining — সব coin swap হবে!",
+     "♾️ Unlimited mining — swap ALL your coins!"),
     ("⭐ বন্ধুরা task করলেও তুমি commission পাও!",
      "⭐ Earn commission when your friends do tasks!"),
     ("🌅 নতুন দিন, নতুন task — coin জমাও!",
@@ -2321,8 +2348,8 @@ DAILY_MSG_POOL = [
      "🎉 Don't fall behind — grab today's chance!"),
     ("🔑 প্রতিদিন এলেই coin বাড়ে — bonus নাও!",
      "🔑 Show up daily, coins grow — claim your bonus!"),
-    ("🔄 {sell_min} coin হলেই swap, live Swap rate-এ!",
-     "🔄 Swap from {sell_min} coins at the live Swap rate!"),
+    ("🔄 Swap-এর দিন সব coin swap, live Swap rate-এ!",
+     "🔄 Swap ALL your coins at the live Swap rate!"),
     ("🌟 নতুন task এসেছে কিনা দেখেছো?",
      "🌟 Checked for new tasks today?"),
     ("👑 সপ্তাহের সেরা হতে বেশি বিজ্ঞাপন দেখো!",
@@ -2339,8 +2366,8 @@ DAILY_MSG_POOL = [
      "🔔 Bonus, spin, quest — all ready for you!"),
     ("🌻 শুভ দিন! একটু হাসো, একটু coin জমাও!",
      "🌻 Great day! Smile a little, earn a little!"),
-    ("🏁 Withdraw-এর দৌড়ে আর {left} coin বাকি!",
-     "🏁 {left} coins to go to swap!"),
+    ("🏁 যত coin জমাবে, সবই swap হবে!",
+     "🏁 Every coin you earn can be swapped!"),
     ("👀 আজকের bonus এখনো নেওয়া হয়নি তো?",
      "👀 Haven't claimed today's bonus yet?"),
     ("🤔 দিনে ৫ মিনিটেই মাসে অনেক coin!",
@@ -2420,7 +2447,7 @@ def _send_daily_msg(user, slot, st):
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL + "/?v=20261228g"}}]]}
+             "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def daily_msg_job(force_slot=None):
@@ -2734,20 +2761,26 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "menu20261228g":
+            if _qs.get("setup", [""])[0] == "menu20261228h":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228g'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228h'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228g','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228h','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "unlimited20261228":
+                try:
+                    return self.send_json(unlimited_20261228())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "unlimited_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "settings_restore_20261228":
                 # একবারের settings restore (ad 120, commission 40%),
                 # বাকি raw মান অক্ষত; flag থাকলে আবার চলে না
@@ -3906,14 +3939,16 @@ class handler(BaseHTTPRequestHandler):
                     "error": "Swap is currently closed. Please try again later."})
             _price = estimated_price(st)["price_usd"]
             rate = max(1, int(round(1.0 / _price))) if _price else 7500
-            min_coins = max(1, int(st.get("sell_min_coins", 15000)))
+            min_coins = max(0, int(st.get("sell_min_coins", 0)))
             try:
                 coins = int(data.get("coins", 0))
             except (TypeError, ValueError):
                 coins = 0
-            if coins < min_coins:
+            if coins <= 0 or coins < min_coins:
                 return self.send_json({"ok": False,
-                    "error": f"Minimum swap is {min_coins:,} Joy Coin."})
+                    "error": (f"Minimum swap is {min_coins:,} Joy Coin."
+                              if min_coins > 0 else
+                              "Enter how many Joy Coin to swap.")})
             usd_cents = int(round(coins * _price * 100))
             if usd_cents <= 0:
                 return self.send_json({"ok": False,
@@ -4591,7 +4626,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL + "/?v=20261228g"}}})
+                    "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -4600,7 +4635,7 @@ class handler(BaseHTTPRequestHandler):
                     if PUBLIC_URL:
                         payload["reply_markup"] = {"inline_keyboard": [[
                             {"text": "🛠 অ্যাডমিন প্যানেল",
-                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=20261228g"}}]]}
+                             "web_app": {"url": PUBLIC_URL + "/?admin=1&v=20261228h"}}]]}
                     tg_api("sendMessage", payload)
                 else:
                     tg_api("sendMessage", {"chat_id": chat_id,
@@ -4644,7 +4679,7 @@ class handler(BaseHTTPRequestHandler):
                              "url": f"https://t.me/{_ch}"}]]
                     if PUBLIC_URL:
                         _kb.append([{"text": _app_lbl,
-                                     "web_app": {"url": PUBLIC_URL + "/?v=20261228g"}}])
+                                     "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}])
                     tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
                                            "reply_markup": {"inline_keyboard": _kb}})
                     return self.send_json({"ok": True})
@@ -4653,13 +4688,13 @@ class handler(BaseHTTPRequestHandler):
                                    "🎁 Tap mining করে Joy Coin আয় করো\n"
                                    "📺 বিজ্ঞাপন দেখলেও কয়েন\n"
                                    f"👥 বন্ধুকে ডাকলে দুজনেই {_st['ref_join_bonus']} কয়েন বোনাস\n"
-                                   f"🔄 {max(1, int(_st.get('sell_min_coins', 15000))):,} কয়েন হলেই swap — live Swap rate app-এ দেখা যাবে\n"
+                                   "♾️ Unlimited mining — swap-এর দিন সব কয়েন swap, live Swap rate app-এ দেখা যাবে\n"
                                    "⛏️ Tap mining করে coin জমাও, ad দেখলে 2× boost\n\n"
                                    "নিচের বাটনে চাপ দিয়ে শুরু করো 👇"}
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL + "/?v=20261228g"}}]]}
+                         "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
@@ -4686,7 +4721,7 @@ def setup_bot():
     if PUBLIC_URL:
         _menu = tg_api("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": "Open App",
-            "web_app": {"url": PUBLIC_URL + "/?v=20261228g"}}})
+            "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "edited_message", "chat_member",
                                                         "pre_checkout_query",

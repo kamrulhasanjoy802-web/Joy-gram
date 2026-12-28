@@ -786,11 +786,11 @@ setTimeout(function(){
     </div>
     <canvas id="price-chart" width="640" height="200"></canvas>
     </div>
-    <div class="mine-sub" id="mine-sub">প্রতি tap-এ +1 coin · ad দেখলে 2× boost!</div>
+    <div class="mine-sub" id="mine-sub">♾️ Unlimited mining · প্রতি tap-এ coin · ad দেখলে 2× boost!</div>
     <div class="coin-wrap"><button class="mine-coin" id="mine-coin" aria-label="Mining tap"><b>J</b></button></div>
     <div class="mine-meta"><span>⚡ Energy <span class="num" id="mine-energy-txt">1000 / 1000</span></span><span>আজ <span class="num" id="mine-today">0</span> coin</span></div>
     <div class="mine-energy"><i id="mine-energy-bar" style="width:100%"></i></div>
-    <div class="mine-meta ms-meta2"><span id="mine-refill-txt">Energy পুরো আছে</span><span>Swap পর্যন্ত <span class="num" id="approx">15,000</span> বাকি</span></div>
+    <div class="mine-meta ms-meta2"><span id="mine-refill-txt">Energy পুরো আছে</span><span id="swap-left-wrap">♾️ সব coin swap হবে</span></div>
     <div class="mine-actions">
       <button class="mine-boost-btn" onclick="mineBoostAd()">📺 Ad = 2× Mining</button>
       <button class="mine-refill-btn" onclick="mineRefillAd()">⚡ Ad = Energy ভরো</button>
@@ -805,7 +805,7 @@ setTimeout(function(){
   </div>
     <button class="wd-card" id="wd-card" onclick="goWithdraw()">
     <b id="wd-title">🔄 Swap — Joy Coin বদলাও</b>
-    <span id="wd-sub">15,000 Joy Coin হলেই swap · live Swap rate অনুযায়ী USDT</span>
+    <span id="wd-sub">♾️ Unlimited mining — সব Joy Coin swap · live Swap rate অনুযায়ী USDT</span>
     <span style="display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:10px;max-width:78%;overflow:hidden"><span id="wd-prog" style="display:block;height:100%;width:0%;border-radius:99px;background:#ffd75e;transition:width .5s"></span></span>
     <span id="wd-prog-txt" style="font-size:12px;margin-top:5px"></span>
   </button>
@@ -1864,7 +1864,7 @@ function settingsForm(){
     + 'USDT পাঠিয়ে অ্যাডমিন প্যানেলের "উত্তোলনের আবেদন" থেকে Paid দেবে।</p>'
     + row("set-sellEnabled","উত্তোলন চালু (১) / বন্ধ (০)", st.sell_enabled == null ? 1 : st.sell_enabled)
     + row("set-sellRate","কত কয়েনে ১ ডলার (হার)", st.sell_coins_per_usd || 7500)
-    + row("set-sellMin","ন্যূনতম swap (কয়েন)", st.sell_min_coins || 15000)
+    + row("set-sellMin","ন্যূনতম swap (কয়েন, 0 = minimum নেই, সব coin swap)", st.sell_min_coins == null ? 0 : st.sell_min_coins)
     + '<h3 style="margin-top:18px">⛏️ Mining + Swap</h3>'
     + row("set-miningEnabled","Mining চালু (১) / বন্ধ (০)", st.mining_enabled == null ? 1 : st.mining_enabled)
     + row("set-mineTap","প্রতি tap-এ coin (level 0)", st.mine_tap_coins == null ? 1 : st.mine_tap_coins)
@@ -2077,15 +2077,17 @@ function toast(msg){
 /* ── balance / stats render ── */
 function updateWdCard(){
   var card = document.getElementById("wd-card"); if (!card) return;
-  var min = SETTINGS.sellMin || 15000, rate = SETTINGS.sellRate || 7500;
+  var min = SETTINGS.sellMin || 0, rate = SETTINGS.sellRate || 7500;
   card.style.display = SETTINGS.sellEnabled ? "" : "none";
   var usd = (min / rate);
   var usdTxt = "$" + (Math.round(usd * 100) / 100).toString().replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");
-  $("wd-sub").textContent = fmt(min) + " Joy Coin = " + usdTxt + " USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট";
+  $("wd-sub").textContent = min > 0
+    ? fmt(min) + " Joy Coin = " + usdTxt + " USDT · Binance / Bybit সহ ৮টি ওয়ালেটে পেমেন্ট"
+    : "♾️ Unlimited mining — swap-এর দিন সব Joy Coin বদলে USDT";
   var _pf = document.getElementById("pf-wd-rate");
-  if (_pf) _pf.textContent = fmt(min) + " = " + usdTxt;
+  if (_pf) _pf.textContent = min > 0 ? fmt(min) + " = " + usdTxt : "সব coin swap";
   var bal = Math.max(0, S.balance || 0);
-  var pct = Math.min(100, Math.floor(bal * 100 / min));
+  var pct = min > 0 ? Math.min(100, Math.floor(bal * 100 / min)) : 100;
   $("wd-prog").style.width = pct + "%";
   var swapAt = SETTINGS.swapOpenAt || 1803578400;
   var leftSec = Math.max(0, swapAt - Math.floor(Date.now()/1000));
@@ -2094,8 +2096,9 @@ function updateWdCard(){
     ? "🔄 Swap খুলতে আর " + dLeft + " দিন " + hLeft + " ঘণ্টা"
     : "🔄 Swap খুলে গেছে — Joy Coin বদলাও";
   $("wd-prog-txt").textContent = leftSec > 0
-    ? "⏳ Swap countdown: " + dLeft + " দিন " + hLeft + " ঘণ্টা বাকি · ব্যালান্স " + fmt(bal) + " / " + fmt(min)
-    : (bal >= min ? "🎉 তুমি swap করতে পারো — এখনই আবেদন করো!"
+    ? "⏳ Swap countdown: " + dLeft + " দিন " + hLeft + " ঘণ্টা বাকি · ব্যালান্স " + fmt(bal)
+      + (min > 0 ? " / " + fmt(min) : " · সব coin swap হবে ♾️")
+    : (min <= 0 || bal >= min ? "🎉 তুমি swap করতে পারো — সব coin আবেদন করো!"
        : "তোমার ব্যালান্স " + fmt(bal) + " / " + fmt(min) + " — আর " + fmt(min-bal) + " কয়েন হলেই swap");
   var mLeft = Math.floor(leftSec%3600/60), sLeft = leftSec%60;
   var swapDate = new Date(swapAt*1000).toLocaleDateString("en-GB",
@@ -2104,7 +2107,7 @@ function updateWdCard(){
   if (sbT) sbT.textContent = leftSec > 0
     ? dLeft + " দিন " + hLeft + " ঘণ্টা" : "খুলে গেছে 🎉";
   var sbS = document.getElementById("swap-big-sub");
-  if (sbS) sbS.textContent = "Joy Coin বদলে USDT · " + swapDate;
+  if (sbS) sbS.textContent = "♾️ Unlimited mining · সব coin swap · " + swapDate;
   var ps = document.getElementById("price-swap");
   if (ps) ps.textContent = leftSec > 0 ? dLeft + " দিন বাকি" : "খুলে গেছে";
   var sc = document.getElementById("swap-countdown");
@@ -2116,8 +2119,9 @@ function updateWdCard(){
       + "<div class=\"swap-box\"><b class=\"num\">" + hLeft + "</b><small>ঘণ্টা</small></div>"
       + "<div class=\"swap-box\"><b class=\"num\">" + mLeft + "</b><small>মিনিট</small></div>"
       + "<div class=\"swap-box\"><b class=\"num\">" + sLeft + "</b><small>সেকেন্ড</small></div></div>"
-      + "<div class=\"swap-prog-txt\">তোমার ব্যালান্স " + fmt(bal) + " / " + fmt(min)
-      + " Joy Coin" + (bal >= min ? " — তৈরি! 🎉" : " · আর " + fmt(min-bal) + " coin হলেই swap") + "</div>"
+      + "<div class=\"swap-prog-txt\">তোমার ব্যালান্স " + fmt(bal) + " Joy Coin"
+      + (min > 0 ? " / " + fmt(min) + (bal >= min ? " — তৈরি! 🎉" : " · আর " + fmt(min-bal) + " coin হলেই swap")
+                 : " · ♾️ Unlimited mining, সব coin swap হবে") + "</div>"
       + "<div class=\"swap-prog\"><i style=\"width:" + pct + "%\"></i></div>"
     : "<div class=\"swap-date\">📅 " + swapDate + "</div><h3>🔄 SWAP খুলে গেছে!</h3>"
       + "<div class=\"swap-prog-txt\">Joy Coin বদলে এখনই USDT নাও 🎉</div>";
@@ -2145,7 +2149,7 @@ function renderBalance(){ saveState();
   document.querySelectorAll('.bal-num').forEach(function(el){
     el.textContent = el.closest('.menu') ? fmt(S.balance)+' Joy Coin' : fmt(S.balance);
   });
-  $('approx').textContent = fmt(Math.max(0,(SETTINGS.sellMin||15000)-S.balance));
+  var _ap=$('approx'); if(_ap) _ap.textContent = fmt(Math.max(0,(SETTINGS.sellMin||0)-S.balance));
   $('st-earned').textContent = fmt(S.earned);
   $('st-spent').textContent = fmt(S.spent);
   $('st-refs').textContent = S.refCount;
@@ -2671,15 +2675,15 @@ var SELL = {wallet:{provider:"",network:"",address:"",saved:false}, sales:[],
 function sellRate(){ return Math.max(1, SETTINGS.sellRate || 7500); }
 function renderSell(){
   var card = $("sell-card"); if (!card) return;
-  var rate = sellRate(), min = SETTINGS.sellMin || 15000;
-  $("sell-rate").textContent = fmt(min) + " Joy Coin = $" + (min / rate).toFixed(2);
+  var rate = sellRate(), min = SETTINGS.sellMin || 0;
+  $("sell-rate").textContent = min > 0 ? fmt(min) + " Joy Coin = $" + (min / rate).toFixed(2) : "♾️ সব Joy Coin swap করা যাবে — minimum নেই";
   var swapLeft = Math.max(0, (SETTINGS.swapOpenAt || 1803578400) - Math.floor(Date.now()/1000));
   $("sell-note").textContent = swapLeft > 0
-    ? "🔄 Swap opens in " + Math.floor(swapLeft/86400) + " days. Keep mining and save your Joy Coin — then swap to USDT (minimum " + fmt(min) + " Joy Coin). You can save your wallet now."
+    ? "🔄 Swap opens in " + Math.floor(swapLeft/86400) + " days. Unlimited mining — keep earning, then swap ALL your Joy Coin to USDT" + (min > 0 ? " (minimum " + fmt(min) + " Joy Coin)" : ", no minimum") + ". You can save your wallet now."
     : (SETTINGS.sellEnabled
-      ? "Swap your Joy Coin to USDT. Minimum " + fmt(min) + " Joy Coin. Payment is sent in USDT to your saved wallet after admin approval. Coins are held while your request is pending."
+      ? "Swap ALL your Joy Coin to USDT" + (min > 0 ? ". Minimum " + fmt(min) + " Joy Coin" : " — no minimum") + ". Payment is sent in USDT to your saved wallet after admin approval. Coins are held while your request is pending."
       : "Swap is currently closed. Please try again later.");
-  $("sell-amount").placeholder = String(min);
+  $("sell-amount").placeholder = min > 0 ? String(min) : "সব coin";
   $("sell-btn").disabled = !SETTINGS.sellEnabled || swapLeft > 0;
   $("sell-btn").textContent = swapLeft > 0 ? "⏳ Swap খুলতে " + Math.floor(swapLeft/86400) + " দিন বাকি" : "🔄 Swap";
   var pc = $("sell-providers");
@@ -3149,7 +3153,7 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:null, adLimit:null,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
-  sellEnabled:1, sellRate:144927, sellMin:15000, swapOpenAt:1803578400, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
+  sellEnabled:1, sellRate:144927, sellMin:0, swapOpenAt:1803578400, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
@@ -3205,7 +3209,7 @@ function applyServerSettings(st){
   if (st.interstitial_cooldown_min != null) SETTINGS.interCooldownMin = st.interstitial_cooldown_min;
   if (st.sell_enabled != null) SETTINGS.sellEnabled = st.sell_enabled;
   if (st.sell_coins_per_usd) SETTINGS.sellRate = st.sell_coins_per_usd;
-  if (st.sell_min_coins) SETTINGS.sellMin = st.sell_min_coins;
+  if (st.sell_min_coins != null) SETTINGS.sellMin = st.sell_min_coins;
   if (st.swap_open_at) SETTINGS.swapOpenAt = st.swap_open_at;
   if (st.reminders_enabled != null) SETTINGS.reminders = st.reminders_enabled;
   if (st.force_join_enabled != null) SETTINGS.forceJoin = st.force_join_enabled;
@@ -3572,7 +3576,7 @@ setTimeout(maybeShowInterstitial, 60000);
 /* ═══ Mining (2026-12-28) ═══ */
 var MINE = {energy:1000, energy_max:1000, power:1, power_lvl:0, energy_lvl:0,
   refill_lvl:0, costs:{power:500,energy:400,refill:600}, today:0, total:0,
-  daily_cap:2000, refill_in:0, boost:false};
+  daily_cap:0, refill_in:0, boost:false};
 var MINERS = [];
 var _minePending = 0, _mineTimer = null, _mineFlushing = false;
 function renderMine(){
@@ -3581,7 +3585,7 @@ function renderMine(){
   $('mine-energy-bar').style.width = Math.max(0, Math.min(100, MINE.energy*100/Math.max(1,MINE.energy_max))) + '%';
   $('mine-today').textContent = fmt(MINE.today || 0);
   $('mine-total').textContent = fmt(MINE.total || 0);
-  $('mine-sub').textContent = 'প্রতি tap-এ +' + MINE.power + ' coin'
+  $('mine-sub').textContent = '♾️ Unlimited · প্রতি tap-এ +' + MINE.power + ' coin'
     + (MINE.boost ? ' · 🔥 2× BOOST চলছে!' : ' · ad দেখলে 2× boost!');
   $('mine-refill-txt').textContent = MINE.energy >= MINE.energy_max
     ? '⚡ Energy পুরো আছে'
@@ -3597,7 +3601,7 @@ function renderBoost(){
   ];
   el.innerHTML = '<p class="note" style="margin:0 2px 10px">💰 তোমার ব্যালান্স: <b class="num">'
     + fmt(S.balance || 0) + ' Joy Coin</b> · আজ mining ' + fmt(MINE.today || 0)
-    + ' / ' + fmt(MINE.daily_cap || 2000) + ' coin</p>'
+    + (MINE.daily_cap > 0 ? ' / ' + fmt(MINE.daily_cap) + ' coin' : ' coin · ♾️ Unlimited') + '</p>'
     + rows.map(function(r){
     var afford = (S.balance || 0) >= r[4];
     return '<div class="card up-card"><div class="grow"><b>' + r[1] + ' · Lv ' + r[3] + '</b>'
@@ -3860,8 +3864,8 @@ function renderPrice(){
   if (PRICE.coins_per_usd) { SETTINGS.sellRate = PRICE.coins_per_usd;
     var sr = $('sell-rate');
     if (sr) sr.textContent = '1 Joy Coin = ' + fmtPrice(_serverPrice)
-      + ' · ' + fmt(SETTINGS.sellMin||15000) + ' coin ≈ $'
-      + ((SETTINGS.sellMin||15000)*_serverPrice).toFixed(2);
+      + ' · ' + fmt(SETTINGS.sellMin||0) + ' coin ≈ $'
+      + ((SETTINGS.sellMin||0)*_serverPrice).toFixed(2);
     if (typeof sellCalc === 'function') sellCalc(); }
   var sup = $('price-supply');
   if (sup) sup.textContent = 'Supply ' + fmt(PRICE.supply||0);
