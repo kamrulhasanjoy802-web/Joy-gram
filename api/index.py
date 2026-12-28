@@ -28,7 +28,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "").split("?")[0].rstrip("/")
 ADMIN_IDS = {int(x) for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip().isdigit()}
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 CRON_SECRET = os.environ.get("CRON_SECRET", "")
@@ -272,6 +272,51 @@ def unlimited_20261228():
     return {"ok": True, "already_done": False,
             "mine_daily_cap": raw.get("mine_daily_cap"),
             "sell_min_coins": raw.get("sell_min_coins")}
+
+def broadcast_unlimited_20261228():
+    """একবারের broadcast (জয়ের নির্দেশ 2026-12-28): unlimited mining,
+    ad 120 coin, swap 26 Feb 2027। Meta flag আগে বসে, duplicate নয়।"""
+    init_db()
+    with db() as c:
+        done = c.execute(
+            "SELECT 1 AS n FROM meta"
+            " WHERE key='broadcast_unlimited_20261228'").fetchone()
+        if done:
+            return {"ok": True, "already_done": True, "sent": 0}
+        c.execute("INSERT INTO meta(key,value)"
+                  " VALUES('broadcast_unlimited_20261228','1')")
+        ids = [r["id"] for r in c.execute(
+            "SELECT id FROM users WHERE banned=0 ORDER BY id LIMIT 500")]
+        total = c.execute(
+            "SELECT COUNT(*) AS n FROM users WHERE banned=0").fetchone()["n"]
+    text = ("♾️ JoyGram-এ এখন Unlimited Mining!\n"
+            "📺 Ad দেখলেই +120 coin · 🔄 Swap 26 February 2027, "
+            "সব coin swap হবে · live Swap rate app-এই 📈\n\n"
+            "♾️ Unlimited mining is here! Watch an ad, get +120 coins. "
+            "Swap opens 26 February 2027 — swap ALL your coins at the "
+            "live Swap rate 📈")
+    payload = {"text": text}
+    if PUBLIC_URL:
+        payload["reply_markup"] = {"inline_keyboard": [[
+            {"text": "🚀 অ্যাপ খোলো / Open App",
+             "web_app": {"url": PUBLIC_URL + "/?v=20261228h"}}]]}
+    sent = sum(1 for i in ids
+               if tg_api("sendMessage", dict(payload, chat_id=i)).get("ok"))
+    chan_text = "\n".join([
+        "♾️🔥 Unlimited Mining চালু! 🔥♾️", "",
+        "⛏️ যত খুশি tap, যত খুশি Joy Coin — কোনো সীমা নেই!",
+        "📺 Ad দেখলেই +120 coin",
+        "🔄 Swap: 26 February 2027 — সব coin swap হবে, live Swap rate app-এই 📈",
+        "", "👉 এখনই শুরু করো: https://t.me/joygrom_bot"])
+    chan = tg_api("sendMessage", {"chat_id": "@joygramofficial",
+                                  "text": chan_text})
+    chan_id = ((chan.get("result") or {}).get("message_id")
+               if chan.get("ok") else None)
+    return {"ok": True, "already_done": False, "sent": sent,
+            "total": total, "truncated": total > len(ids),
+            "channel_post": (f"https://t.me/joygramofficial/{chan_id}"
+                             if chan_id else None),
+            "channel_error": None if chan_id else str(chan)[:200]}
 
 def save_settings(new):
     """যাচাই করে সেটিংস সেভ। ভুল মান বাদ/সীমার মধ্যে আনা হয়।"""
@@ -2761,20 +2806,26 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "menu20261228h3":
+            if _qs.get("setup", [""])[0] == "menu20261228h4":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228h3'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228h4'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228h3','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228h4','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "broadcast_unlimited_20261228":
+                try:
+                    return self.send_json(broadcast_unlimited_20261228())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "broadcast_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "unlimited20261228":
                 try:
                     return self.send_json(unlimited_20261228())
