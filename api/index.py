@@ -301,7 +301,7 @@ def broadcast_unlimited_20261228():
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
     sent = sum(1 for i in ids
                if tg_api("sendMessage", dict(payload, chat_id=i)).get("ok"))
     chan_text = "\n".join([
@@ -2266,7 +2266,7 @@ def send_reminder(user, kind, **fmt):
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
-            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}]]}
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def reminder_job():
@@ -2339,7 +2339,7 @@ def flush_task_news(force=False):
     if PUBLIC_URL:
         payload_base["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
     sent = 0
     for u in rows:
         if u["id"] in exclude or u["id"] in ADMIN_IDS:
@@ -2506,7 +2506,7 @@ def _send_daily_msg(user, slot, st):
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def daily_msg_job(force_slot=None):
@@ -2820,16 +2820,16 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "menu20261228s":
+            if _qs.get("setup", [""])[0] == "menu20261228t":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228s'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228t'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228s','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228t','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
@@ -3103,7 +3103,9 @@ class handler(BaseHTTPRequestHandler):
                     ).fetchone()["n"]})
             if path == "/api/leaderboard":
                 rows = [dict(r) for r in c.execute(
-                    "SELECT name,earned FROM users ORDER BY earned DESC LIMIT 5")]
+                    "SELECT id,name,earned FROM users ORDER BY earned DESC LIMIT 10")]
+                for r in rows:
+                    r["me"] = (r.pop("id") == user["id"])
                 st = get_settings()
                 wk, sd, ed, ends_at = ad_week_bounds()
                 prizes = (list(st.get("ad_watch_prizes") or [1000, 500, 300])
@@ -3117,10 +3119,32 @@ class handler(BaseHTTPRequestHandler):
                     r["eligible"] = int(r["ads"]) >= int(min_ads[i])
                     r["me"] = (r["id"] == user["id"])
                 miners = [dict(r) for r in c.execute(
-                    "SELECT name,mine_total FROM users WHERE mine_total>0 ORDER BY mine_total DESC LIMIT 5")]
+                    "SELECT id,name,mine_total FROM users WHERE mine_total>0 ORDER BY mine_total DESC LIMIT 10")]
+                for r in miners:
+                    r["me"] = (r.pop("id") == user["id"])
+                referrers = [dict(r) for r in c.execute(
+                    "SELECT u.id AS id,u.name AS name,COUNT(r.id) AS refs "
+                    "FROM users u JOIN users r ON r.referrer=u.id "
+                    "GROUP BY u.id,u.name ORDER BY refs DESC LIMIT 10")]
+                for r in referrers:
+                    r["me"] = (r.pop("id") == user["id"])
+                my_refs = c.execute(
+                    "SELECT COUNT(*) AS n FROM users WHERE referrer=?",
+                    (user["id"],)).fetchone()["n"]
+                my_ranks = {
+                    "earner": c.execute(
+                        "SELECT COUNT(*) AS n FROM users WHERE earned>?",
+                        (user.get("earned") or 0,)).fetchone()["n"] + 1,
+                    "referral": c.execute(
+                        "SELECT COUNT(*) AS n FROM (SELECT COUNT(*) AS k "
+                        "FROM users WHERE referrer IS NOT NULL "
+                        "GROUP BY referrer) WHERE k>?",
+                        (my_refs,)).fetchone()["n"] + 1,
+                    "my_refs": my_refs}
                 total_users = c.execute(
                     "SELECT COUNT(*) AS n FROM users").fetchone()["n"]
                 return self.send_json({"ok": True, "leaders": rows, "miners": miners,
+                    "referrers": referrers, "my_ranks": my_ranks,
                     "total_users": total_users,
                     "ad_watch": {"enabled": bool(st.get("ad_watch_enabled", 1)),
                                  "prizes": [int(x) for x in prizes],
@@ -4711,7 +4735,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}})
+                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -4764,7 +4788,7 @@ class handler(BaseHTTPRequestHandler):
                              "url": f"https://t.me/{_ch}"}]]
                     if PUBLIC_URL:
                         _kb.append([{"text": _app_lbl,
-                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}])
+                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}])
                     tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
                                            "reply_markup": {"inline_keyboard": _kb}})
                     return self.send_json({"ok": True})
@@ -4779,7 +4803,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}]]}
+                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
@@ -4806,7 +4830,7 @@ def setup_bot():
     if PUBLIC_URL:
         _menu = tg_api("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": "Open App",
-            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228s"}}})
+            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228t"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "edited_message", "chat_member",
                                                         "pre_checkout_query",
