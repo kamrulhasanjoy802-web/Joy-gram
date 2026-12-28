@@ -226,7 +226,7 @@ body{background:
   radial-gradient(760px 460px at 92% 0%, rgba(34,158,217,.34), transparent 60%),
   radial-gradient(600px 500px at 50% 110%, rgba(124,92,255,.22), transparent 60%),
   linear-gradient(180deg,var(--bg),var(--bg2));background-attachment:fixed}
-html[data-theme="dark"] body{background:
+html[data-theme="dark"] body.mine-on{background:
   radial-gradient(760px 460px at 12% -6%, rgba(245,166,35,.20), transparent 60%),
   radial-gradient(760px 460px at 92% 0%, rgba(42,171,238,.24), transparent 60%),
   radial-gradient(600px 500px at 50% 110%, rgba(124,92,255,.18), transparent 60%),
@@ -512,7 +512,7 @@ h2{font-size:17px;margin:22px 0 10px}
 <style id="premium-v5">
 /* premium v5 (2026-12-27): dark navy + gold, এক-ফাইলেই */
 html[data-theme="dark"]{--bg:#081020;--bg2:#050b16;--card:#121e36;--card2:#18294a;--ink:#f4f8ff;--muted:#9db1cf;--line:rgba(150,190,240,.18);--gold:#f7b733}
-html[data-theme="dark"] body{background:radial-gradient(720px 460px at 10% -6%,rgba(247,183,51,.34),transparent 62%),radial-gradient(720px 480px at 95% 0%,rgba(42,171,238,.36),transparent 62%),radial-gradient(680px 520px at 50% 108%,rgba(124,92,255,.28),transparent 62%),linear-gradient(180deg,#0c1832,#050b16)}
+html[data-theme="dark"] body.mine-on{background:radial-gradient(720px 460px at 10% -6%,rgba(247,183,51,.34),transparent 62%),radial-gradient(720px 480px at 95% 0%,rgba(42,171,238,.36),transparent 62%),radial-gradient(680px 520px at 50% 108%,rgba(124,92,255,.28),transparent 62%),linear-gradient(180deg,#0c1832,#050b16)}
 .hero{background:linear-gradient(140deg,#0d6ea8,#123a6e 52%,#4a2c8a);border:1.5px solid rgba(255,217,122,.65);box-shadow:0 24px 52px rgba(8,36,86,.65),0 0 0 1px rgba(255,255,255,.06) inset,0 10px 34px rgba(247,183,51,.22);border-radius:28px}
 .hero .bal{font-size:46px;text-shadow:0 3px 18px rgba(0,0,0,.35)}
 html[data-theme="dark"] .card,html[data-theme="dark"] .row-card,html[data-theme="dark"] .stat,html[data-theme="dark"] .quick button,html[data-theme="dark"] .pack,html[data-theme="dark"] .menu,html[data-theme="dark"] details,html[data-theme="dark"] .chip{background:linear-gradient(160deg,rgba(42,64,104,.82),rgba(15,26,48,.72));border:1px solid rgba(160,200,250,.20);box-shadow:0 16px 36px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.09);border-radius:22px}
@@ -780,30 +780,27 @@ body.mine-on .view.on>*{animation:none}
 <style id="premium-v6">
 /* premium v6 (2026-12-28): futuristic crypto — video reference অনুযায়ী
    dark navy, electric blue+purple+gold, glass, glowing mining machine */
-html[data-theme="dark"] body{background:
+html[data-theme="dark"] body.mine-on{background:
  radial-gradient(560px 380px at 50% -6%,rgba(0,191,255,.28),transparent 62%),
  radial-gradient(520px 420px at 92% 88%,rgba(124,92,255,.26),transparent 62%),
  radial-gradient(420px 320px at 4% 70%,rgba(245,166,35,.13),transparent 60%),
  linear-gradient(180deg,#04122e 0%,#020a1f 55%,#010614 100%) fixed,#020a1f}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+body.mine-on:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
  background:linear-gradient(rgba(0,191,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,191,255,.05) 1px,transparent 1px);
  background-size:44px 44px;mask-image:radial-gradient(70% 55% at 50% 30%,#000,transparent)}
-.app{position:relative;z-index:1}
-header{background:rgba(6,20,48,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
- border:1px solid rgba(0,191,255,.22);border-radius:18px;padding:6px 10px;margin-top:6px;
- box-shadow:0 10px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(160,225,255,.18)}
-.head-bal{background:linear-gradient(135deg,rgba(0,191,255,.20),rgba(124,92,255,.20));
+#v-home{position:relative;z-index:1}
+body.mine-on .head-bal{background:linear-gradient(135deg,rgba(0,191,255,.20),rgba(124,92,255,.20));
  border:1px solid rgba(0,212,255,.45);border-radius:99px;box-shadow:0 0 18px rgba(0,191,255,.35)}
-.card,.ref-home,.trust-rules,.stat,.gate-card{
+#v-home .card,#v-home .ref-home,#v-home .trust-rules,#v-home .stat{
  background:linear-gradient(160deg,rgba(16,42,92,.62),rgba(6,18,44,.72))!important;
  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
  border:1px solid rgba(0,191,255,.20)!important;border-radius:20px;
  box-shadow:0 14px 38px rgba(0,0,0,.42),inset 0 1px 0 rgba(170,230,255,.14)}
-.view.on{animation:v6in .32s ease both}
+#v-home.on{animation:v6in .32s ease both}
 @keyframes v6in{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
-button{transition:transform .14s ease,box-shadow .2s ease,filter .2s ease}
-button:active{transform:scale(.955)}
-.btn{background:linear-gradient(135deg,#00c2ff,#7c5cff)!important;color:#fff!important;border:none;
+#v-home button{transition:transform .14s ease,box-shadow .2s ease,filter .2s ease}
+#v-home button:active{transform:scale(.955)}
+#v-home .btn{background:linear-gradient(135deg,#00c2ff,#7c5cff)!important;color:#fff!important;border:none;
  box-shadow:0 8px 24px rgba(0,160,255,.38),inset 0 1px 0 rgba(255,255,255,.35)}
 /* mine screen = glass machine chamber */
 .mine-screen{position:relative;overflow:hidden;border-radius:26px;
@@ -856,11 +853,7 @@ button:active{transform:scale(.955)}
  border:1px solid rgba(255,205,80,.55)!important;box-shadow:0 0 26px rgba(245,166,35,.28)}
 .ref-hook{background:linear-gradient(135deg,rgba(0,191,255,.24),rgba(34,197,94,.22))!important;
  border:1px solid rgba(0,230,190,.45)!important;border-radius:18px}
-nav{background:rgba(4,16,42,.78)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
- border-top:1px solid rgba(0,212,255,.30)!important;box-shadow:0 -16px 42px rgba(0,0,0,.55)}
-nav button.on{background:linear-gradient(160deg,rgba(0,194,255,.38),rgba(124,92,255,.34))!important;color:#dff6ff!important;
- box-shadow:0 0 20px rgba(0,180,255,.4),inset 0 1px 0 rgba(255,255,255,.3)}
-@media (prefers-reduced-motion:reduce){.mine-screen .mine-coin,.coin-wrap:before,.coin-wrap:after,.v6-p,.v6-node,.mine-actions .mine-daily-btn,.view.on{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.mine-screen .mine-coin,.coin-wrap:before,.coin-wrap:after,.v6-p,.v6-node,.mine-actions .mine-daily-btn,#v-home.on{animation:none!important}}
 </style>
 </head>
 <body class="mine-on">
