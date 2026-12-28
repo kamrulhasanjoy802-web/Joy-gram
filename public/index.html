@@ -4142,7 +4142,9 @@ function renderMine(){
 }
 function leagueName(t){return t>=100000?'💎 Diamond':t>=50000?'🏆 Platinum':t>=20000?'🥇 Gold':t>=5000?'🥈 Silver':'🥉 Bronze';}
 function renderBoost(){
-  var lg=$('league-line'); if(lg) lg.textContent='তোমার League: '+leagueName(MINE.total||0)+' · মোট mining '+fmt(MINE.total||0)+' coin';
+  var lg=$('league-line'); if(lg){var _t=MINE.total||0,_next=_t>=100000?null:_t>=50000?100000:_t>=20000?50000:_t>=5000?20000:5000;
+    lg.innerHTML='তোমার League: <b>'+leagueName(_t)+'</b> · মোট mining '+fmt(_t)+' coin'
+    +(_next?'<br>পরের League-এ আর '+fmt(_next-_t)+' coin ⛏️':'<br>সর্বোচ্চ League! 👑');}
   var el = $('upgrade-list'); if (!el) return;
   var rows = [
     ['power','👆 Tap Power','প্রতি tap-এ এখন +' + MINE.power + ' coin', MINE.power_lvl, MINE.costs.power],
