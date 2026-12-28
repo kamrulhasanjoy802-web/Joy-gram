@@ -713,6 +713,28 @@ body.mine-on .view.on>*{animation:none}
 .ad-mini-text b{font-size:16.5px}
 .ad-mini-btn{font-size:14.5px;padding:12px 20px}
 @media (prefers-reduced-motion:reduce){.ad-bar{animation:none}}
+
+/* ═══ Referral hook + trust (2026-12-28) ═══ */
+.ref-hook{flex:none;position:relative;display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;
+ margin-top:8px;padding:10px 12px;border-radius:16px;border:1px solid rgba(14,203,129,.65);color:#eafff5;
+ background:linear-gradient(120deg,rgba(14,203,129,.34),rgba(34,158,217,.30) 58%,rgba(124,92,255,.30));
+ box-shadow:0 12px 28px rgba(14,203,129,.28),inset 0 1px 0 rgba(255,255,255,.28);overflow:hidden}
+.ref-hook:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.28) 48%,transparent 62%);transform:translateX(-120%);animation:swapShine 3.6s ease-in-out infinite}
+.ref-hook-ico{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:21px;
+ background:radial-gradient(circle at 32% 28%,#d8ffe9,#22b573 58%,#0b6e4f);box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 -6px 12px rgba(0,60,35,.45)}
+.ref-hook-main{flex:1;min-width:0;position:relative}
+.ref-hook-main b{display:block;font-size:16.5px;line-height:1.15}
+.ref-hook-main small{display:block;font-size:11.5px;font-weight:800;color:#b9f4d8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ref-hook-go{flex:none;position:relative;background:#fff;color:#0b6e4f;font-weight:900;font-size:13px;padding:9px 13px;border-radius:12px;box-shadow:0 8px 18px rgba(0,0,0,.28)}
+.trust-strip{flex:none;margin-top:7px;text-align:center;color:#a9c3e4;font-size:10.5px;font-weight:700;line-height:1.45}
+.trust-strip b{color:#ffe9b0}
+.trust-rules{margin-top:14px;padding:16px;border-radius:22px;color:#eaf2ff;
+ background:linear-gradient(160deg,#162c52,#0a1830 60%,#050d1c);border:1px solid rgba(255,217,122,.45)}
+.trust-rules b{font-size:17px}
+.trust-rules p{margin:7px 0 0;font-size:13px;line-height:1.55;color:#cfe2ff}
+@media (max-height:700px){.ref-hook{margin-top:6px;padding:8px 10px}.ref-hook-ico{width:34px;height:34px;font-size:18px}.ref-hook-main b{font-size:15px}}
+@media (max-height:600px){.trust-strip{display:none}.ref-hook-main small{display:none}}
+@media (prefers-reduced-motion:reduce){.ref-hook:before{animation:none}}
 </style>
 </head>
 <body class="mine-on">
@@ -813,6 +835,12 @@ setTimeout(function(){
       <div class="ad-bar-text"><b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p id="ad-sub">ছোট্ট বিজ্ঞাপন দেখলেই Joy Coin ব্যালান্সে</p></div>
       <span class="ad-coin-badge"><span class="num" id="ad-coin-badge">—</span><small>COIN</small></span><button class="ad-bar-btn" id="ad-btn" onclick="watchRewardAd()">দেখো ▶</button>
     </div>
+    <button class="ref-hook" onclick="shareRef()" aria-label="বন্ধুকে শেয়ার করো">
+      <span class="ref-hook-ico">👥</span>
+      <span class="ref-hook-main"><b id="ref-hook-title">বন্ধু আনো — দুজনেই coin পাও!</b><small id="ref-hook-sub">বন্ধুর আয়ের commission-ও তোমার</small></span>
+      <span class="ref-hook-go">শেয়ার ›</span>
+    </button>
+    <div class="trust-strip">🛡️ <b id="trust-users">JoyGram</b> · 🏆 Top: <b id="trust-top">—</b><br>♾️ Unlimited mining · swap-এর দিন সব coin · live Swap rate</div>
     <div class="ms-foot"><span id="price-pool"></span><span id="price-supply"></span><span id="mine-total-wrap">মোট mining <span class="num" id="mine-total">0</span></span></div>
   </div>
     <button class="wd-card" id="wd-card" onclick="goWithdraw()">
@@ -827,6 +855,14 @@ setTimeout(function(){
     <p id="ref-home-sub">বন্ধু যোগ দিলেই সে পাবে 200, প্রথম টাস্কে তুমিও 200 — সঙ্গে বন্ধুর আয়ের 10%।</p>
     <p class="ref-mile" id="ref-home-mile"></p>
     <button class="btn" onclick="shareRef()">📤 এখনই শেয়ার করো</button>
+  </div>
+
+  <div class="trust-rules">
+    <b>🛡️ পরিষ্কার নিয়ম, কোনো মিথ্যা প্রতিশ্রুতি নয়</b>
+    <p>⛏️ Unlimited mining — যত tap, তত coin।<br>
+    📈 দাম live Swap rate chart-এ সবার সামনে, বাড়ে-কমে।<br>
+    🔄 Swap-এর তারিখ countdown-এ দেওয়া — ওই দিন সব coin swap হবে, তখনকার rate-এ।<br>
+    👥 বন্ধু আনলে দুজনেই bonus, সঙ্গে বন্ধুর আয়ের commission।</p>
   </div>
 
   <div id="announce-banner" class="card" style="display:none"></div>
@@ -2161,6 +2197,10 @@ function renderRefHome(){
     break;
   }
   $("ref-home-mile").textContent = mile;
+  var ht = $("ref-hook-title"), hs = $("ref-hook-sub");
+  if (ht) ht.textContent = "👥 বন্ধু আনো — দুজনেই +" + fmt(join) + " coin!";
+  if (hs) hs.textContent = "প্রথম টাস্কে +" + fmt(first)
+    + " · বন্ধুর আয়ের " + SETTINGS.commissionPct + "% commission তোমার";
 }
 function renderBalance(){ saveState();
   document.querySelectorAll('.bal-num').forEach(function(el){
@@ -4066,6 +4106,12 @@ function syncFromServer(){
       return {name:l.name || "ইউজার", pts:l.earned, color:colors[i % colors.length]};
     });
     renderLeaders();
+    var tu = document.getElementById("trust-users");
+    if (tu && d.total_users != null)
+      tu.textContent = fmt(d.total_users) + " জন user";
+    var tt = document.getElementById("trust-top");
+    if (tt && leaders.length)
+      tt.textContent = leaders[0].name + " · " + fmt(leaders[0].pts) + " coin";
     if (d.miners) { MINERS = d.miners; renderMiners(); }
     renderAdWatch(d.ad_watch);
   }).catch(function(){});
