@@ -118,12 +118,13 @@ DEFAULT_SETTINGS = {
     "new_task_msg_enabled": 1,            # নতুন task/campaign এলে সবাইকে মেসেজ
     # Mining (2026-12-28): JoyGram এখন mining-first, task শুধু admin দেবে
     "mining_enabled": 1, "mine_tap_coins": 1, "mine_energy_max": 1000,
-    "mine_refill_hours": 6, "mine_daily_cap": 4000,
+    "mine_refill_hours": 6, "mine_daily_cap": 2000,
     "mine_upgrade_base": 500, "mine_refill_ad_limit": 5,
     "swap_open_at": 1803578400,  # 2027-02-26 ঢাকা (৬০ দিন পর swap খুলবে)
     # Estimated swap rate (ভুয়া দাম নয়): base rate + ad income pool / supply
     "price_base_coins_per_usd": 7500, "price_pool_usd_cents": 0,
     "price_base_supply": 1000000,
+    "price_min_e9": 3987, "price_max_e9": 9890,  # $0.000003987–$0.000009890
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -406,7 +407,9 @@ def save_settings(new):
                       ("swap_open_at",0,4102444800),
                       ("price_base_coins_per_usd",1,100000000),
                       ("price_pool_usd_cents",0,100000000),
-                      ("price_base_supply",1,1000000000)]:
+                      ("price_base_supply",1,1000000000),
+                      ("price_min_e9",1,1000000000),
+                      ("price_max_e9",1,1000000000)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -1754,19 +1757,44 @@ def mine_public(user, st=None):
 # দাম = (base pool + ad income pool) / (base supply + আসল coin supply)
 # base pool এমনভাবে ধরা যাতে pool=0, supply=0 হলে দাম = base rate।
 def estimated_price(st=None):
+    """JoyGram swap rate: admin-এর range-এর ভেতরে, ad pool ও supply অনুযায়ী।
+    pool বাড়লে দাম বাড়ে, supply বাড়লে কমে; range-এর বাইরে কখনো নয়।"""
     st = st or get_settings()
-    base_cpu = max(1, int(st.get("price_base_coins_per_usd", 7500)))
-    base_supply = max(1, int(st.get("price_base_supply", 1000000)))
-    pool_usd = max(0, int(st.get("price_pool_usd_cents", 0))) / 100.0
-    base_pool = base_supply / base_cpu
+    pmin = max(1, int(st.get("price_min_e9", 3987))) / 1e9
+    pmax = max(pmin, int(st.get("price_max_e9", 9890)) / 1e9)
+    admin_pool = max(0, int(st.get("price_pool_usd_cents", 0))) / 100.0
     with db() as c:
         supply = int(c.execute(
             "SELECT COALESCE(SUM(balance),0) AS n FROM users WHERE balance>0"
         ).fetchone()["n"])
-    price = (base_pool + pool_usd) / (base_supply + supply)
-    return {"price_usd": price, "coins_per_usd": (1.0 / price if price else 0),
-            "pool_usd": pool_usd, "supply": supply,
-            "base_coins_per_usd": base_cpu}
+        ads_today = int(c.execute(
+            "SELECT (SELECT COUNT(*) FROM ad_rewards WHERE day=?)"
+            " + (SELECT COUNT(*) FROM ad_views WHERE day=?) AS n",
+            (today_str(), today_str())).fetchone()["n"])
+        last = c.execute("SELECT * FROM price_history ORDER BY id DESC LIMIT 1").fetchone()
+    # আজকের ad থেকে আনুমানিক আয় (~$0.0017/ad, আগের Adsgram হিসাব)
+    pool_usd = admin_pool + ads_today * 0.0017
+    mid = (pmin + pmax) / 2.0
+    ratio = pool_usd / max(1, supply)
+    t = ratio / (ratio + mid) if ratio > 0 else 0.0
+    target = pmin + (pmax - pmin) * t
+    now = int(time.time())
+    if last:
+        last_price = int(last["price_e8"]) / 1e8
+        # পুরনো scale-এর point range-এর বাইরে হলে mid থেকে শুরু
+        if not (pmin * 0.5 <= last_price <= pmax * 2):
+            last_price = mid
+        dt = max(0, now - int(last["at"]))
+        import math
+        alpha = 1 - math.exp(-dt / 300.0)  # smooth movement
+        price = last_price + (target - last_price) * alpha
+    else:
+        price = target if pool_usd > 0 else mid
+    price = max(pmin, min(pmax, price))
+    return {"price_usd": price, "target_usd": target,
+            "coins_per_usd": (1.0 / price if price else 0),
+            "pool_usd": pool_usd, "supply": supply, "ads_today": ads_today,
+            "price_min": pmin, "price_max": pmax}
 
 def price_payload():
     cur = estimated_price()
@@ -1774,7 +1802,7 @@ def price_payload():
     price_e8 = int(round(cur["price_usd"] * 100000000))
     with db() as c:
         last = c.execute("SELECT * FROM price_history ORDER BY id DESC LIMIT 1").fetchone()
-        if not last or now - int(last["at"]) >= 60:
+        if not last or now - int(last["at"]) >= 30:
             c.execute("INSERT INTO price_history(price_e8,pool_cents,supply,at)"
                       " VALUES(?,?,?,?)",
                       (price_e8, int(round(cur["pool_usd"] * 100)),
@@ -1782,17 +1810,19 @@ def price_payload():
         rows = [dict(r) for r in c.execute(
             "SELECT price_e8,at FROM price_history ORDER BY id DESC LIMIT 300")]
     rows.reverse()
-    hist = [{"p": r["price_e8"] / 100000000.0, "at": r["at"]} for r in rows]
+    hist = [{"p": r["price_e8"] / 100000000.0, "at": r["at"]} for r in rows
+            if cur["price_min"] * 0.5 <= r["price_e8"] / 1e8 <= cur["price_max"] * 2]
     day_ago = [h for h in hist if h["at"] <= now - 86400]
     ref = day_ago[-1]["p"] if day_ago else (hist[0]["p"] if hist else cur["price_usd"])
     change = ((cur["price_usd"] - ref) / ref * 100.0) if ref else 0.0
     st = get_settings()
     return {"ok": True, "price_usd": cur["price_usd"],
             "coins_per_usd": cur["coins_per_usd"], "pool_usd": cur["pool_usd"],
-            "supply": cur["supply"], "change_24h_pct": change,
-            "history": hist, "swap_open_at": int(st.get("swap_open_at") or 0),
+            "supply": cur["supply"], "ads_today": cur["ads_today"],
+            "price_min": cur["price_min"], "price_max": cur["price_max"],
+            "change_24h_pct": change, "history": hist,
+            "swap_open_at": int(st.get("swap_open_at") or 0),
             "estimated": True}
-
 
 def credit(uid, amount, text, type=""):
     with db() as c:
@@ -3821,8 +3851,9 @@ class handler(BaseHTTPRequestHandler):
                     "error": f"Swap এখনো খোলেনি — আর {_days} দিন বাকি ⏳"})
             if not st.get("sell_enabled", 1):
                 return self.send_json({"ok": False,
-                    "error": "Withdrawals are currently closed. Please try again later."})
-            rate = max(1, int(st.get("sell_coins_per_usd", 7500)))
+                    "error": "Swap is currently closed. Please try again later."})
+            _price = estimated_price(st)["price_usd"]
+            rate = max(1, int(round(1.0 / _price))) if _price else 7500
             min_coins = max(1, int(st.get("sell_min_coins", 15000)))
             try:
                 coins = int(data.get("coins", 0))
@@ -3830,8 +3861,8 @@ class handler(BaseHTTPRequestHandler):
                 coins = 0
             if coins < min_coins:
                 return self.send_json({"ok": False,
-                    "error": f"Minimum withdrawal is {min_coins:,} Joy Coin."})
-            usd_cents = coins * 100 // rate
+                    "error": f"Minimum swap is {min_coins:,} Joy Coin."})
+            usd_cents = int(round(coins * _price * 100))
             if usd_cents <= 0:
                 return self.send_json({"ok": False,
                     "error": "Amount is too small."})
@@ -3865,7 +3896,7 @@ class handler(BaseHTTPRequestHandler):
                 c.execute(
                     "INSERT INTO history(user_id,text,amount,at,type)"
                     " VALUES(?,?,?,?,?)",
-                    (uid, f"💸 Withdrawal request #{sale_id} (hold)",
+                    (uid, f"🔄 Swap request #{sale_id} (hold)",
                      -coins, now, "sell"))
                 balance = c.execute("SELECT balance FROM users WHERE id=?",
                                     (uid,)).fetchone()["balance"]

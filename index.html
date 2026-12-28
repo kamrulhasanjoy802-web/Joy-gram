@@ -616,13 +616,13 @@ setTimeout(function(){
   </div>
   <div class="price-card" id="price-card">
     <div class="price-head">
-      <div class="price-sym">JOY / USDT<small>আনুমানিক swap rate · আয়ের উপর নির্ভর করে</small></div>
+      <div class="price-sym">JOY / USDT<small>Swap rate</small></div>
       <div><div class="price-big num" id="price-big">$0.000133</div>
       <div class="price-chg num" id="price-chg">— 24h</div></div>
     </div>
     <canvas id="price-chart" width="640" height="300"></canvas>
     <div class="price-meta"><span id="price-pool">Ad income pool: $0</span><span id="price-supply">Coin supply: —</span><span id="price-swap">🔄 Swap countdown: —</span></div>
-    <p class="price-note">⚠️ এটা Binance-এ listed token নয়। দামটা আনুমানিক swap rate — admin-এর বসানো base rate, ad income pool আর মোট coin supply দিয়ে হিসাব করা। আয় বাড়লে বাড়বে, supply বাড়লে কমতে পারে।</p>
+    <p class="price-note">JoyGram swap rate — ad income pool আর coin supply অনুযায়ী বাড়ে-কমে। Swap এই দামেই হবে।</p>
   </div>
   <div class="ad-hero" id="ad-card" style="display:none">
     <span class="ad-coin c1" aria-hidden="true">J</span>
@@ -1716,6 +1716,8 @@ function settingsForm(){
     + row("set-priceBase","Base rate — কত coin-এ $1", st.price_base_coins_per_usd == null ? 7500 : st.price_base_coins_per_usd)
     + row("set-pricePool","Ad income pool (cent-এ, $1 = 100)", st.price_pool_usd_cents == null ? 0 : st.price_pool_usd_cents)
     + row("set-priceBaseSupply","Base supply (coin)", st.price_base_supply == null ? 1000000 : st.price_base_supply)
+    + row("set-priceMin","Swap rate সর্বনিম্ন (×10^-9 $, 3987 = $0.000003987)", st.price_min_e9 == null ? 3987 : st.price_min_e9)
+    + row("set-priceMax","Swap rate সর্বোচ্চ (×10^-9 $, 9890 = $0.000009890)", st.price_max_e9 == null ? 9890 : st.price_max_e9)
     + '<h3 style="margin-top:18px">🔔 Reminder message</h3>'
     + '<p class="note">সন্ধ্যায় daily bonus / streak / নতুন task-এর খবর bot থেকে যাবে। একজন user দিনে সর্বোচ্চ ১টা message পাবে।</p>'
     + row("set-reminders","Reminder চালু (১) / বন্ধ (০)", st.reminders_enabled == null ? 1 : st.reminders_enabled)
@@ -3067,6 +3069,7 @@ function saveSettings(){
     price_base_coins_per_usd:"set-priceBase",
     price_pool_usd_cents:"set-pricePool",
     price_base_supply:"set-priceBaseSupply",
+    price_min_e9:"set-priceMin", price_max_e9:"set-priceMax",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -3450,7 +3453,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) f
 
 /* ═══ Estimated swap rate chart (সৎ হিসাব, random নয়) ═══ */
 var PRICE = null, _priceLast = null;
-function fmtPrice(p){ return '$' + (p >= 0.01 ? p.toFixed(4) : p.toFixed(6)); }
+function fmtPrice(p){ return '$' + p.toFixed(9); }
 function drawPriceChart(){
   var cv = $('price-chart'); if (!cv || !PRICE) return;
   var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -3500,7 +3503,14 @@ function renderPrice(){
   var el = $('price-chg');
   el.textContent = (chg >= 0 ? '▲ +' : '▼ ') + chg.toFixed(2) + '% (24h)';
   el.className = 'price-chg num ' + (chg >= 0 ? 'price-up' : 'price-down');
-  $('price-pool').textContent = 'Ad income pool: $' + (PRICE.pool_usd||0).toFixed(2);
+  $('price-pool').textContent = 'Ad income pool: $' + (PRICE.pool_usd||0).toFixed(2)
+    + ' · আজ ad ' + (PRICE.ads_today||0);
+  if (PRICE.coins_per_usd) { SETTINGS.sellRate = PRICE.coins_per_usd;
+    var sr = $('sell-rate');
+    if (sr) sr.textContent = '1 Joy Coin = ' + fmtPrice(PRICE.price_usd)
+      + ' · ' + fmt(SETTINGS.sellMin||15000) + ' coin ≈ $'
+      + ((SETTINGS.sellMin||15000)*PRICE.price_usd).toFixed(2);
+    if (typeof sellCalc === 'function') sellCalc(); }
   $('price-supply').textContent = 'Coin supply: ' + fmt(PRICE.supply||0)
     + ' · 1 USDT ≈ ' + fmt(Math.round(PRICE.coins_per_usd||0)) + ' coin';
   drawPriceChart();
@@ -3522,7 +3532,7 @@ setInterval(function(){
     : '🔄 Swap খুলে গেছে!';
   if (typeof updateWdCard === 'function' && left > 0 && left % 60 === 0) updateWdCard();
 }, 1000);
-setInterval(loadPrice, 10000);
+setInterval(loadPrice, 3000);
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
 
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
