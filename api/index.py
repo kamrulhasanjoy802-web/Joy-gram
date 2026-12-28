@@ -121,6 +121,9 @@ DEFAULT_SETTINGS = {
     "mine_refill_hours": 6, "mine_daily_cap": 4000,
     "mine_upgrade_base": 500, "mine_refill_ad_limit": 5,
     "swap_open_at": 1803578400,  # 2027-02-26 ঢাকা (৬০ দিন পর swap খুলবে)
+    # Estimated swap rate (ভুয়া দাম নয়): base rate + ad income pool / supply
+    "price_base_coins_per_usd": 7500, "price_pool_usd_cents": 0,
+    "price_base_supply": 1000000,
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -400,7 +403,10 @@ def save_settings(new):
                       ("mine_refill_hours",1,72),("mine_daily_cap",0,10000000),
                       ("mine_upgrade_base",1,1000000),
                       ("mine_refill_ad_limit",0,100),
-                      ("swap_open_at",0,4102444800)]:
+                      ("swap_open_at",0,4102444800),
+                      ("price_base_coins_per_usd",1,100000000),
+                      ("price_pool_usd_cents",0,100000000),
+                      ("price_base_supply",1,1000000000)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -583,7 +589,7 @@ def init_db():
     # আবার চালানো নয় (Neon ঘুম থেকে উঠতে দেরি হলে balance আটকে যেত)।
     try:
         with db() as c:
-            if c.execute("SELECT 1 AS n FROM meta WHERE key='schema_v20261228_mining'").fetchone():
+            if c.execute("SELECT 1 AS n FROM meta WHERE key='schema_v20261228_price'").fetchone():
                 _INIT_DONE = True
                 return
     except Exception:  # noqa: BLE001 - meta না থাকলে নিচের পুরো init
@@ -687,6 +693,9 @@ def init_db():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_refill_day TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_refills INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_boost_until BIGINT NOT NULL DEFAULT 0",
+            """CREATE TABLE IF NOT EXISTS price_history(
+              id SERIAL PRIMARY KEY, price_e8 BIGINT, pool_cents BIGINT,
+              supply BIGINT, at BIGINT)""",
             # বিজ্ঞাপন দেখে extra spin + দ্বিতীয় daily bonus (additive)
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spin_day TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spins INTEGER NOT NULL DEFAULT 0",
@@ -743,7 +752,7 @@ def init_db():
                 "INSERT INTO tasks(type,title,link,chat_id,reward) VALUES(?,?,?,?,?)",
                 SEED_TASKS,
             )
-        c.execute("INSERT INTO meta(key,value) VALUES('schema_v20261228_mining','1')"
+        c.execute("INSERT INTO meta(key,value) VALUES('schema_v20261228_price','1')"
                   " ON CONFLICT (key) DO NOTHING")
     _INIT_DONE = True
 
@@ -1739,6 +1748,50 @@ def mine_state(user, st=None):
 
 def mine_public(user, st=None):
     ms = mine_state(user, st); ms.pop("_energy_at", None); return ms
+
+
+# ── Estimated swap rate (2026-12-28): ভুয়া/random দাম নয় ──
+# দাম = (base pool + ad income pool) / (base supply + আসল coin supply)
+# base pool এমনভাবে ধরা যাতে pool=0, supply=0 হলে দাম = base rate।
+def estimated_price(st=None):
+    st = st or get_settings()
+    base_cpu = max(1, int(st.get("price_base_coins_per_usd", 7500)))
+    base_supply = max(1, int(st.get("price_base_supply", 1000000)))
+    pool_usd = max(0, int(st.get("price_pool_usd_cents", 0))) / 100.0
+    base_pool = base_supply / base_cpu
+    with db() as c:
+        supply = int(c.execute(
+            "SELECT COALESCE(SUM(balance),0) AS n FROM users WHERE balance>0"
+        ).fetchone()["n"])
+    price = (base_pool + pool_usd) / (base_supply + supply)
+    return {"price_usd": price, "coins_per_usd": (1.0 / price if price else 0),
+            "pool_usd": pool_usd, "supply": supply,
+            "base_coins_per_usd": base_cpu}
+
+def price_payload():
+    cur = estimated_price()
+    now = int(time.time())
+    price_e8 = int(round(cur["price_usd"] * 100000000))
+    with db() as c:
+        last = c.execute("SELECT * FROM price_history ORDER BY id DESC LIMIT 1").fetchone()
+        if not last or now - int(last["at"]) >= 60:
+            c.execute("INSERT INTO price_history(price_e8,pool_cents,supply,at)"
+                      " VALUES(?,?,?,?)",
+                      (price_e8, int(round(cur["pool_usd"] * 100)),
+                       cur["supply"], now))
+        rows = [dict(r) for r in c.execute(
+            "SELECT price_e8,at FROM price_history ORDER BY id DESC LIMIT 300")]
+    rows.reverse()
+    hist = [{"p": r["price_e8"] / 100000000.0, "at": r["at"]} for r in rows]
+    day_ago = [h for h in hist if h["at"] <= now - 86400]
+    ref = day_ago[-1]["p"] if day_ago else (hist[0]["p"] if hist else cur["price_usd"])
+    change = ((cur["price_usd"] - ref) / ref * 100.0) if ref else 0.0
+    st = get_settings()
+    return {"ok": True, "price_usd": cur["price_usd"],
+            "coins_per_usd": cur["coins_per_usd"], "pool_usd": cur["pool_usd"],
+            "supply": cur["supply"], "change_24h_pct": change,
+            "history": hist, "swap_open_at": int(st.get("swap_open_at") or 0),
+            "estimated": True}
 
 
 def credit(uid, amount, text, type=""):
@@ -2819,6 +2872,8 @@ class handler(BaseHTTPRequestHandler):
                                        "achievements": achievements,
                                        "mining": mine_public(user),
                                        "is_admin": user["id"] in ADMIN_IDS})
+            if path == "/api/price":
+                return self.send_json(price_payload())
             if path == "/api/tasks":
                 _adm = sorted(ADMIN_IDS) or [-1]
                 _mk = ",".join("?" * len(_adm))

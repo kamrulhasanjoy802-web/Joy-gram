@@ -522,6 +522,17 @@ html[data-theme="dark"] .card,html[data-theme="dark"] .row-card,html[data-theme=
 html[data-theme="dark"] nav{background:rgba(7,14,28,.94);border-top:1px solid rgba(247,183,51,.28);box-shadow:0 -14px 36px rgba(0,0,0,.5)}
 .btn-blue{background:linear-gradient(140deg,#2aabee,#1478ad);box-shadow:0 12px 28px rgba(42,171,238,.4)}
 h1{font-size:24px} h2{font-size:18px}
+
+.price-card{border-radius:22px;padding:16px;margin:0 0 14px;background:linear-gradient(165deg,#101c30,#0a1220);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.price-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.price-sym{font-weight:900;font-size:16px;color:#fff}
+.price-sym small{display:block;color:#93a7c4;font-weight:600;font-size:11.5px;margin-top:2px}
+.price-big{font-size:27px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.price-chg{font-weight:900;font-size:14px;text-align:right}
+.price-up{color:#16c784}.price-down{color:#ea3943}
+#price-chart{width:100%;height:150px;display:block;margin-top:10px}
+.price-meta{display:flex;justify-content:space-between;color:#93a7c4;font-size:11.5px;margin-top:8px;gap:8px;flex-wrap:wrap}
+.price-note{color:#f5c66b;font-size:11.5px;margin-top:8px;line-height:1.45}
 </style>
 <!-- joygram v20261227f -->
 </head>
@@ -602,6 +613,16 @@ setTimeout(function(){
       <button class="mine-boost-btn" onclick="mineBoostAd()">📺 Ad দেখে 2× Mining</button>
       <button class="mine-refill-btn" onclick="mineRefillAd()">⚡ Ad দেখে Energy ভরো</button>
     </div>
+  </div>
+  <div class="price-card" id="price-card">
+    <div class="price-head">
+      <div class="price-sym">JOY / USDT<small>আনুমানিক swap rate · আয়ের উপর নির্ভর করে</small></div>
+      <div><div class="price-big num" id="price-big">$0.000133</div>
+      <div class="price-chg num" id="price-chg">— 24h</div></div>
+    </div>
+    <canvas id="price-chart" width="640" height="300"></canvas>
+    <div class="price-meta"><span id="price-pool">Ad income pool: $0</span><span id="price-supply">Coin supply: —</span><span id="price-swap">🔄 Swap countdown: —</span></div>
+    <p class="price-note">⚠️ এটা Binance-এ listed token নয়। দামটা আনুমানিক swap rate — admin-এর বসানো base rate, ad income pool আর মোট coin supply দিয়ে হিসাব করা। আয় বাড়লে বাড়বে, supply বাড়লে কমতে পারে।</p>
   </div>
   <div class="ad-hero" id="ad-card" style="display:none">
     <span class="ad-coin c1" aria-hidden="true">J</span>
@@ -1690,6 +1711,11 @@ function settingsForm(){
     + row("set-mineCap","দিনে mining সর্বোচ্চ coin (0 = সীমা নেই)", st.mine_daily_cap == null ? 4000 : st.mine_daily_cap)
     + row("set-mineUpBase","Upgrade খরচের ভিত্তি (coin)", st.mine_upgrade_base == null ? 500 : st.mine_upgrade_base)
     + row("set-mineRefillAd","Ad দেখে energy refill — দিনে সর্বোচ্চ", st.mine_refill_ad_limit == null ? 5 : st.mine_refill_ad_limit)
+    + '<h3 style="margin-top:18px">📈 আনুমানিক swap rate (price chart)</h3>'
+    + '<p class="note">ভুয়া দাম নয়: দাম = (base pool + ad income pool) ÷ (base supply + আসল supply)। Ad থেকে আয় হলে pool বাড়িয়ে দাও, দাম নিজে বাড়বে।</p>'
+    + row("set-priceBase","Base rate — কত coin-এ $1", st.price_base_coins_per_usd == null ? 7500 : st.price_base_coins_per_usd)
+    + row("set-pricePool","Ad income pool (cent-এ, $1 = 100)", st.price_pool_usd_cents == null ? 0 : st.price_pool_usd_cents)
+    + row("set-priceBaseSupply","Base supply (coin)", st.price_base_supply == null ? 1000000 : st.price_base_supply)
     + '<h3 style="margin-top:18px">🔔 Reminder message</h3>'
     + '<p class="note">সন্ধ্যায় daily bonus / streak / নতুন task-এর খবর bot থেকে যাবে। একজন user দিনে সর্বোচ্চ ১টা message পাবে।</p>'
     + row("set-reminders","Reminder চালু (১) / বন্ধ (০)", st.reminders_enabled == null ? 1 : st.reminders_enabled)
@@ -3038,6 +3064,9 @@ function saveSettings(){
     mine_energy_max:"set-mineEnergy", mine_refill_hours:"set-mineRefillH",
     mine_daily_cap:"set-mineCap", mine_upgrade_base:"set-mineUpBase",
     mine_refill_ad_limit:"set-mineRefillAd",
+    price_base_coins_per_usd:"set-priceBase",
+    price_pool_usd_cents:"set-pricePool",
+    price_base_supply:"set-priceBaseSupply",
     };
   Object.keys(fields).forEach(function(k){
     var el = document.getElementById(fields[k]);
@@ -3418,6 +3447,84 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 document.addEventListener('visibilitychange', function(){ if (document.hidden) flushMine(); });
 
+
+/* ═══ Estimated swap rate chart (সৎ হিসাব, random নয়) ═══ */
+var PRICE = null, _priceLast = null;
+function fmtPrice(p){ return '$' + (p >= 0.01 ? p.toFixed(4) : p.toFixed(6)); }
+function drawPriceChart(){
+  var cv = $('price-chart'); if (!cv || !PRICE) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var w = cv.clientWidth || 320, h = 150;
+  cv.width = w * dpr; cv.height = h * dpr;
+  var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  var hist = (PRICE.history || []).slice();
+  if (!hist.length || hist[hist.length-1].p !== PRICE.price_usd)
+    hist.push({p: PRICE.price_usd, at: Math.floor(Date.now()/1000)});
+  var up = PRICE.change_24h_pct >= 0;
+  var col = up ? '#16c784' : '#ea3943';
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
+  for (var g=1; g<4; g++){ ctx.beginPath(); ctx.moveTo(0,h*g/4); ctx.lineTo(w,h*g/4); ctx.stroke(); }
+  if (hist.length < 2) {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(w/2,h/2,5,0,7); ctx.fill();
+    ctx.fillStyle = '#93a7c4'; ctx.font = '12px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Price history জমছে — chart নিজে তৈরি হবে', w/2, h/2+26);
+    return;
+  }
+  var ps = hist.map(function(x){return x.p;});
+  var mn = Math.min.apply(null,ps), mx = Math.max.apply(null,ps);
+  if (mx === mn) { mx *= 1.01; mn *= 0.99; }
+  var pad = (mx-mn)*0.15; mx += pad; mn -= pad;
+  var X = function(i){ return 6 + i*(w-12)/(hist.length-1); };
+  var Y = function(p){ return 8 + (mx-p)*(h-16)/(mx-mn); };
+  var grad = ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0, up ? 'rgba(22,199,132,.35)' : 'rgba(234,57,67,.35)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.beginPath();
+  hist.forEach(function(x,i){ i ? ctx.lineTo(X(i),Y(x.p)) : ctx.moveTo(X(i),Y(x.p)); });
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin='round'; ctx.stroke();
+  ctx.lineTo(X(hist.length-1),h); ctx.lineTo(X(0),h); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  var lx = X(hist.length-1), ly = Y(hist[hist.length-1].p);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx,ly,4.5,0,7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(lx,ly,2,0,7); ctx.fill();
+}
+function renderPrice(){
+  if (!PRICE) return;
+  var big = $('price-big'); if (!big) return;
+  big.textContent = fmtPrice(PRICE.price_usd);
+  big.style.color = _priceLast == null || PRICE.price_usd === _priceLast ? '#fff'
+    : (PRICE.price_usd > _priceLast ? '#16c784' : '#ea3943');
+  _priceLast = PRICE.price_usd;
+  var chg = PRICE.change_24h_pct || 0;
+  var el = $('price-chg');
+  el.textContent = (chg >= 0 ? '▲ +' : '▼ ') + chg.toFixed(2) + '% (24h)';
+  el.className = 'price-chg num ' + (chg >= 0 ? 'price-up' : 'price-down');
+  $('price-pool').textContent = 'Ad income pool: $' + (PRICE.pool_usd||0).toFixed(2);
+  $('price-supply').textContent = 'Coin supply: ' + fmt(PRICE.supply||0)
+    + ' · 1 USDT ≈ ' + fmt(Math.round(PRICE.coins_per_usd||0)) + ' coin';
+  drawPriceChart();
+}
+function loadPrice(){
+  if (!LIVE) return;
+  apiCall('/api/price').then(function(d){
+    if (d.ok) { PRICE = d; renderPrice(); }
+  }).catch(function(){});
+}
+setInterval(function(){
+  // প্রতি সেকেন্ডে countdown UI update (দাম server থেকে, random নয়)
+  var swapAt = (PRICE && PRICE.swap_open_at) || SETTINGS.swapOpenAt || 1803578400;
+  var left = Math.max(0, swapAt - Math.floor(Date.now()/1000));
+  var el = $('price-swap');
+  if (el) el.textContent = left > 0
+    ? '🔄 Swap: ' + Math.floor(left/86400) + 'দি ' + Math.floor(left%86400/3600) + 'ঘ '
+      + Math.floor(left%3600/60) + 'মি ' + (left%60) + 'সে'
+    : '🔄 Swap খুলে গেছে!';
+  if (typeof updateWdCard === 'function' && left > 0 && left % 60 === 0) updateWdCard();
+}, 1000);
+setInterval(loadPrice, 10000);
+document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
+
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
 var LIVE = !!(tg && tg.initData);
 function syncFromServer(){
@@ -3508,7 +3615,7 @@ function syncFromServer(){
     if (d.miners) { MINERS = d.miners; renderMiners(); }
     renderAdWatch(d.ad_watch);
   }).catch(function(){});
-  loadLiveStats();
+  loadLiveStats(); loadPrice();
 }
 
 /* ── multi-language: পুরো অ্যাপ নির্বাচিত ভাষায় ── */
