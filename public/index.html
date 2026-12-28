@@ -1119,6 +1119,19 @@ body.mine-on #vg-share{display:grid}
 .bonus-ready{animation:adPulse 2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.coin-wrap:before,.coin-wrap:after,.vg-pod,.vg-bal:after,.vg-btn:after,
  .vg-energy .mine-energy i:after,#vg-share,.ad-mini,.ad-mini:before,.ad-mini-play,.ref-hook,.bonus-ready{animation:none!important}}
+
+/* fast-tap mode: speed আগে — ভারী animation/blur/shadow বন্ধ */
+.mine-screen .mine-coin{will-change:transform;contain:layout paint}
+#mine-card{contain:layout paint}
+body.tap-fast .coin-wrap:before,body.tap-fast .coin-wrap:after,
+body.tap-fast .vg-pod,body.tap-fast .v6-p,body.tap-fast .v6-node,
+body.tap-fast .vg-bal:after,body.tap-fast .vg-btn:after,
+body.tap-fast .vg-energy .mine-energy i:after,body.tap-fast #vg-share,
+body.tap-fast .mine-float,body.tap-fast .vg-spark,body.tap-fast .vg-ring{display:none!important}
+body.tap-fast .mine-screen *,body.tap-fast nav,body.tap-fast #vg-share{animation:none!important;transition:none!important}
+body.tap-fast .vg-machine{filter:none!important}
+body.tap-fast nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.tap-fast .mine-screen .mine-coin:active{transform:scale(.96)}
 </style>
 </head>
 <body class="mine-on">
@@ -4249,6 +4262,11 @@ function renderMiners(){
   var b = $('boost-miners'); if (b) b.innerHTML = html;
 }
 var _combo=0,_comboT=0,_audioCtx=null,_lastSound=0,_masterGain=null,_soundN=0;
+var _tapTimes=[],_lastTapAt=0,_tapFastUntil=0,_tapFastTimer=0;window._tapFastUntil=0;
+function tapBurst(now){_lastTapAt=now;_tapTimes.push(now);while(_tapTimes.length&&now-_tapTimes[0]>400)_tapTimes.shift();
+ if(_tapTimes.length>=5){_tapFastUntil=now+900;window._tapFastUntil=_tapFastUntil;if(!document.body.classList.contains('tap-fast'))document.body.classList.add('tap-fast');
+  clearTimeout(_tapFastTimer);_tapFastTimer=setTimeout(function(){document.body.classList.remove('tap-fast');renderMine();},950);}
+ return now<_tapFastUntil;}
 function coinDing(combo){
   /* মজার coin/pop: metallic ding + ছোট pop, combo বাড়লে pentatonic scale-এ pitch বাড়ে */
   try{
@@ -4270,11 +4288,9 @@ function coinDing(combo){
       o.connect(g); g.connect(_masterGain); o.start(t+at); o.stop(t+at+dur+0.02);
     }
     _soundN++;
-    tone('sine',f*0.55,0,0.07,0.10,f*0.9);        /* pop */
     tone('triangle',f,0.01,0.14,0.16);             /* coin ding */
     tone('sine',f*2.76,0.01,0.09,0.05);           /* metallic ঝিলিক */
-    tone('triangle',f*1.5,0.045,0.12,0.10);       /* দ্বিতীয় ding */
-    setTimeout(function(){_soundN--;},220);
+    setTimeout(function(){_soundN--;},180);
     if(combo>0 && combo%10===0){ /* milestone sparkle */
       tone('sine',f*2,0.09,0.16,0.08);
       tone('sine',f*2.5,0.14,0.18,0.07);
@@ -4285,8 +4301,8 @@ function tapCombo(){
   var now=Date.now();
   _combo = (now-_comboT<900) ? _combo+1 : 1; _comboT=now;
   /* sound cap: 60ms-এর আগে নয়, একসঙ্গে সর্বোচ্চ 5টা — fast tap-এ hang নয় */
-  if (now - _lastSound >= 60 && _soundN < 5) { _lastSound = now; coinDing(_combo); }
-  if(_combo>0 && _combo%10===0 && _floatN<6){
+  if (now - _lastSound >= 140 && _soundN < 2) { _lastSound = now; coinDing(_combo); }
+  if(_combo>0 && _combo%10===0 && _floatN<1 && Date.now()>=_tapFastUntil){
     var card=$('mine-card');
     if(card){var f=document.createElement('span');f.className='mine-float';
       f.textContent='🔥 x'+_combo+' combo!';f.style.left='38%';f.style.top='18%';
@@ -4318,15 +4334,21 @@ function mineTap(ev){
   MINE.energy--; MINE.today += MINE.power; MINE.total += MINE.power;
   S.balance += MINE.power; S.earned += MINE.power;
   _minePending++;
-  /* DOM update প্রতি tap-এ নয়, প্রতি frame-এ একবার — fast tap-এ hang নয় */
-  if (!_tapRaf) _tapRaf = requestAnimationFrame(function(){
-    _tapRaf = 0; renderMine(); lightBalance(); });
   var now = Date.now();
-  if (now - _lastHaptic > 150) { _lastHaptic = now; haptic('light'); }
+  var fast = tapBurst(now);
+  /* DOM update: শুধু balance সংখ্যা + energy bar transform, প্রতি frame-এ একবার।
+     renderMine (text/class/layout) tap-এর সময় নয় — burst শেষে একবার। */
+  if (!_tapRaf) _tapRaf = requestAnimationFrame(function(){
+    _tapRaf = 0; lightBalance();
+    if (_mineEls && _mineEls.bar) _mineEls.bar.style.transform =
+      'scaleX(' + Math.max(0, Math.min(1, MINE.energy/Math.max(1,MINE.energy_max))) + ')';
+    if (!_mineEls) renderMine();
+  });
+  if (!fast && now - _lastHaptic > 200) { _lastHaptic = now; haptic('light'); }
   tapCombo();
   var card = _tapCard || (_tapCard = $('mine-card')),
       coin = _tapCoin || (_tapCoin = $('mine-coin'));
-  if (card && coin && _floatN < 6) {
+  if (!fast && card && coin && _floatN < 2) {
     _floatN++;
     var f = document.createElement('span'); f.className = 'mine-float';
     f.textContent = '+' + MINE.power;
@@ -4339,11 +4361,11 @@ function mineTap(ev){
     var y = (ev && ev.clientY) ? ev.clientY - _rectCache.top : _rectCache.cy;
     f.style.left = (x - 14) + 'px'; f.style.top = (y - 10) + 'px';
     card.appendChild(f);
-    setTimeout(function(){ f.remove(); _floatN--; }, 750);
+    setTimeout(function(){ f.remove(); _floatN--; }, 550);
   }
   clearTimeout(_mineTimer);
-  _mineTimer = setTimeout(flushMine, 600);
-  if (_minePending >= 60) flushMine();
+  _mineTimer = setTimeout(flushMine, 900);
+  if (_minePending >= 120) flushMine();
 }
 var _mineFlushPromise = null;
 function flushMine(){
@@ -4356,7 +4378,7 @@ function flushMine(){
       var extra = _minePending * (MINE.power || 1);
       S.balance = d.balance + extra; S.earned = d.earned + extra;
       if (d.mining && !_minePending) { MINE = d.mining; }
-      renderMine(); renderBoost(); renderBalance();
+      if (Date.now() < _tapFastUntil) { lightBalance(); } else { renderMine(); renderBoost(); renderBalance(); }
       if (_minePending) return flushMine();
       return true;
     }
@@ -4583,7 +4605,7 @@ function loadPrice(){
     if (d.ok) { PRICE = d; renderPrice(); }
   }).catch(function(){});
 }
-setInterval(function(){ if(!document.hidden) tickPrice(); }, 500);
+setInterval(function(){ if(!document.hidden && Date.now()-_lastTapAt>1500) tickPrice(); }, 500);
 setInterval(function(){ if(!document.hidden) loadPrice(); }, 10000);
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
 
@@ -4835,6 +4857,7 @@ function openLangPicker(){
         _orig();
         var target=(window.S&&typeof S.balance==='number')?S.balance:null;
         if(target===null) return;
+        if(window._minePending||Date.now()<(window._tapFastUntil||0)){_shown=target;return;}
         if(_shown===null||Math.abs(target-_shown)<2){_shown=target;return;}
         var from=_shown,t0=performance.now();cancelAnimationFrame(_raf);
         (function step(t){var k=Math.min(1,(t-t0)/380);k=1-Math.pow(1-k,3);
@@ -4859,8 +4882,8 @@ function openLangPicker(){
     var _fxN=0,_cr=null,_crAt=0;
     if(coin&&card&&!reduced){
       coin.addEventListener('pointerdown',function(ev){
-        if(_fxN>8) return; /* fast tap-এ particle cap */
-        _fxN+=4; setTimeout(function(){_fxN=Math.max(0,_fxN-4);},600);
+        if(document.body.classList.contains('tap-fast')) return;
+        if(_fxN>2) return; _fxN+=2; setTimeout(function(){_fxN=Math.max(0,_fxN-2);},700);
         var _now=Date.now();
         if(!_cr||_now-_crAt>1000){_cr=card.getBoundingClientRect();_crAt=_now;}
         var cr=_cr;
@@ -4868,7 +4891,7 @@ function openLangPicker(){
         var ring=document.createElement('span');ring.className='vg-ring';
         ring.style.left=x+'px';ring.style.top=y+'px';card.appendChild(ring);
         setTimeout(function(){ring.remove();},580);
-        for(var i=0;i<3;i++){var sp=document.createElement('span');sp.className='vg-spark';
+        for(var i=0;i<1;i++){var sp=document.createElement('span');sp.className='vg-spark';
           var a=Math.random()*Math.PI*2,d=44+Math.random()*52;
           sp.style.left=x+'px';sp.style.top=y+'px';
           sp.style.setProperty('--dx',Math.cos(a)*d+'px');
