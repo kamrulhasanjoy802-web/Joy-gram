@@ -324,6 +324,59 @@ def broadcast_unlimited_20261228():
                              if chan_id else None),
             "channel_error": None if chan_id else str(chan)[:200]}
 
+
+def promo_post_20261228():
+    """একবারই: জয়ের promo post তিন channel-এ + সব user broadcast।"""
+    init_db()
+    with db() as c:
+        done=c.execute("SELECT 1 AS n FROM meta WHERE key='promo_post_20261228'").fetchone()
+        if done:
+            return {"ok":True,"already_done":True,"sent":0,"channels":[]}
+        c.execute("INSERT INTO meta(key,value) VALUES('promo_post_20261228','1')")
+        ids=[r["id"] for r in c.execute("SELECT id FROM users WHERE banned=0 ORDER BY id LIMIT 500")]
+        total=c.execute("SELECT COUNT(*) AS n FROM users WHERE banned=0").fetchone()["n"]
+        cand=[]
+        for q in ("SELECT DISTINCT channel AS ch FROM channel_members",
+                  "SELECT DISTINCT channel AS ch FROM giveaways"):
+            try:
+                cand += [r["ch"] for r in c.execute(q) if r["ch"]]
+            except Exception:
+                pass
+    text=("╔══════════════════╗\n   ✨ JOYGRAM MINING ✨\n╚══════════════════╝\n\n"
+          "🔥 Everyone is mining coins.\n     Why are you late? 🔥\n\n"
+          "💰 1 Ad = 120 Coins\n♾️ Unlimited Mining\n"
+          "👥 Invite Friends = +40%\n🏆 Top Prize = 500,000 Coins\n"
+          "⏳ Swap Day: 26 Feb 2027\n✅ Verified\n\n"
+          "🚀 Start Now 👉 @joygrom_bot")
+    me=tg_api("getMe",timeout=6)
+    bot_id=((me.get("result") or {}).get("id") if me.get("ok") else None)
+    def is_admin(ch):
+        if not bot_id: return False
+        r=tg_api("getChatMember",{"chat_id":"@"+ch,"user_id":bot_id},timeout=6)
+        return bool(r.get("ok") and (r.get("result") or {}).get("status") in ("administrator","creator"))
+    channels=["joygramofficial","freeapk24"]
+    seen=set(channels)
+    extra=[]
+    for ch in cand+["freexhub","free_x_hub","freexhubofficial"]:
+        ch=str(ch).strip().lstrip("@").lower()
+        if ch and ch not in seen and ch not in extra:
+            extra.append(ch)
+    third=None; checked=[]
+    for ch in extra:
+        ok=is_admin(ch); checked.append({"channel":ch,"bot_admin":ok})
+        if ok:
+            third=ch; break
+    if third: channels.append(third)
+    posts=[]
+    for ch in channels:
+        r=tg_api("sendMessage",{"chat_id":"@"+ch,"text":text})
+        mid=((r.get("result") or {}).get("message_id") if r.get("ok") else None)
+        posts.append({"channel":ch,"link":(f"https://t.me/{ch}/{mid}" if mid else None),
+                      "error":(None if mid else str(r.get("description") or r)[:200])})
+    sent=sum(1 for i in ids if tg_api("sendMessage",{"chat_id":i,"text":text}).get("ok"))
+    return {"ok":True,"already_done":False,"sent":sent,"total":total,
+            "channels":posts,"third_channel":third,"checked":checked}
+
 def save_settings(new):
     """যাচাই করে সেটিংস সেভ। ভুল মান বাদ/সীমার মধ্যে আনা হয়।"""
     # DB পড়তে না পারলে exception — default দিয়ে overwrite নয়
@@ -2850,6 +2903,11 @@ class handler(BaseHTTPRequestHandler):
                 except Exception as e:  # noqa: BLE001
                     return self.send_json(
                         {"ok": False, "broadcast_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "promo_post_20261228":
+                try:
+                    return self.send_json(promo_post_20261228())
+                except Exception as e:
+                    return self.send_json({"ok": False, "promo_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "unlimited20261228":
                 try:
                     return self.send_json(unlimited_20261228())
