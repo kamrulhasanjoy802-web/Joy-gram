@@ -116,6 +116,11 @@ DEFAULT_SETTINGS = {
     "daily_msg_hour_end": 12,             # জানালা শেষ (দুপুর ১২টা), মাঝে random সময়
     "daily_msg_per_day": 1,               # দিনে কয়টা মেসেজ (admin বদলাতে পারবে)
     "new_task_msg_enabled": 1,            # নতুন task/campaign এলে সবাইকে মেসেজ
+    # Mining (2026-12-28): JoyGram এখন mining-first, task শুধু admin দেবে
+    "mining_enabled": 1, "mine_tap_coins": 1, "mine_energy_max": 1000,
+    "mine_refill_hours": 6, "mine_daily_cap": 4000,
+    "mine_upgrade_base": 500, "mine_refill_ad_limit": 5,
+    "swap_open_at": 1803578400,  # 2027-02-26 ঢাকা (৬০ দিন পর swap খুলবে)
 }
 _SETTINGS_CACHE = {"at": 0, "data": None}
 
@@ -390,7 +395,12 @@ def save_settings(new):
                       ("daily_msg_hour",0,23),
                       ("daily_msg_per_day",1,5),
                       ("daily_msg_hour_end",0,24),
-                      ("new_task_msg_enabled",0,1)]:
+                      ("new_task_msg_enabled",0,1),("mining_enabled",0,1),
+                      ("mine_tap_coins",0,1000),("mine_energy_max",10,1000000),
+                      ("mine_refill_hours",1,72),("mine_daily_cap",0,10000000),
+                      ("mine_upgrade_base",1,1000000),
+                      ("mine_refill_ad_limit",0,100),
+                      ("swap_open_at",0,4102444800)]:
         num(k, lo, hi)
     if cur["spin_max"] < cur["spin_min"]: cur["spin_max"] = cur["spin_min"]
     if cur.get("spin_max_noad", 0) < cur.get("spin_min_noad", 0):
@@ -573,7 +583,7 @@ def init_db():
     # আবার চালানো নয় (Neon ঘুম থেকে উঠতে দেরি হলে balance আটকে যেত)।
     try:
         with db() as c:
-            if c.execute("SELECT 1 AS n FROM meta WHERE key='schema_v20261227'").fetchone():
+            if c.execute("SELECT 1 AS n FROM meta WHERE key='schema_v20261228_mining'").fetchone():
                 _INIT_DONE = True
                 return
     except Exception:  # noqa: BLE001 - meta না থাকলে নিচের পুরো init
@@ -665,6 +675,18 @@ def init_db():
               reward INTEGER DEFAULT 0, exclude_id BIGINT DEFAULT 0,
               created BIGINT, sent INTEGER NOT NULL DEFAULT 0)""",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT DEFAULT 0",
+            # Mining (2026-12-28, additive — পুরনো balance/data অক্ষত)
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_energy BIGINT NOT NULL DEFAULT 1000",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_energy_at BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_power_lvl INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_energy_lvl INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_refill_lvl INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_day TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_today BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_total BIGINT NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_refill_day TEXT DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_refills INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS mine_boost_until BIGINT NOT NULL DEFAULT 0",
             # বিজ্ঞাপন দেখে extra spin + দ্বিতীয় daily bonus (additive)
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spin_day TEXT DEFAULT ''",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_spins INTEGER NOT NULL DEFAULT 0",
@@ -721,7 +743,7 @@ def init_db():
                 "INSERT INTO tasks(type,title,link,chat_id,reward) VALUES(?,?,?,?,?)",
                 SEED_TASKS,
             )
-        c.execute("INSERT INTO meta(key,value) VALUES('schema_v20261227','1')"
+        c.execute("INSERT INTO meta(key,value) VALUES('schema_v20261228_mining','1')"
                   " ON CONFLICT (key) DO NOTHING")
     _INIT_DONE = True
 
@@ -1550,7 +1572,7 @@ def get_or_create_user(tg_user):
 # দিনের 20টা rewarded limit-এ গণনা হয় না (নাহলে limit শেষ হলে bonus
 # আটকে যেত)। Daily/spin দিনে একবার, promo একবার/code — সেটাই সীমা।
 AD_GATE_KINDS = ("daily", "spin", "promo", "milestone", "spin_extra", "daily2",
-                 "streak_save", "task_double")
+                 "streak_save", "task_double", "mine_refill", "mine_boost")
 AD_GATE_TTL = 180        # nonce মেয়াদ (সেকেন্ড)
 AD_GATE_MIN_AGE = 3      # বিজ্ঞাপন দেখতে অন্তত এত সেকেন্ড লাগবেই
 AD_GATE_NOFILL_AGE = 8   # বিজ্ঞাপন না থাকলে (no-fill) অপেক্ষার পর claim
@@ -1671,6 +1693,53 @@ def task_double_state(uid, task_id):
                      (uid, task_id)).fetchone():
             return False, 0, "এই task-এর coin আগেই দ্বিগুণ করা হয়েছে"
     return True, min(int(row["reward"] or 0), cap), ""
+
+# ── Mining (2026-12-28): tap করে Joy Coin, energy, upgrade ──
+def mine_params(user, st=None):
+    st = st or get_settings()
+    power_lvl = int(user.get("mine_power_lvl") or 0)
+    energy_lvl = int(user.get("mine_energy_lvl") or 0)
+    refill_lvl = int(user.get("mine_refill_lvl") or 0)
+    base = max(1, int(st.get("mine_upgrade_base", 500)))
+    boost = int(user.get("mine_boost_until") or 0) > int(time.time())
+    return {
+        "boost": boost,
+        "power": max(1, int(st.get("mine_tap_coins", 1))) * (1 + power_lvl) * (2 if boost else 1),
+        "energy_max": max(10, int(st.get("mine_energy_max", 1000))) + 500 * energy_lvl,
+        "refill_sec": max(3600, int(st.get("mine_refill_hours", 6)) * 3600 - refill_lvl * 1800),
+        "power_lvl": power_lvl, "energy_lvl": energy_lvl, "refill_lvl": refill_lvl,
+        "costs": {"power": base * (power_lvl + 1) ** 2,
+                  "energy": int(base * 0.8) * (energy_lvl + 1) ** 2,
+                  "refill": int(base * 1.2) * (refill_lvl + 1) ** 2},
+        "daily_cap": int(st.get("mine_daily_cap", 4000)),
+    }
+
+def mine_state(user, st=None):
+    st = st or get_settings()
+    prm = mine_params(user, st)
+    now = int(time.time())
+    energy = int(user.get("mine_energy") if user.get("mine_energy") is not None else prm["energy_max"])
+    at = int(user.get("mine_energy_at") or 0)
+    if at == 0 or now - at >= prm["refill_sec"]:
+        energy = prm["energy_max"]; at = now
+    energy = max(0, min(energy, prm["energy_max"]))
+    today = today_str()
+    mine_today = int(user.get("mine_today") or 0) if (user.get("mine_day") or "") == today else 0
+    refills = int(user.get("mine_refills") or 0) if (user.get("mine_refill_day") or "") == today else 0
+    return {"enabled": bool(st.get("mining_enabled", 1)),
+            "energy": energy, "energy_max": prm["energy_max"],
+            "power": prm["power"], "power_lvl": prm["power_lvl"],
+            "energy_lvl": prm["energy_lvl"], "refill_lvl": prm["refill_lvl"],
+            "costs": prm["costs"], "daily_cap": prm["daily_cap"],
+            "today": mine_today, "total": int(user.get("mine_total") or 0),
+            "refill_in": max(0, prm["refill_sec"] - (now - at)) if energy < prm["energy_max"] else 0,
+            "refill_ad_limit": int(st.get("mine_refill_ad_limit", 5)),
+            "refills_today": refills, "boost": prm["boost"],
+            "boost_until": int(user.get("mine_boost_until") or 0), "_energy_at": at}
+
+def mine_public(user, st=None):
+    ms = mine_state(user, st); ms.pop("_energy_at", None); return ms
+
 
 def credit(uid, amount, text, type=""):
     with db() as c:
@@ -2748,13 +2817,19 @@ class handler(BaseHTTPRequestHandler):
                                        "settings": public_settings(),
                                        "level": level_of(user["earned"]),
                                        "achievements": achievements,
+                                       "mining": mine_public(user),
                                        "is_admin": user["id"] in ADMIN_IDS})
             if path == "/api/tasks":
+                _adm = sorted(ADMIN_IDS) or [-1]
+                _mk = ",".join("?" * len(_adm))
                 rows = [dict(r) for r in c.execute(
                     """SELECT t.*, EXISTS(SELECT 1 FROM completions x
                        WHERE x.user_id=? AND x.task_id=t.id) AS done
-                       FROM tasks t WHERE t.active=1 ORDER BY done ASC, t.reward DESC, t.id DESC""",
-                    (user["id"],))]
+                       FROM tasks t LEFT JOIN campaigns cp ON cp.id=t.campaign_id
+                       WHERE t.active=1 AND (t.campaign_id IS NULL OR cp.owner IN ("""
+                    + _mk + """))
+                       ORDER BY done ASC, t.reward DESC, t.id DESC""",
+                    tuple([user["id"]] + _adm))]
                 return self.send_json({"ok": True, "tasks": rows})
             if path == "/api/campaigns":
                 rows = [dict(r) for r in c.execute(
@@ -2795,7 +2870,9 @@ class handler(BaseHTTPRequestHandler):
                     r["min_ads"] = int(min_ads[i])
                     r["eligible"] = int(r["ads"]) >= int(min_ads[i])
                     r["me"] = (r["id"] == user["id"])
-                return self.send_json({"ok": True, "leaders": rows,
+                miners = [dict(r) for r in c.execute(
+                    "SELECT name,mine_total FROM users WHERE mine_total>0 ORDER BY mine_total DESC LIMIT 5")]
+                return self.send_json({"ok": True, "leaders": rows, "miners": miners,
                     "ad_watch": {"enabled": bool(st.get("ad_watch_enabled", 1)),
                                  "prizes": [int(x) for x in prizes],
                                  "min_ads": [int(x) for x in min_ads],
@@ -3087,7 +3164,111 @@ class handler(BaseHTTPRequestHandler):
                                    "double_available": _dbl_ok,
                                    "double_coins": _dbl_coins})
 
+        if path == "/api/mine/tap":
+            st = get_settings()
+            if not st.get("mining_enabled", 1):
+                return self.send_json({"ok": False, "error": "Mining এখন বন্ধ আছে"})
+            try:
+                taps = max(1, min(100, int(data.get("taps", 1))))
+            except (TypeError, ValueError):
+                taps = 1
+            ms = mine_state(user, st)
+            cap_left = max(0, ms["daily_cap"] - ms["today"]) if ms["daily_cap"] > 0 else 10 ** 9
+            accepted = min(taps, ms["energy"], cap_left // max(1, ms["power"]))
+            coins = int(accepted) * ms["power"]
+            today = today_str()
+            with db() as c:
+                c.execute(
+                    "UPDATE users SET balance=balance+?, earned=earned+?,"
+                    " mine_energy=?, mine_energy_at=?, mine_day=?,"
+                    " mine_today=?, mine_total=mine_total+? WHERE id=?",
+                    (coins, coins, ms["energy"] - accepted, ms["_energy_at"],
+                     today, ms["today"] + coins, coins, uid))
+                bal = c.execute("SELECT balance,earned FROM users WHERE id=?",
+                                (uid,)).fetchone()
+                fresh = dict(c.execute("SELECT * FROM users WHERE id=?",
+                                       (uid,)).fetchone())
+            return self.send_json({"ok": True, "accepted": int(accepted),
+                                   "coins": coins, "balance": bal["balance"],
+                                   "earned": bal["earned"],
+                                   "mining": mine_public(fresh, st)})
+
+        if path == "/api/mine/upgrade":
+            kind = str(data.get("kind", "")).strip()
+            if kind not in ("power", "energy", "refill"):
+                return self.send_json({"ok": False, "error": "ভুল অনুরোধ"})
+            st = get_settings()
+            ms = mine_state(user, st)
+            lvl_key = {"power": "power_lvl", "energy": "energy_lvl",
+                       "refill": "refill_lvl"}[kind]
+            if ms[lvl_key] >= 20:
+                return self.send_json({"ok": False, "error": "সর্বোচ্চ level হয়ে গেছে"})
+            cost = int(ms["costs"][kind])
+            col = {"power": "mine_power_lvl", "energy": "mine_energy_lvl",
+                   "refill": "mine_refill_lvl"}[kind]
+            with db() as c:
+                cur = c.execute(
+                    f"UPDATE users SET balance=balance-?, spent=spent+?, {col}={col}+1"
+                    " WHERE id=? AND balance>=?", (cost, cost, uid, cost))
+                if cur.rowcount == 0:
+                    return self.send_json({"ok": False, "error": "ব্যালান্স কম আছে"})
+                if kind == "energy":
+                    c.execute("UPDATE users SET mine_energy=mine_energy+500 WHERE id=?",
+                              (uid,))
+                c.execute("INSERT INTO history(user_id,text,amount,at,type)"
+                          " VALUES(?,?,?,?,?)",
+                          (uid, f"Mining upgrade: {kind}", -cost,
+                           int(time.time()), "mine_upgrade"))
+                fresh = dict(c.execute("SELECT * FROM users WHERE id=?",
+                                       (uid,)).fetchone())
+            return self.send_json({"ok": True, "cost": cost,
+                                   "balance": fresh["balance"],
+                                   "mining": mine_public(fresh, st)})
+
+        if path == "/api/mine/refill":
+            st = get_settings()
+            ms = mine_state(user, st)
+            if ms["refills_today"] >= ms["refill_ad_limit"]:
+                return self.send_json({"ok": False,
+                    "error": "আজকের ad refill শেষ, কাল আবার এসো ⚡"})
+            nofill = bool(data.get("nofill"))
+            ok, err = ad_gate_consume(uid, "mine_refill", data.get("nonce"),
+                                      nofill=nofill)
+            if not ok:
+                return self.send_json({"ok": False, "error": err, "need_ad": True})
+            gain = ms["energy_max"] if ad_watched(nofill) else ms["energy_max"] // 2
+            with db() as c:
+                c.execute("UPDATE users SET mine_energy=?, mine_energy_at=?,"
+                          " mine_refill_day=?, mine_refills=? WHERE id=?",
+                          (min(ms["energy_max"], ms["energy"] + gain),
+                           int(time.time()), today_str(),
+                           ms["refills_today"] + 1, uid))
+                fresh = dict(c.execute("SELECT * FROM users WHERE id=?",
+                                       (uid,)).fetchone())
+            return self.send_json({"ok": True, "mining": mine_public(fresh, st)})
+
+        if path == "/api/mine/boost":
+            nofill = bool(data.get("nofill"))
+            ok, err = ad_gate_consume(uid, "mine_boost", data.get("nonce"),
+                                      nofill=nofill)
+            if not ok:
+                return self.send_json({"ok": False, "error": err, "need_ad": True})
+            secs = 60 if ad_watched(nofill) else 20
+            until = max(int(time.time()), int(user.get("mine_boost_until") or 0)) + secs
+            with db() as c:
+                c.execute("UPDATE users SET mine_boost_until=? WHERE id=?",
+                          (until, uid))
+                fresh = dict(c.execute("SELECT * FROM users WHERE id=?",
+                                       (uid,)).fetchone())
+            return self.send_json({"ok": True, "boost_sec": secs,
+                                   "mining": mine_public(fresh)})
+
         if path == "/api/campaigns":
+            # 2026-12-28 জয়ের সিদ্ধান্ত: user task/campaign তৈরি করতে পারবে না,
+            # শুধু admin task add করবে (admin panel থেকে)।
+            if uid not in ADMIN_IDS:
+                return self.send_json({"ok": False,
+                    "error": "শুধু admin task add করতে পারবে"})
             ctype = data.get("type", "")
             link = str(data.get("link", "")).strip()
             qty = int(data.get("qty", 0))
@@ -3578,6 +3759,11 @@ class handler(BaseHTTPRequestHandler):
 
         if path == "/api/sell":
             st = get_settings()
+            _swap_at = int(st.get("swap_open_at") or 0)
+            if _swap_at and int(time.time()) < _swap_at:
+                _days = (_swap_at - int(time.time()) + 86399) // 86400
+                return self.send_json({"ok": False, "swap_open_at": _swap_at,
+                    "error": f"Swap এখনো খোলেনি — আর {_days} দিন বাকি ⏳"})
             if not st.get("sell_enabled", 1):
                 return self.send_json({"ok": False,
                     "error": "Withdrawals are currently closed. Please try again later."})
