@@ -1038,6 +1038,12 @@ body.mine-on #v-home{flex:1;min-height:0}
  background:linear-gradient(90deg,#1fb6f5,#54d8ff,#aeeaff);box-shadow:0 0 14px rgba(0,200,255,.85)}
 .vg-energy-meta{display:flex;justify-content:space-between;margin-top:6px;color:#a8d4f2;font-size:12.5px;font-weight:700}
 .vg-refill{text-align:center;color:#7fb8dd;font-size:11.5px;min-height:14px;margin-top:2px}
+.vg-refill-home{display:none;width:100%;margin-top:8px;padding:15px 12px;border:none;border-radius:16px;cursor:pointer;
+ background:linear-gradient(135deg,#ffe9a8,#ffb52e 55%,#f5a623);color:#5a3800;font-size:17px;font-weight:900;
+ box-shadow:0 14px 34px rgba(245,166,35,.55),inset 0 1px 0 #fff;animation:adPulse 1.6s ease-in-out infinite}
+.vg-refill-home.show{display:block}
+.vg-refill-home:active{transform:scale(.97)}
+.mine-screen .mine-coin{touch-action:none!important;-webkit-tap-highlight-color:transparent}
 .vg-actions{width:100%;display:flex;gap:14px;flex:none;margin:10px 0 12px}
 .vg-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
  background:linear-gradient(160deg,#eaf9ff,#bdeaff 60%,#8fdcff);color:#33506b;border:none;border-radius:99px;
@@ -1207,6 +1213,7 @@ setTimeout(function(){
       <div class="mine-energy"><i id="mine-energy-bar" style="width:100%"></i></div>
       <div class="vg-energy-meta"><span>⚡ <span class="num" id="mine-energy-txt">1000 / 1000</span></span><span>আজ <span class="num" id="mine-today">0</span> · মোট <span class="num" id="mine-total">0</span></span></div>
       <div class="vg-refill" id="mine-refill-txt"></div>
+      <button class="vg-refill-home" id="mine-refill-home" onclick="mineRefillAd()">📺 Ad দেখে Energy ভরো ⚡</button>
     </div>
     <div class="vg-actions">
       <button class="vg-btn" onclick="goWithdraw()"><span class="vg-btn-ico">👛</span>Swap</button>
@@ -2456,7 +2463,10 @@ var S = {
 /* প্রতিটি ইউজারের ব্যালান্স আলাদা সেভ থাকে (সার্ভার লাইভ হলে সার্ভারই আসল) */
 var STATE_KEY = "joygram_state_" + ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "guest");
 try { var _saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); if (_saved) S = Object.assign(S, _saved); } catch(e){}
-function saveState(){ try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch(e){} }
+var _saveT=0,_saveTimer=null;
+function saveState(){ var now=Date.now();
+  if(now-_saveT<2000){ if(!_saveTimer)_saveTimer=setTimeout(function(){_saveTimer=null;saveState();},2100); return; }
+  _saveT=now; try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch(e){} }
 var PROMO_TYPES = [
   {id:'sub',  name:'সাবস্ক্রাইবার', unit:'জন',   price:12, reward:10, margin:2, min:5,  icon:'i-users', color:'#229ed9'},
   {id:'view', name:'পোস্ট ভিউ',   unit:'ভিউ',   price:3,  reward:2, margin:1, min:5, icon:'i-eye',   color:'#22b573'},
@@ -4124,21 +4134,39 @@ restartAutoInterIfChanged();
 /* ═══ Mining (2026-12-28) ═══ */
 var MINE = {energy:1000, energy_max:1000, power:1, power_lvl:0, energy_lvl:0,
   refill_lvl:0, costs:{power:500,energy:400,refill:600}, today:0, total:0,
-  daily_cap:0, refill_in:0, boost:false};
+  daily_cap:0, refill_in:0, boost:false, refills_today:0, refill_ad_limit:5};
 var MINERS = [];
 var _minePending = 0, _mineTimer = null, _mineFlushing = false;
+var _mineSubCache='', _mineRefillCache='';
 function renderMine(){
   var e = $('mine-energy-txt'); if (!e) return;
   e.textContent = fmt(MINE.energy) + ' / ' + fmt(MINE.energy_max);
-  $('mine-energy-bar').style.width = Math.max(0, Math.min(100, MINE.energy*100/Math.max(1,MINE.energy_max))) + '%';
+  var bar = $('mine-energy-bar');
+  bar.style.width = '100%';
+  bar.style.transformOrigin = 'left center';
+  bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, MINE.energy/Math.max(1,MINE.energy_max))) + ')';
   $('mine-today').textContent = fmt(MINE.today || 0);
   $('mine-total').textContent = fmt(MINE.total || 0);
-  $('mine-sub').textContent = '♾️ Unlimited · প্রতি tap-এ +' + MINE.power + ' coin'
+  var sub = '♾️ Unlimited · প্রতি tap-এ +' + MINE.power + ' coin'
     + (MINE.boost ? ' · 🔥 2× BOOST চলছে!' : ' · ad দেখলে 2× boost!');
-  $('mine-refill-txt').textContent = MINE.energy >= MINE.energy_max
+  if (sub !== _mineSubCache) { _mineSubCache = sub; $('mine-sub').textContent = sub; }
+  var rt = MINE.energy >= MINE.energy_max
     ? '⚡ Energy পুরো আছে'
     : (MINE.energy <= 0 ? 'Energy শেষ — ad দেখে ভরো ⚡'
        : 'Energy নিজে ভরবে ' + Math.ceil((MINE.refill_in||0)/60) + ' মিনিটে');
+  if (rt !== _mineRefillCache) { _mineRefillCache = rt; $('mine-refill-txt').textContent = rt; }
+  /* energy কম/শেষ হলেই প্রথম screen-এ বড় refill button */
+  var rb = $('mine-refill-home');
+  if (rb) {
+    var low = MINE.energy <= Math.max(1, MINE.energy_max * 0.2);
+    var left = (MINE.refill_ad_limit == null ? 5 : MINE.refill_ad_limit) - (MINE.refills_today || 0);
+    rb.classList.toggle('show', low);
+    if (low) rb.textContent = left > 0
+      ? '📺 Ad দেখে Energy ভরো ⚡ (আজ আর ' + left + ' বার)'
+      : '⚡ আজকের ad refill শেষ — নিজে ভরবে';
+    rb.disabled = left <= 0;
+    rb.style.opacity = left <= 0 ? '.55' : '1';
+  }
 }
 function leagueName(t){return t>=100000?'💎 Diamond':t>=50000?'🏆 Platinum':t>=20000?'🥇 Gold':t>=5000?'🥈 Silver':'🥉 Bronze';}
 function renderBoost(){
@@ -4173,19 +4201,22 @@ function renderMiners(){
   var bl = $('boost-leaders'), lb = $('leaderboard');
   if (bl && lb) bl.innerHTML = lb.innerHTML;
 }
-var _combo=0,_comboT=0,_audioCtx=null;
+var _combo=0,_comboT=0,_audioCtx=null,_lastSound=0;
 function tapCombo(){
   var now=Date.now();
   _combo = (now-_comboT<900) ? _combo+1 : 1; _comboT=now;
-  try{
+  if (now - _lastSound < 80) { /* fast tap-এ sound cap, hang নয় */ }
+  else try{
+    _lastSound = now;
     _audioCtx=_audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if (_audioCtx.state === 'suspended') _audioCtx.resume();
     var o=_audioCtx.createOscillator(),g=_audioCtx.createGain();
     o.frequency.value=520+Math.min(_combo,20)*28; o.type='sine';
     g.gain.setValueAtTime(0.05,_audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001,_audioCtx.currentTime+0.09);
     o.connect(g); g.connect(_audioCtx.destination); o.start(); o.stop(_audioCtx.currentTime+0.1);
   }catch(e){}
-  if(_combo>0 && _combo%10===0){
+  if(_combo>0 && _combo%10===0 && document.querySelectorAll('.mine-float').length<14){
     var card=$('mine-card');
     if(card){var f=document.createElement('span');f.className='mine-float';
       f.textContent='🔥 x'+_combo+' combo!';f.style.left='38%';f.style.top='18%';
@@ -4194,29 +4225,52 @@ function tapCombo(){
     haptic('success');
   }
 }
+var _floatN=0,_lastHaptic=0,_lastEnergyToast=0,_rectCache=null,_rectAt=0,_balEls=null;
+function lightBalance(){
+  if (!_balEls) _balEls = document.querySelectorAll('.bal-num');
+  var t = fmt(S.balance);
+  for (var i=0;i<_balEls.length;i++) _balEls[i].textContent = t;
+}
 function mineTap(ev){
   if (!LIVE) { toast('অ্যাপটা Telegram থেকে খোলো'); return; }
-  if (MINE.energy <= 0) { toast('⚡ Energy শেষ — ad দেখে ভরো!'); haptic('error'); return; }
+  if (MINE.energy <= 0) {
+    renderMine();
+    var rb = $('mine-refill-home');
+    if (rb) { rb.classList.add('show'); }
+    if (Date.now() - _lastEnergyToast > 2500) {
+      _lastEnergyToast = Date.now();
+      toast('⚡ Energy শেষ — নিচের button-এ ad দেখে ভরো!'); haptic('error');
+    }
+    return;
+  }
   if (MINE.daily_cap > 0 && MINE.today >= MINE.daily_cap) {
     toast('আজকের mining সীমা শেষ, কাল আবার ⛏️'); return; }
   MINE.energy--; MINE.today += MINE.power; MINE.total += MINE.power;
   S.balance += MINE.power; S.earned += MINE.power;
   _minePending++;
-  renderMine(); renderBalance();
-  haptic('light'); tapCombo();
+  renderMine(); lightBalance();
+  var now = Date.now();
+  if (now - _lastHaptic > 90) { _lastHaptic = now; haptic('light'); }
+  tapCombo();
   var card = $('mine-card'), coin = $('mine-coin');
-  if (card && coin) {
+  if (card && coin && _floatN < 12) {
+    _floatN++;
     var f = document.createElement('span'); f.className = 'mine-float';
     f.textContent = '+' + MINE.power;
-    var r = coin.getBoundingClientRect(), cr = card.getBoundingClientRect();
-    var x = (ev && ev.clientX) ? ev.clientX - cr.left : r.left - cr.left + r.width/2;
-    var y = (ev && ev.clientY) ? ev.clientY - cr.top : r.top - cr.top;
+    if (!_rectCache || now - _rectAt > 1000) {
+      var r = coin.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      _rectCache = {cx:r.left-cr.left+r.width/2, cy:r.top-cr.top, left:cr.left, top:cr.top};
+      _rectAt = now;
+    }
+    var x = (ev && ev.clientX) ? ev.clientX - _rectCache.left : _rectCache.cx;
+    var y = (ev && ev.clientY) ? ev.clientY - _rectCache.top : _rectCache.cy;
     f.style.left = (x - 14) + 'px'; f.style.top = (y - 10) + 'px';
-    card.appendChild(f); setTimeout(function(){ f.remove(); }, 920);
+    card.appendChild(f);
+    setTimeout(function(){ f.remove(); _floatN--; }, 920);
   }
   clearTimeout(_mineTimer);
-  _mineTimer = setTimeout(flushMine, 300);
-  if (_minePending >= 25) flushMine();
+  _mineTimer = setTimeout(flushMine, 450);
+  if (_minePending >= 40) flushMine();
 }
 var _mineFlushPromise = null;
 function flushMine(){
@@ -4291,6 +4345,7 @@ function mineBoostAd(){
 }
 function mineRefillAd(){
   if (!LIVE) { toast('অ্যাপটা Telegram থেকে খোলো'); return; }
+  flushMine();
   adGate('mine_refill', '', function(nonce, nofill, done){
     apiCall('/api/mine/refill', {nonce:nonce, nofill:nofill}).then(function(d){
       done();
@@ -4725,8 +4780,11 @@ function openLangPicker(){
   try{
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var coin=document.getElementById('mine-coin'), card=document.getElementById('mine-card');
+    var _fxN=0;
     if(coin&&card&&!reduced){
       coin.addEventListener('pointerdown',function(ev){
+        if(_fxN>14) return; /* fast tap-এ particle cap */
+        _fxN+=7; setTimeout(function(){_fxN=Math.max(0,_fxN-7);},700);
         var cr=card.getBoundingClientRect();
         var x=(ev.clientX?ev.clientX-cr.left:cr.width/2), y=(ev.clientY?ev.clientY-cr.top:cr.height/2);
         var ring=document.createElement('span');ring.className='vg-ring';
