@@ -701,6 +701,18 @@ body.mine-on .view.on>*{animation:none}
 @media (max-height:700px){.swap-big{margin-top:7px;padding:8px 11px}.swap-big-ico{width:36px;height:36px;font-size:19px}.swap-big-main b{font-size:16.5px}.swap-big-time b{font-size:14px}}
 @media (max-height:600px){.swap-big-main small{display:none}.swap-big{padding:7px 10px}}
 @media (prefers-reduced-motion:reduce){.swap-big,.swap-big:before{animation:none}}
+/* ═══ Ad আকর্ষণ (2026-12-28): বড় coin, pulse, quest hook ═══ */
+.ad-bar{cursor:pointer;border-width:1.5px;box-shadow:0 12px 30px rgba(245,166,35,.38),inset 0 1px 0 rgba(255,255,255,.35);animation:adPulse 2.2s ease-in-out infinite}
+@keyframes adPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
+.ad-bar-text b{font-size:14.5px}
+.ad-bar-btn{font-size:14px;padding:9px 18px;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+.ad-coin-badge{flex:none;background:#3d2400;color:#ffd75e;font-weight:900;font-size:15px;
+ border-radius:12px;padding:8px 10px;line-height:1.05;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.ad-coin-badge small{display:block;font-size:9px;color:#f5c66b;letter-spacing:.4px;margin-top:2px}
+.ad-mini{box-shadow:0 14px 34px rgba(245,166,35,.30);border:1.5px solid rgba(255,217,122,.75)}
+.ad-mini-text b{font-size:16.5px}
+.ad-mini-btn{font-size:14.5px;padding:12px 20px}
+@media (prefers-reduced-motion:reduce){.ad-bar{animation:none}}
 </style>
 </head>
 <body class="mine-on">
@@ -799,7 +811,7 @@ setTimeout(function(){
     <div class="ad-bar" id="ad-card" style="display:none">
       <span class="ad-bar-play"><svg class="icn"><use href="#i-play"/></svg></span>
       <div class="ad-bar-text"><b id="ad-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p id="ad-sub">ছোট্ট বিজ্ঞাপন দেখলেই Joy Coin ব্যালান্সে</p></div>
-      <button class="ad-bar-btn" id="ad-btn" onclick="watchRewardAd()">দেখো</button>
+      <span class="ad-coin-badge"><span class="num" id="ad-coin-badge">—</span><small>COIN</small></span><button class="ad-bar-btn" id="ad-btn" onclick="watchRewardAd()">দেখো ▶</button>
     </div>
     <div class="ms-foot"><span id="price-pool"></span><span id="price-supply"></span><span id="mine-total-wrap">মোট mining <span class="num" id="mine-total">0</span></span></div>
   </div>
@@ -3372,8 +3384,8 @@ var _adLastMem = 0;  // sessionStorage না চললেও interval মান
 function adsEnabled(){ return !!(LIVE && (SETTINGS.adRewardBlock || SETTINGS.adInterBlock)); }
 function renderAdCard(){
   var show = !!(LIVE && SETTINGS.adRewardBlock && SETTINGS.adCoins !== 0 && SETTINGS.adLimit !== 0);
-  var title = trText("📺 বিজ্ঞাপন দেখে") + " "
-    + (SETTINGS.adCoins == null ? "—" : SETTINGS.adCoins) + " " + trText("কয়েন নাও");
+  var title = trText("📺 বিজ্ঞাপন দেখে") + " +"
+    + (SETTINGS.adCoins == null ? "—" : SETTINGS.adCoins) + " " + trText("কয়েন নাও") + " 🪙";
   var remainTxt = (AD_REMAINING != null)
     ? " · " + trText("আজ আর") + " " + AD_REMAINING + " " + trText("বার দেখতে পারবে") : "";
   var card = document.getElementById("ad-card");
@@ -3382,8 +3394,10 @@ function renderAdCard(){
     if (show) {
       var t = $("ad-title"), sub = $("ad-sub"), btn = $("ad-btn");
       if (t) t.textContent = title;
-      if (sub) sub.textContent = (AD_REMAINING != null)
-        ? trText("আজ আর") + " " + AD_REMAINING + " " + trText("বার দেখতে পারবে")
+      var badge = document.getElementById("ad-coin-badge");
+      if (badge) badge.textContent = SETTINGS.adCoins == null ? "—" : "+" + SETTINGS.adCoins;
+      if (sub) sub.textContent = (AD_REMAINING != null && AD_REMAINING > 0)
+        ? "🔥 আজ আর " + AD_REMAINING + " বার · quest বোনাস + swap-এর দিকে এগোও"
         : trText("ছোট্ট একটা বিজ্ঞাপন দেখলেই Joy Coin তোমার ব্যালান্সে");
       if (btn) {
         btn.disabled = _adBusy || AD_REMAINING === 0;
