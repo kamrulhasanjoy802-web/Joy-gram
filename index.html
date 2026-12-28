@@ -736,6 +736,46 @@ body.mine-on .view.on>*{animation:none}
 @media (max-height:600px){.trust-strip{display:none}.ref-hook-main small{display:none}}
 @media (prefers-reduced-motion:reduce){.ref-hook:before{animation:none}}
 </style>
+<style id="mine-v4">
+/* Mine v4: পরিষ্কার premium — বড় coin, কম হিজিবিজি (2026-12-28) */
+.mine-screen{padding:14px 14px 12px;border-radius:28px}
+.ms-bal b{font-size:clamp(24px,7vw,30px)}
+.ms-bal .coin{width:40px;height:40px;font-size:19px}
+.ms-bal small{font-size:12px}
+.swap-big{margin-top:12px;padding:13px 15px;border-radius:20px}
+.swap-big-main b{font-size:21px}
+.ms-chart{flex:none;margin-top:10px;padding:8px 11px 6px}
+#price-chart{height:52px;min-height:40px;flex:none}
+.mine-screen .price-big{font-size:clamp(20px,6vw,26px)}
+.mine-screen .mine-sub{font-size:12.5px;margin-top:9px;font-weight:800;color:#ffe9b0}
+.coin-wrap{flex:1.9}
+.mine-screen .mine-coin{height:min(100%,58vw,240px)}
+.mine-screen .mine-meta{font-size:13.5px;margin-top:7px}
+.mine-screen .mine-energy{height:13px;margin:6px 1px}
+.ad-bar{margin-top:10px;padding:11px 12px;border-radius:18px}
+.ad-bar-text b{font-size:16.5px}
+.ad-bar-text p{font-size:12px}
+.ad-coin-badge{font-size:21px;padding:10px 13px;border-radius:14px}
+.ad-bar-btn{font-size:15.5px;padding:12px 20px;border-radius:13px}
+.mine-screen .mine-actions{margin-top:10px;gap:8px}
+.mine-screen .mine-actions button{min-height:46px;font-size:13px;border-radius:15px}
+.ref-hook{margin-top:10px;padding:12px 13px;border-radius:18px}
+.ref-hook-main b{font-size:17.5px}
+@media (max-height:700px){
+ .mine-screen{padding:10px 12px 9px}
+ .swap-big{margin-top:8px;padding:9px 12px}.swap-big-main b{font-size:18px}
+ #price-chart{height:40px}
+ .mine-screen .mine-coin{height:min(100%,50vw,205px)}
+ .ad-bar{margin-top:8px;padding:8px 10px}.ad-coin-badge{font-size:18px;padding:8px 11px}
+ .mine-screen .mine-actions{margin-top:8px}.mine-screen .mine-actions button{min-height:42px}
+ .ref-hook{margin-top:8px;padding:9px 11px}
+}
+@media (max-height:600px){
+ .ms-chart{display:none}
+ .mine-screen .mine-coin{height:min(100%,46vw,175px)}
+ .mine-screen .mine-sub{display:block;font-size:11px;margin-top:5px}
+}
+</style>
 </head>
 <body class="mine-on">
 <div id="boot-loader" style="position:fixed;inset:0;z-index:999;background:radial-gradient(520px 380px at 50% 18%,rgba(245,166,35,.35),transparent 62%),radial-gradient(520px 420px at 85% 90%,rgba(42,171,238,.30),transparent 62%),linear-gradient(180deg,#0d1730,#070d1a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px">
@@ -806,7 +846,6 @@ setTimeout(function(){
   <div class="mine-screen" id="mine-card">
     <div class="ms-top">
       <div class="ms-bal"><span class="coin">J</span><div><small>আমার ব্যালান্স</small><b><span class="num bal-num">0</span> <em>Joy Coin</em></b></div></div>
-      <button class="ms-swap" onclick="goWithdraw()">🔄 Swap<small id="price-swap">countdown…</small></button>
     </div>
     <button class="swap-big" onclick="goWithdraw()" aria-label="Swap খুলুন">
       <span class="swap-big-ico">🔄</span>
@@ -824,7 +863,7 @@ setTimeout(function(){
     <div class="coin-wrap"><button class="mine-coin" id="mine-coin" aria-label="Mining tap"><b>J</b></button></div>
     <div class="mine-meta"><span>⚡ Energy <span class="num" id="mine-energy-txt">1000 / 1000</span></span><span>আজ <span class="num" id="mine-today">0</span> coin</span></div>
     <div class="mine-energy"><i id="mine-energy-bar" style="width:100%"></i></div>
-    <div class="mine-meta ms-meta2"><span id="mine-refill-txt">Energy পুরো আছে</span><span id="swap-left-wrap">♾️ সব coin swap হবে</span></div>
+    <div class="mine-meta ms-meta2" style="display:none"><span id="mine-refill-txt"></span><span id="swap-left-wrap"></span></div>
     <div class="mine-actions">
       <button class="mine-boost-btn" onclick="mineBoostAd()">📺 Ad = 2× Mining</button>
       <button class="mine-refill-btn" onclick="mineRefillAd()">⚡ Ad = Energy ভরো</button>
@@ -840,7 +879,7 @@ setTimeout(function(){
       <span class="ref-hook-main"><b id="ref-hook-title">বন্ধু আনো — দুজনেই coin পাও!</b><small id="ref-hook-sub">বন্ধুর আয়ের commission-ও তোমার</small></span>
       <span class="ref-hook-go">শেয়ার ›</span>
     </button>
-    <div class="trust-strip">🛡️ <b id="trust-users">JoyGram</b> · 🏆 Top: <b id="trust-top">—</b><br>♾️ Unlimited mining · swap-এর দিন সব coin · live Swap rate</div>
+    <div class="trust-strip" style="display:none"><b id="trust-users"></b><b id="trust-top"></b></div>
     <div class="ms-foot"><span id="price-pool"></span><span id="price-supply"></span><span id="mine-total-wrap">মোট mining <span class="num" id="mine-total">0</span></span></div>
   </div>
     <button class="wd-card" id="wd-card" onclick="goWithdraw()">
@@ -2102,7 +2141,7 @@ var pending = [
   {target:'@foodiebd', label:'পোস্ট ভিউ · ৫,০০০ ভিউ · ২৫,০০০ Joy Coin'}
 ];
 var $ = function(id){ return document.getElementById(id); };
-var fmt = function(n){ return n.toLocaleString('en-US'); };
+var fmt = function(n){ return Number(n||0).toLocaleString('en-US'); };
 var esc = function(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
 
 /* ── navigation ── */
@@ -3075,7 +3114,12 @@ function apiCall(path, body, timeoutMs){
     signal: ctrl ? ctrl.signal : undefined,
     body: body ? JSON.stringify(body) : undefined})
     .then(function(r){ if (timer) clearTimeout(timer); return r.json(); })
-    .catch(function(e){ if (timer) clearTimeout(timer); throw e; });
+    .catch(function(e){ if (timer) clearTimeout(timer);
+      if (!body && !window._apiRetry) { window._apiRetry = 1; setTimeout(function(){ window._apiRetry = 0; }, 4000);  // GET একবার retry: ধীর নেটে click আটকাবে না
+        return new Promise(function(res){ setTimeout(res, 700); })
+          .then(function(){ return apiCall(path, null, timeoutMs); });
+      }
+      throw e; });
 }
 /* ── Force-join gate: channel-এ join না হলে app খুলবে না ── */
 var GATE_CHANNEL = "joygramofficial";
@@ -3218,7 +3262,7 @@ var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জ�
 /* শেষ জানা server setting cache: sync-এর আগেও আসল মান (যেমন ad 120)
    দেখাবে, sync fail হলেও ভুল default (20) নয় (2026-12-28) */
 try {
-  var _jgCached = JSON.parse(localStorage.getItem("jg_settings_cache") || "null");
+  var _jgCached = JSON.parse(localStorage.getItem("jg_settings_cache_v2") || "null");
   if (_jgCached) Object.keys(_jgCached).forEach(function(k){
     if (k in SETTINGS && _jgCached[k] != null) SETTINGS[k] = _jgCached[k];
   });
@@ -3232,7 +3276,7 @@ function cacheSettings(){
      "sellMin","sellEnabled","swapOpenAt","questAds","questCoins"].forEach(function(k){
       if (SETTINGS[k] != null) keep[k] = SETTINGS[k];
     });
-    localStorage.setItem("jg_settings_cache", JSON.stringify(keep));
+    localStorage.setItem("jg_settings_cache_v2", JSON.stringify(keep));
   } catch(e){}
 }
 function applyServerSettings(st){
@@ -4014,7 +4058,7 @@ function loadPrice(){
   }).catch(function(){});
 }
 setInterval(tickPrice, 500);
-setInterval(loadPrice, 3000);
+setInterval(loadPrice, 6000);
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(loadPrice, 800); });
 
 /* ── live server sync (Telegram-এর ভেতরে সার্ভার থেকে খুললে) ── */
@@ -4025,6 +4069,7 @@ function syncFromServer(){
   apiCall("/api/me", null, 12000).then(function(d){
     if (!d.ok) { if (!window._syncErrShown) { window._syncErrShown = 1; toast("ব্যালান্স আসছে না: " + (d.error || "অজানা")); } return; }
     window._synced = 1;
+    if (d.settings) { try { applyServerSettings(d.settings); } catch(e){} }
     if (!_minePending && !_mineFlushing) {
       S.balance = d.user.balance;
       S.earned = d.user.earned;
@@ -4050,8 +4095,8 @@ function syncFromServer(){
       if (d.wallet.provider) SELL.provider = d.wallet.provider; }
     if (d.sales) SELL.sales = d.sales;
     renderSell();
-    if (d.mining && !_minePending && !_mineFlushing) { MINE = d.mining; renderMine(); renderBoost(); }
-    if (d.settings) applyServerSettings(d.settings);
+    if (d.mining && !_minePending && !_mineFlushing) { MINE = d.mining;
+      try { renderMine(); } catch(e){} try { renderBoost(); } catch(e){} }
     renderAdCard();
     var todayStart = new Date(); todayStart.setHours(0,0,0,0);
     refs = (d.friends || []).map(function(f){
@@ -4216,8 +4261,11 @@ function openLangPicker(){
   safe(renderStreak); safe(renderTasks); safe(renderPromoTypes); safe(calcPromo);
   safe(renderPromos); safe(renderVerified); safe(renderPacks); safe(renderTx);
   safe(applySettings);
+  if (LIVE) apiCall('/api/public-settings', null, 8000).then(function(d){
+    if (d && d.ok && d.settings) applyServerSettings(d.settings);
+  }).catch(function(){});
   safe(renderRefs); safe(renderLeaders); safe(renderBalance); safe(loadLiveStats);
-  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending && !window._mineFlushing){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 1000); setInterval(syncFromServer, 5000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
+  if (LIVE) { checkGate(true); syncFromServer(); setInterval(function(){ if(window._bsync) return; window._bsync=1; apiCall('/api/balance', null, 8000).then(function(d){ if(d.ok && !window._minePending && !window._mineFlushing){S.balance=d.balance;S.earned=d.earned;renderBalance();} }).catch(function(){}).then(function(){window._bsync=0;}); }, 3000); setInterval(syncFromServer, 15000); document.addEventListener('visibilitychange', function(){ if (!document.hidden) { syncFromServer(); if (Date.now() - _gateLastCheck > 10000) checkGate(true); } }); }
   /* রেফারেল লিংক দিয়ে এলে নতুন ইউজার বোনাস পাবে */
   var _sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!LIVE && _sp.indexOf("ref_") === 0 && _sp !== "ref_" + myTgId() && !S.refBonusClaimed) {
