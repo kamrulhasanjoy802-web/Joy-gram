@@ -829,7 +829,7 @@ def _gate_ensure_webhook():
     _GATE_WEBHOOK_OK["done"] = True
     try:
         tg_api("setWebhook", {"url": PUBLIC_URL + "/webhook/" + WEBHOOK_SECRET,
-               "allowed_updates": ["message", "chat_member",
+               "allowed_updates": ["message", "edited_message", "chat_member",
                                    "pre_checkout_query", "callback_query"]},
                timeout=4)
     except Exception:  # noqa: BLE001
@@ -1064,7 +1064,7 @@ def ga_ensure_webhook():
     """callback_query যেন webhook-এ আসে (আগের allowed_updates-এ ছিল না)।"""
     if BOT_TOKEN and PUBLIC_URL:
         tg_api("setWebhook", {"url": PUBLIC_URL + "/webhook/" + WEBHOOK_SECRET,
-               "allowed_updates": ["message", "chat_member",
+               "allowed_updates": ["message", "edited_message", "chat_member",
                                    "pre_checkout_query", "callback_query"]})
 
 def ga_publish(gid):
@@ -1788,22 +1788,39 @@ BAD_WORDS = [
     "মাগী","মাগি","খানকি","বেশ্যা","চুদি","চোদা","বাল","শালা","শালি","হারামজাদা",
     "কুত্তা","কুত্তি","শুয়োর","গাধা","বদমাইশ","লুচ্চা","নষ্টা","পতিতা","রেন্ডি",
     "মাদারচোদ","বোনচোদ","খানকির","চুতমারানি","ভোদা","ধন","লেওড়া","গু খা",
+    # ছদ্মরূপে গালি (2026-12-28: "মাদারবোর্ডেরদের" ধরা পড়েনি বলে যোগ)
+    "মাদারবোর্ড","মাদারবোড","মাদারফাকার","মাদারচুদ","মাদারচোদা","বোনচুদ",
+    "বাইঞ্চোদ","বাইনচোদ","খানকিরপোলা","খানকিরছেলে","মাগীরপোলা","মাগিরপোলা",
+    "চুদির","চোদার","চুদাচুদি","হোগামারা","হোগা","পুটকি","গুদমারা","গুদ",
+    "শুয়োরেরবাচ্চা","কুত্তারবাচ্চা","হারামিরবাচ্চা","জারজ","ল্যাওড়া","নুনু",
     # Roman Bangla
     "magi","khanki","beshya","chudi","choda","madarchod","bonchod","baler",
     "shala","shali","haramjada","kutta","kutti","shuor","gadha","luchcha",
     "rendi","chutmarani","vodha","leora","khankir","bal","sala","putki",
     "chudbo","chudbi","chudse","gaand","gand","lund","bhosdi","randi",
-    # English
+    "motherbord","matherbord","madarbord","motherchod","madarchud",
+    "maderchod","banchod","bainchod","khankirpola","magirpola","hogamara",
+    "putkimara","chudachudi","jaroj","shuorerbaccha","kuttarbaccha",
+    # English (সঠিক "motherboard" একা নয় — শুধু ছদ্ম বানান উপরে)
     "fuck","fucking","fucker","shit","bitch","bastard","asshole","dick",
     "pussy","whore","slut","motherfucker","nigger","nigga","porn","sex video",
+    "fuk","fck","phuck","biatch","motherfuker",
 ]
 
 def _mod_normalize(text):
     t = (text or "").lower()
-    for a, b in (("0","o"),("1","i"),("@","a"),("$","s"),("3","e")):
+    for a, b in (("0","o"),("1","i"),("@","a"),("$","s"),("3","e"),
+                 ("ph","f")):
         t = t.replace(a, b)
     t = re.sub(r"[\u200b-\u200f\ufeff]", "", t)
+    t = t.replace("\u09bc", "")  # ড়/ড়-এর নুকতা: বোর্ড = বোড একই ধরা
     return t
+
+def _mod_squash(text):
+    """space/dot/চিহ্ন বাদ + একই অক্ষরের পুনরাবৃত্তি একটায় নামানো।
+    f.u.c.k, f u c k, fuuuck, মা দা র বো র্ড — সব এক রূপে আসে।"""
+    s = re.sub(r"[^a-z\u0980-\u09ff]", "", _mod_normalize(text))
+    return re.sub(r"(.)\1+", r"\1", s)
 
 def mod_find_bad(text, st=None):
     st = st or get_settings()
@@ -1813,20 +1830,33 @@ def mod_find_bad(text, st=None):
              re.split(r"[,\n]", str(st.get("mod_words_extra") or "")) if w.strip()]
     words = [w for w in BAD_WORDS if w not in removed] + extra
     t = _mod_normalize(text)
-    squashed = re.sub(r"[^a-z\u0980-\u09ff]", "", t)
+    squashed = _mod_squash(text)
+    # এক-অক্ষরের token জোড়া দিলে f u c k ধরনের ফাঁকি ধরা পড়ে,
+    # কিন্তু "salam"-এর ভেতরের "sala" ধরা পড়ে না
+    singles = "".join(tok for tok in re.split(r"[^a-z\u0980-\u09ff]+", t)
+                      if len(tok) == 1)
+    singles = re.sub(r"(.)\1+", r"\1", singles)
+    token_squashed = {_mod_squash(tok)
+                      for tok in re.split(r"[^a-z\u0980-\u09ff]+", t) if tok}
     for w in words:
         wn = _mod_normalize(w)
         if not wn:
             continue
         if " " in wn:
-            if wn in t:
+            if wn in t or _mod_squash(wn) in squashed:
                 return w
             continue
         if re.search(r"(?<![a-z\u0980-\u09ff])" + re.escape(wn) +
                      r"(?![a-z\u0980-\u09ff])", t):
             return w
-        # f.u.c.k / f u c k ধরনের ফাঁকি
-        if len(wn) >= 4 and re.sub(r"[^a-z\u0980-\u09ff]", "", wn) in squashed:
+        ws = _mod_squash(wn)
+        # লম্বা শব্দ: suffix সহ (মাদারবোর্ডেরদের) ও ফাঁকি (f.u.c.k/fuuuck)
+        if len(ws) >= 5 and ws in squashed:
+            return w
+        # ছোট শব্দ: আলাদা অক্ষরে (f u c k) বা অক্ষর টেনে (fuuuck)
+        if len(ws) >= 3 and ws in singles:
+            return w
+        if len(ws) >= 4 and ws in token_squashed:
             return w
     return None
 
@@ -4628,7 +4658,12 @@ class handler(BaseHTTPRequestHandler):
             tg_api("answerPreCheckoutQuery",
                    {"pre_checkout_query_id": update["pre_checkout_query"]["id"], "ok": True})
             return self.send_json({"ok": True})
-        msg = update.get("message") or {}
+        msg = update.get("message") or update.get("edited_message") or {}
+        # edit করা private message আবার process নয়; group comment-এর edit
+        # নিচে moderation-এ যাবে
+        if update.get("edited_message") and \
+                (msg.get("chat") or {}).get("type") not in ("group", "supergroup"):
+            return self.send_json({"ok": True})
         pay = msg.get("successful_payment") or {}
         if pay:
             parts = str(pay.get("invoice_payload", "")).split(":")
@@ -4761,7 +4796,7 @@ def setup_bot():
             "type": "web_app", "text": "Open App",
             "web_app": {"url": PUBLIC_URL + "/?v=20261228e"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
-                                    "allowed_updates": ["message", "chat_member",
+                                    "allowed_updates": ["message", "edited_message", "chat_member",
                                                         "pre_checkout_query",
                                                         "callback_query"]})
         print("Webhook:", res.get("ok"), res.get("description", ""))
