@@ -1051,6 +1051,68 @@ body.mine-on #v-home{flex:1;min-height:0}
 @media (max-height:640px){.vg-bal{margin-top:9px;padding:7px 20px 7px 9px}.vg-bal .bal-num{font-size:22px}
  .mine-screen .mine-coin{width:min(74vw,270px)}.vg-btn{padding:12px 8px;font-size:15.5px}.vg-actions{margin:7px 0 8px}}
 @media (prefers-reduced-motion:reduce){.mine-screen .mine-coin,.vg-coil{animation:none!important}}
+
+/* ═══ v8 premium polish (2026-12-28): glow, tap juice, ad/share/retention hook ═══ */
+.coin-wrap:before{content:""!important;position:absolute;width:min(92vw,380px);aspect-ratio:1;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0 18%,rgba(84,216,255,.5) 26%,transparent 36% 58%,rgba(255,215,94,.42) 68%,transparent 78%);
+ -webkit-mask:radial-gradient(circle,transparent 62%,#000 63%,#000 72%,transparent 73%);
+ mask:radial-gradient(circle,transparent 62%,#000 63%,#000 72%,transparent 73%);
+ animation:vgHalo 9s linear infinite;pointer-events:none}
+.coin-wrap:after{content:""!important;position:absolute;width:min(80vw,330px);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle,rgba(0,200,255,.30),rgba(0,140,255,.10) 55%,transparent 72%);
+ animation:vgGlow 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes vgHalo{to{transform:rotate(360deg)}}
+@keyframes vgGlow{0%,100%{opacity:.65;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}
+.vg-machine{filter:drop-shadow(0 0 34px rgba(0,205,255,.45))}
+.vg-pod{animation:vgPod 3.2s ease-in-out infinite}
+.vg-pod-tr{animation-delay:.8s}.vg-pod-bl{animation-delay:1.6s}.vg-pod-br{animation-delay:2.4s}
+@keyframes vgPod{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.vg-bal{position:relative;overflow:hidden}
+.vg-bal:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.35) 50%,transparent 66%);
+ transform:translateX(-130%);animation:vgShine 3.8s ease-in-out infinite;pointer-events:none}
+@keyframes vgShine{0%,55%{transform:translateX(-130%)}85%,100%{transform:translateX(130%)}}
+.vg-btn{position:relative;overflow:hidden}
+.vg-btn:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.55) 50%,transparent 64%);
+ transform:translateX(-130%);animation:vgShine 4.6s ease-in-out infinite;pointer-events:none}
+.vg-btn-boost:after{animation-delay:1.4s}
+.vg-energy .mine-energy i{position:relative;overflow:hidden}
+.vg-energy .mine-energy i:after{content:"";position:absolute;inset:0;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:vgEnergy 1.9s linear infinite}
+@keyframes vgEnergy{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.vg-spark{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:6;
+ background:radial-gradient(circle,#fff,#54d8ff 60%,transparent);box-shadow:0 0 12px rgba(84,216,255,.95);
+ animation:vgSpark .62s ease-out forwards}
+@keyframes vgSpark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.vg-ring{position:absolute;width:70px;height:70px;border-radius:50%;pointer-events:none;z-index:5;
+ border:2.5px solid rgba(140,230,255,.9);box-shadow:0 0 24px rgba(0,210,255,.7);
+ transform:translate(-50%,-50%);animation:vgRing .55s ease-out forwards}
+@keyframes vgRing{from{opacity:1;scale:.45}to{opacity:0;scale:1.9}}
+.mine-float{font-size:21px!important;color:#aeeaff!important;text-shadow:0 0 16px rgba(0,210,255,.95),0 2px 6px rgba(0,40,90,.8)!important}
+/* share FAB — home-এ সহজ জায়গায়, ছোট glass */
+#vg-share{position:fixed;right:14px;bottom:calc(var(--navH,64px) + 86px);z-index:40;width:52px;height:52px;border-radius:50%;
+ display:none;place-items:center;font-size:22px;cursor:pointer;color:#fff;
+ background:linear-gradient(150deg,rgba(0,191,255,.85),rgba(124,92,255,.85));
+ border:1.5px solid rgba(190,240,255,.8);box-shadow:0 12px 30px rgba(0,170,255,.55),inset 0 1px 0 #fff;
+ animation:vgSharePulse 2.4s ease-in-out infinite}
+body.mine-on #vg-share{display:grid}
+#vg-share:active{transform:scale(.92)}
+@keyframes vgSharePulse{0%,100%{box-shadow:0 12px 30px rgba(0,170,255,.55),0 0 0 0 rgba(84,216,255,.55)}
+ 50%{box-shadow:0 12px 30px rgba(0,170,255,.55),0 0 0 13px rgba(84,216,255,0)}}
+#vg-share small{position:absolute;top:-7px;right:-4px;background:linear-gradient(135deg,#ffe9a8,#ffb52e);color:#5a3800;
+ font-size:10px;font-weight:900;padding:2px 7px;border-radius:99px;box-shadow:0 4px 12px rgba(245,166,35,.6)}
+/* streak chip rate pill-এ */
+#vg-streak{cursor:pointer;color:#ffd75e;font-weight:900}
+/* ad hook আরও আকর্ষণীয় */
+.ad-mini{position:relative;overflow:hidden;animation:adPulse 2.6s ease-in-out infinite}
+.ad-mini:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.22) 50%,transparent 66%);
+ transform:translateX(-130%);animation:vgShine 3.4s ease-in-out infinite;pointer-events:none}
+.ad-mini-play{animation:vgPlayPulse 1.8s ease-in-out infinite}
+@keyframes vgPlayPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,215,94,.65)}50%{box-shadow:0 0 0 10px rgba(255,215,94,0)}}
+.ad-mini-btn{position:relative;z-index:1}
+.ref-hook{animation:adPulse 3s ease-in-out infinite}
+.bonus-ready{animation:adPulse 2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.coin-wrap:before,.coin-wrap:after,.vg-pod,.vg-bal:after,.vg-btn:after,
+ .vg-energy .mine-energy i:after,#vg-share,.ad-mini,.ad-mini:before,.ad-mini-play,.ref-hook,.bonus-ready{animation:none!important}}
 </style>
 </head>
 <body class="mine-on">
@@ -1128,7 +1190,7 @@ setTimeout(function(){
     <button class="vg-bal" onclick="go('wallet')" aria-label="ওয়ালেট খুলুন">
       <span class="vg-bal-coin">J</span><span class="num bal-num">0</span><em>JOY</em>
     </button>
-    <div class="vg-rate"><span class="vg-rate-ico">⚡</span><span id="mine-sub">Unlimited mining</span></div>
+    <div class="vg-rate"><span class="vg-rate-ico">⚡</span><span id="mine-sub">Unlimited mining</span><span id="vg-streak" onclick="go('boost')" title="Daily bonus"></span></div>
     <div class="coin-wrap">
       <button class="mine-coin" id="mine-coin" aria-label="Mining tap">
         <span class="vg-machine">
@@ -4614,6 +4676,47 @@ function openLangPicker(){
         })(t0);
       };
     }
+  }catch(e){}
+})();
+</script>
+<button id="vg-share" onclick="shareRef()" aria-label="বন্ধুকে শেয়ার করো">📤<small id="vg-share-badge">+coin</small></button>
+
+<script>
+/* v8: tap juice + share/streak/ad hook (logic অক্ষত, শুধু visual) */
+(function(){
+  try{
+    var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var coin=document.getElementById('mine-coin'), card=document.getElementById('mine-card');
+    if(coin&&card&&!reduced){
+      coin.addEventListener('pointerdown',function(ev){
+        var cr=card.getBoundingClientRect();
+        var x=(ev.clientX?ev.clientX-cr.left:cr.width/2), y=(ev.clientY?ev.clientY-cr.top:cr.height/2);
+        var ring=document.createElement('span');ring.className='vg-ring';
+        ring.style.left=x+'px';ring.style.top=y+'px';card.appendChild(ring);
+        setTimeout(function(){ring.remove();},580);
+        for(var i=0;i<6;i++){var sp=document.createElement('span');sp.className='vg-spark';
+          var a=Math.random()*Math.PI*2,d=44+Math.random()*52;
+          sp.style.left=x+'px';sp.style.top=y+'px';
+          sp.style.setProperty('--dx',Math.cos(a)*d+'px');
+          sp.style.setProperty('--dy',(Math.sin(a)*d-26)+'px');
+          card.appendChild(sp);(function(el){setTimeout(function(){el.remove();},650);})(sp);}
+      });
+    }
+    function hook(){
+      try{
+        var st=document.getElementById('vg-streak');
+        if(st&&window.S) st.textContent=S.streakDay?(' · 🔥 '+S.streakDay+' দিন'):' · 🎁 Daily';
+        var badge=document.getElementById('vg-share-badge');
+        if(badge&&window.SETTINGS&&SETTINGS.refBonus!=null) badge.textContent='+'+SETTINGS.refBonus;
+        if(window.SETTINGS&&SETTINGS.adCoins!=null){
+          document.querySelectorAll('.ad-mini-btn').forEach(function(b){
+            if(!b.disabled) b.textContent='+'+SETTINGS.adCoins+' 🪙';});
+          document.querySelectorAll('.ad-mini-title').forEach(function(t){
+            t.textContent='📺 বিজ্ঞাপন দেখলেই +'+SETTINGS.adCoins+' coin!';});
+        }
+      }catch(e){}
+    }
+    hook(); setInterval(hook,4000);
   }catch(e){}
 })();
 </script>
