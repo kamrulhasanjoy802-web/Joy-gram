@@ -669,6 +669,38 @@ body.mine-on .view.on>*{animation:none}
  .ad-bar-text p{display:none}
 }
 @media (prefers-reduced-motion:reduce){.mine-float{animation:none}}
+/* ═══ Swap বড় banner (2026-12-28) ═══ */
+.swap-big{flex:none;position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
+ margin-top:9px;padding:11px 13px;border-radius:18px;border:1px solid rgba(255,217,122,.85);color:#3d2400;
+ background:linear-gradient(120deg,#ffe9a8 0%,#ffd75e 34%,#f5a623 68%,#ffcf5c 100%);
+ box-shadow:0 14px 34px rgba(245,166,35,.48),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -10px 22px rgba(150,84,0,.28);
+ overflow:hidden;animation:swapGlow 2.4s ease-in-out infinite}
+.swap-big:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.55) 48%,transparent 62%);transform:translateX(-120%);animation:swapShine 3.2s ease-in-out infinite}
+@keyframes swapGlow{0%,100%{box-shadow:0 14px 34px rgba(245,166,35,.42),0 0 0 0 rgba(255,215,94,.45)}50%{box-shadow:0 16px 40px rgba(245,166,35,.6),0 0 0 7px rgba(255,215,94,0)}}
+@keyframes swapShine{0%,55%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+.swap-big-ico{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;
+ background:radial-gradient(circle at 32% 28%,#fff8dc,#ffd75e 58%,#c96f04);box-shadow:inset 0 -6px 14px rgba(120,60,0,.45),0 8px 20px rgba(120,60,0,.35)}
+.swap-big-main{flex:1;min-width:0;position:relative}
+.swap-big-main b{display:block;font-size:19px;line-height:1.12;letter-spacing:.2px}
+.swap-big-main small{display:block;font-size:11.5px;font-weight:800;color:#6b4300;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swap-big-time{flex:none;position:relative;text-align:right}
+.swap-big-time b{display:block;font-size:16px;line-height:1.12;font-variant-numeric:tabular-nums}
+.swap-big-time small{display:block;font-size:10.5px;font-weight:800;color:#6b4300;margin-top:2px}
+.swap-hero{border-radius:22px!important;padding:18px 14px!important;color:#3d2400;
+ background:linear-gradient(135deg,#ffe9a8,#ffd75e 38%,#f5a623 78%,#ffcf5c)!important;
+ border:1px solid rgba(255,217,122,.9)!important;box-shadow:0 18px 42px rgba(245,166,35,.45),inset 0 1px 0 rgba(255,255,255,.85)}
+.swap-hero .swap-date{font-size:13px;font-weight:900;color:#6b4300;letter-spacing:.3px}
+.swap-hero h3{margin:4px 0 2px;font-size:25px;line-height:1.15}
+.swap-boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:13px}
+.swap-box{background:rgba(61,36,0,.88);color:#ffe9b0;border-radius:14px;padding:9px 2px 7px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.swap-box b{display:block;font-size:23px;line-height:1;font-variant-numeric:tabular-nums}
+.swap-box small{display:block;font-size:10px;font-weight:800;color:#f5c66b;margin-top:4px;letter-spacing:.5px}
+.swap-hero .swap-prog-txt{margin-top:11px;font-size:12.5px;font-weight:800;color:#5a3800}
+.swap-hero .swap-prog{height:9px;border-radius:99px;background:rgba(61,36,0,.22);overflow:hidden;margin-top:6px}
+.swap-hero .swap-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7a4400,#3d2400);transition:width .5s}
+@media (max-height:700px){.swap-big{margin-top:7px;padding:8px 11px}.swap-big-ico{width:36px;height:36px;font-size:19px}.swap-big-main b{font-size:16.5px}.swap-big-time b{font-size:14px}}
+@media (max-height:600px){.swap-big-main small{display:none}.swap-big{padding:7px 10px}}
+@media (prefers-reduced-motion:reduce){.swap-big,.swap-big:before{animation:none}}
 </style>
 </head>
 <body class="mine-on">
@@ -742,6 +774,11 @@ setTimeout(function(){
       <div class="ms-bal"><span class="coin">J</span><div><small>আমার ব্যালান্স</small><b><span class="num bal-num">0</span> <em>Joy Coin</em></b></div></div>
       <button class="ms-swap" onclick="goWithdraw()">🔄 Swap<small id="price-swap">countdown…</small></button>
     </div>
+    <button class="swap-big" onclick="goWithdraw()" aria-label="Swap খুলুন">
+      <span class="swap-big-ico">🔄</span>
+      <span class="swap-big-main"><b>SWAP আসছে!</b><small id="swap-big-sub">Joy Coin বদলে USDT · তারিখ লোড হচ্ছে…</small></span>
+      <span class="swap-big-time"><b class="num" id="swap-big-time">—</b><small>বাকি আছে</small></span>
+    </button>
     <div class="ms-chart">
     <div class="ms-price">
       <div class="price-sym">JOY / USDT<small>Swap rate</small></div>
@@ -941,7 +978,7 @@ setTimeout(function(){
   <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="কিনতে না চাইলে বিজ্ঞাপন দেখে coin নাও ⭐">কিনতে না চাইলে বিজ্ঞাপন দেখে coin নাও ⭐</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
 
   <h2 id="withdraw-anchor">🔄 Swap</h2>
-  <div class="card" id="swap-countdown" style="text-align:center"></div>
+  <div class="card swap-hero" id="swap-countdown" style="text-align:center"></div>
   <div class="ad-mini" style="display:none"><span class="ad-mini-play"><svg class="icn"><use href="#i-play"/></svg></span><div class="ad-mini-text"><b class="ad-mini-title">📺 বিজ্ঞাপন দেখে কয়েন নাও</b><p class="ad-mini-sub" data-sub="আরও coin জমিয়ে swap-এর কাছে যাও 🔄">আরও coin জমিয়ে swap-এর কাছে যাও 🔄</p></div><button class="ad-mini-btn" onclick="watchRewardAd()">দেখো</button></div>
   <div class="card" id="sell-card">
     <b id="sell-rate">Swap rate live আসছে…</b>
@@ -2060,12 +2097,32 @@ function updateWdCard(){
     ? "⏳ Swap countdown: " + dLeft + " দিন " + hLeft + " ঘণ্টা বাকি · ব্যালান্স " + fmt(bal) + " / " + fmt(min)
     : (bal >= min ? "🎉 তুমি swap করতে পারো — এখনই আবেদন করো!"
        : "তোমার ব্যালান্স " + fmt(bal) + " / " + fmt(min) + " — আর " + fmt(min-bal) + " কয়েন হলেই swap");
+  var mLeft = Math.floor(leftSec%3600/60), sLeft = leftSec%60;
+  var swapDate = new Date(swapAt*1000).toLocaleDateString("en-GB",
+    {day:"numeric", month:"long", year:"numeric"});
+  var sbT = document.getElementById("swap-big-time");
+  if (sbT) sbT.textContent = leftSec > 0
+    ? dLeft + " দিন " + hLeft + " ঘণ্টা" : "খুলে গেছে 🎉";
+  var sbS = document.getElementById("swap-big-sub");
+  if (sbS) sbS.textContent = "Joy Coin বদলে USDT · " + swapDate;
+  var ps = document.getElementById("price-swap");
+  if (ps) ps.textContent = leftSec > 0 ? dLeft + " দিন বাকি" : "খুলে গেছে";
   var sc = document.getElementById("swap-countdown");
   if (sc) sc.innerHTML = leftSec > 0
-    ? "<b style=\"font-size:19px\">⏳ Swap খুলতে বাকি " + dLeft + " দিন " + hLeft + " ঘণ্টা</b>"
-      + "<p class=\"note\" style=\"margin-top:6px\">Mining করে coin জমাও — swap খুললেই Joy Coin বদলে USDT নিতে পারবে 🔄</p>"
-    : "<b style=\"font-size:19px\">🔄 Swap খুলে গেছে!</b>";
+    ? "<div class=\"swap-date\">📅 " + swapDate + "</div>"
+      + "<h3>🔄 SWAP খুলতে বাকি</h3>"
+      + "<div class=\"swap-boxes\">"
+      + "<div class=\"swap-box\"><b class=\"num\">" + dLeft + "</b><small>দিন</small></div>"
+      + "<div class=\"swap-box\"><b class=\"num\">" + hLeft + "</b><small>ঘণ্টা</small></div>"
+      + "<div class=\"swap-box\"><b class=\"num\">" + mLeft + "</b><small>মিনিট</small></div>"
+      + "<div class=\"swap-box\"><b class=\"num\">" + sLeft + "</b><small>সেকেন্ড</small></div></div>"
+      + "<div class=\"swap-prog-txt\">তোমার ব্যালান্স " + fmt(bal) + " / " + fmt(min)
+      + " Joy Coin" + (bal >= min ? " — তৈরি! 🎉" : " · আর " + fmt(min-bal) + " coin হলেই swap") + "</div>"
+      + "<div class=\"swap-prog\"><i style=\"width:" + pct + "%\"></i></div>"
+    : "<div class=\"swap-date\">📅 " + swapDate + "</div><h3>🔄 SWAP খুলে গেছে!</h3>"
+      + "<div class=\"swap-prog-txt\">Joy Coin বদলে এখনই USDT নাও 🎉</div>";
 }
+setInterval(function(){ try { updateWdCard(); } catch(e){} }, 1000);
 function renderRefHome(){
   var t = $("ref-home-title"); if (!t) return;
   var join = SETTINGS.refBonus, first = SETTINGS.refFirstTask;
@@ -2245,7 +2302,7 @@ function emptyTasksHtml(msg){
     + '<div style="font-size:34px">🎁</div><b>' + msg + '</b>'
     + '<p style="margin:8px 0 14px">তবুও আজ কয়েন আয় করা যাবে:</p>'
     + '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">'
-    + '<button class="btn btn-soft" onclick="go(\'home\');watchRewardAd()">📺 বিজ্ঞাপন দেখে +' + SETTINGS.adCoins + '</button>'
+    + '<button class="btn btn-soft" onclick="go(\'home\');watchRewardAd()">📺 বিজ্ঞাপন দেখে +' + (SETTINGS.adCoins==null?'—':SETTINGS.adCoins) + '</button>'
     + '<button class="btn btn-soft" onclick="go(\'home\')">🎁 দৈনিক বোনাস</button>'
     + '<button class="btn btn-soft" onclick="go(\'wallet\')">🎡 লাকি স্পিন</button>'
     + '<button class="btn btn-soft" onclick="go(\'friends\')">👥 বন্ধু ডাকুন +' + SETTINGS.refBonus + '</button>'
@@ -3090,12 +3147,31 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   streakSave:1, taskDouble:1, taskDoubleCap:100,
   questEnabled:1, questAds:5, questCoins:100, tabSwitchAd:1,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
-  adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:20, adLimit:20,
+  adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:null, adLimit:null,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
-  sellEnabled:1, sellRate:144927, sellMin:15000, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
+  sellEnabled:1, sellRate:144927, sellMin:15000, swapOpenAt:1803578400, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
 var SERVER_SETTINGS = null;  // অ্যাডমিন ফর্মের জন্য পুরো সেটিংস
+/* শেষ জানা server setting cache: sync-এর আগেও আসল মান (যেমন ad 120)
+   দেখাবে, sync fail হলেও ভুল default (20) নয় (2026-12-28) */
+try {
+  var _jgCached = JSON.parse(localStorage.getItem("jg_settings_cache") || "null");
+  if (_jgCached) Object.keys(_jgCached).forEach(function(k){
+    if (k in SETTINGS && _jgCached[k] != null) SETTINGS[k] = _jgCached[k];
+  });
+} catch(e){}
+function cacheSettings(){
+  try {
+    var keep = {};
+    ["daily","dailyStreak","spinMin","spinMax","refBonus","refFirstTask",
+     "commissionPct","adCoins","adLimit","adCooldown","interCooldownMin",
+     "sellMin","sellEnabled","swapOpenAt","questAds","questCoins"].forEach(function(k){
+      if (SETTINGS[k] != null) keep[k] = SETTINGS[k];
+    });
+    localStorage.setItem("jg_settings_cache", JSON.stringify(keep));
+  } catch(e){}
+}
 function applyServerSettings(st){
   if (!st) return;
   SETTINGS.daily = st.daily_bonus; SETTINGS.dailyStreak = st.daily_streak_bonus;
@@ -3139,6 +3215,7 @@ function applyServerSettings(st){
   if (st.milestones) MILESTONES = st.milestones.map(function(m){ return [m[0], m[1]]; });
   if (st.stars_packs) PACKS = st.stars_packs.map(function(pk){
     return {stars:pk[0], pts:pk[1], tag:""}; });
+  cacheSettings();
   applySettings();
 }
 function applySettings(){
@@ -3290,8 +3367,9 @@ var _adRewardBlock = "", _adInterBlock = "", _adSdkLoading = false, _adBusy = fa
 var _adLastMem = 0;  // sessionStorage না চললেও interval মানা হবে
 function adsEnabled(){ return !!(LIVE && (SETTINGS.adRewardBlock || SETTINGS.adInterBlock)); }
 function renderAdCard(){
-  var show = !!(LIVE && SETTINGS.adRewardBlock && SETTINGS.adCoins > 0 && SETTINGS.adLimit > 0);
-  var title = trText("📺 বিজ্ঞাপন দেখে") + " " + SETTINGS.adCoins + " " + trText("কয়েন নাও");
+  var show = !!(LIVE && SETTINGS.adRewardBlock && SETTINGS.adCoins !== 0 && SETTINGS.adLimit !== 0);
+  var title = trText("📺 বিজ্ঞাপন দেখে") + " "
+    + (SETTINGS.adCoins == null ? "—" : SETTINGS.adCoins) + " " + trText("কয়েন নাও");
   var remainTxt = (AD_REMAINING != null)
     ? " · " + trText("আজ আর") + " " + AD_REMAINING + " " + trText("বার দেখতে পারবে") : "";
   var card = document.getElementById("ad-card");
