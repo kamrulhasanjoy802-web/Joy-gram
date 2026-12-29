@@ -15,6 +15,8 @@ Environment:
   ALLOW_DEV_AUTH 1 = accept X-Dev-User header for local testing (never in prod)
 """
 import hashlib
+import io
+import textwrap
 import secrets
 import random
 import hmac
@@ -2808,8 +2810,8 @@ def daily_code_info():
 # ── Free Opportunities Daily channel (@freeopportunitiesdaily) ──
 # জয়ের channel, @joygrom_bot admin হলে post যাবে। দিনে ৪টা: 09/13/17/21 Dhaka।
 FREEOPP_CHAN = "@freeopportunitiesdaily"
-FREEOPP_LAUNCH = [('welcome', '🌍 Welcome to Free Opportunities Daily! 🎉\n\nEverything you need, every day — in one place!\n\n🎓 Scholarships & study\n💰 Money & online income\n💻 Jobs & AI tools\n📚 Free courses with certificates\n🗣️ Daily English words\n📰 World news & amazing facts\n⚽ Sports | ❤️ Health tips\n⚠️ Scam alerts — never pay anyone\n🧠 Daily quiz\n\n✅ Verified only. No fake news.\n📌 Turn on notifications so you never miss anything!\n👇 Share this channel with a friend who needs a chance.'), ('1.1', "🎓 FULL SCHOLARSHIP — HUNGARY 🇭🇺\n\nStipendium Hungaricum 2027/28 is OPEN!\n✅ Tuition FREE\n✅ Dormitory or housing money\n✅ Monthly stipend + medical cover\n✅ Bachelor's, Master's & PhD\n\n⏰ Deadline: 1 February 2027, 2 PM CET\n⚠️ You must also apply through your own country's partner — check its date, it can be earlier.\n💸 Applying is FREE. Never pay an agent.\n\n🔗 Apply: https://apply.stipendiumhungaricum.hu"), ('1.2', '📚 FREE CERTIFICATE — AI COURSE 🤖\n\nCareer Essentials in Generative AI\nby Microsoft + LinkedIn\n✅ 100% FREE through 2027\n✅ About 4 hours, beginner friendly\n✅ Pass the final exam → get your certificate\n\nPerfect first certificate for your CV!\n🔗 Start FREE: https://opportunity.linkedin.com/skills-for-in-demand-jobs\n(find "Career Essentials in Generative AI" under AI — if it asks for payment, open it from this free page)'), ('1.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Opportunity = a good chance\n   "This scholarship is a big opportunity."\n2. Deadline = last date\n   "The deadline is 1 February."\n3. Apply = ask officially\n   "I will apply today."\n4. Free = no money needed\n   "The course is free."\n5. Future = time ahead\n   "I am building my future."\n\n💬 Write one sentence with "opportunity" in the comments!'), ('trends-2026-12-29', '⚽ TRENDING TODAY — CRICKET 🏏\n\nSouth Africa vs England, 2nd Test (Centurion):\n🇿🇦 South Africa 405/9 — lead by 385 runs\n⭐ David Bedingham smashed 182 runs!\n🏴\U000d0067\U000d0062\U000d0065\U000d006e\U000d0067\U000d007f England must chase a record total to win.\n\nCan England do it? Tell us in the comments! 👇\n📰 Source: Reuters\n🔗 Read: https://www.straitstimes.com/sport/bedingham-ton-puts-south-africa-180-runs-ahead-of-england')]
-FREEOPP_QUEUE = [('2.1', "🎓 FULL SCHOLARSHIP — TÜRKİYE 🇹🇷\n\nTürkiye Bursları 2027 opens soon!\n✅ Tuition FREE + monthly stipend\n✅ Accommodation + health insurance\n✅ Flight ticket + 1 year Turkish language course\n✅ Bachelor's, Master's & PhD\n\n📅 Apply: 10 January – 20 February 2027\n💸 Application is FREE, online only.\n⚠️ No agent can guarantee a place. Apply yourself.\n🔗 Apply: https://www.turkiyeburslari.gov.tr"), ('2.2', '📚 LEARN CODING — 100% FREE 💻\n\nfreeCodeCamp gives FREE certifications:\n✅ Web development, JavaScript, Python\n✅ Learn by building real projects\n✅ Certificate after finishing projects\n✅ No payment, ever\n\nStart today, even 30 minutes a day.\n🔗 Start: https://www.freecodecamp.org'), ('2.3', '🧠 QUIZ TIME!\n\nWhich country gives the Stipendium Hungaricum scholarship?\nA) Germany\nB) Hungary\nC) Canada\nD) Japan\n\n👇 Vote in the poll below! Answer tomorrow.'), ('3.1', "🎓 STUDY IN EUROPE — €1,400/MONTH 🇪🇺\n\nErasmus Mundus Joint Master's:\n✅ NO tuition fee\n✅ €1,400 every month\n✅ Study in at least 2 European countries\n✅ Students from almost every country can apply\n\n⏰ Each programme has its own deadline — most close in January!\nExamples: Euroculture 15 Jan, GLODEP 31 Jan 2027.\n🔗 Catalogue: https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en"), ('3.2', '📚 FREE GOOGLE CERTIFICATE 🎯\n\nGoogle Skillshop certifications are FREE:\n✅ Google Ads\n✅ Google Analytics\n✅ Digital marketing skills companies want\n\nPass the free exam → certificate for your CV.\n🔗 Start: https://skillshop.withgoogle.com'), ('3.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Scholarship = free money for study\n2. Certificate = paper that proves your skill\n3. Skill = something you can do well\n4. Practice = do again and again to improve\n5. Success = reaching your goal\n\n💬 Which word is new for you? Tell us below!'), ('4.1', '⏰ DEADLINE ALERT — 6 JANUARY 2027 🎓\n\nGates Cambridge Scholarship (UK) 🇬🇧\n✅ Full cost of a postgraduate degree at Cambridge\n✅ For students from outside the UK\n⏰ Some courses close 6 January 2027 — only days left!\n\nCheck your course deadline NOW on the official Cambridge site.\n💸 Never pay anyone to "secure" this scholarship.\n🔗 Official: https://www.gatescambridge.org'), ('4.2', '🤖 FREE AI TOOL FOR STUDENTS 📖\n\nNotebookLM (Google) — FREE with a Google account:\n✅ Upload your notes/books\n✅ Ask questions, get simple answers\n✅ Make study guides, flashcards & quizzes\n✅ Listen to an Audio Overview of your notes\n\nYour personal tutor, free.\n🔗 Try it: https://notebooklm.google.com'), ('4.3', '⚠️ SCAM ALERT — READ THIS! 🚨\n\nA real scholarship NEVER asks you to pay to receive it.\n\n🚩 "Pay a processing fee" = SCAM\n🚩 "Guaranteed scholarship/visa" = SCAM\n🚩 "You won!" (but you never applied) = SCAM\n🚩 Asking bank/card/OTP details = SCAM\n\n✅ Always check the offer on the official website yourself.\n✅ Real government scholarships are FREE to apply.\n\nShare this to protect a friend. 🙏'), ('5.1', "⏰ ERASMUS DEADLINES COMING! 🎓\n\n€1,400/month + free tuition (Master's in Europe):\n🌱 SUSTAGRI (Sustainable Agriculture) — 7 January 2027\n💻 EDISS (Software Systems) — 12 January 2027\n🌍 Euroculture — 15 January 2027\n\nDon't wait for the last day — servers get slow!\nApply on each programme's official website.\n🔗 Catalogue: https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en"), ('5.2', '📚 FREE MARKETING CERTIFICATE 📈\n\nHubSpot Academy — FREE certifications:\n✅ Digital marketing, content, SEO, email\n✅ Short video lessons, beginner friendly\n✅ Certificate for your CV / LinkedIn\n\nCompanies hire for these skills. Start free today.\n🔗 Start: https://academy.hubspot.com'), ('5.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Job = work you do for money\n2. Remote = from home, online\n3. Experience = skill from doing work\n4. Interview = meeting to get a job\n5. Honest = truthful, never cheating\n\n💬 "I want a remote job." — write your dream job below!'), ('6.1', "🎓 FULL SCHOLARSHIP — SWEDEN 🇸🇪\n\nSwedish Institute Scholarships for Global Professionals:\n✅ Master's study in Sweden\n📅 Apply to a Swedish university by 15 January 2027\n📅 Then apply to SI: 9–25 February 2027\n\nTwo steps — don't miss step 1!\n🔗 Official: https://si.se/en/apply/scholarships/swedish-institute-scholarships-for-global-professionals/"), ('6.2', '💻 REMOTE WORK — WHERE REAL JOBS ARE\n\nBeginner-friendly remote roles: customer support,\nvirtual assistant, data entry, content moderation.\n\n✅ Real boards: We Work Remotely, Remotive, Wellfound, Upwork\n🚨 A real job NEVER asks you to pay for training/equipment.\n🚨 Interview only on Telegram/WhatsApp = danger sign.\n\nStart with one skill + a simple CV. We post CV tips every week!\n🔗 Boards: https://weworkremotely.com | https://remotive.com | https://wellfound.com'), ('6.3', "🧠 QUIZ TIME!\n\nErasmus Mundus scholarship pays how much per month?\nA) €400\nB) €900\nC) €1,400\nD) €3,000\n\n👇 Vote below! (Answer: in yesterday's post 😉)"), ('7.1', "⏰ THIS MONTH'S DEADLINES — SAVE THIS 📌\n\n🇬🇧 Gates Cambridge — 6 Jan 2027\n🌱 Erasmus SUSTAGRI — 7 Jan\n🇹🇷 Türkiye Bursları opens — 10 Jan\n💻 Erasmus EDISS — 12 Jan\n🇸🇪 Sweden university apply — 15 Jan\n🇭🇺 Stipendium Hungaricum — 1 Feb\n🇹🇷 Türkiye Bursları closes — 20 Feb\n\nWhich one are you applying for? Tell us! 👇\n🔗 Links: https://www.gatescambridge.org | https://www.turkiyeburslari.gov.tr | https://si.se | https://apply.stipendiumhungaricum.hu"), ('7.2', '📚 FREE AI + DATA COURSES 🤖\n\n✅ Elements of AI (University of Helsinki) — free AI basics + certificate\n✅ Kaggle Learn — free Python, SQL & machine learning + certificates\n\nNo money needed. Just start.\n🔗 Start: https://www.elementsofai.com | https://www.kaggle.com/learn'), ('7.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Dream = what you hope for\n2. Plan = steps to reach a goal\n3. Brave = not afraid to try\n4. Together = with each other\n5. Thank you = words of gratitude 🙏\n\n🌍 One week together! Share this channel with one friend\nwho dreams of studying or working abroad. Together we grow.')]
+FREEOPP_LAUNCH = [('welcome', '🌍 Welcome to Free Opportunities Daily! 🎉\n\nEverything you need, every day — in one place!\n\n🎓 Scholarships & study\n💰 Money & online income\n💻 Jobs & AI tools\n📚 Free courses with certificates\n🗣️ Daily English words\n📰 World news & amazing facts\n⚽ Sports | ❤️ Health tips\n⚠️ Scam alerts — never pay anyone\n🧠 Daily quiz\n\n✅ Verified only. No fake news.\n📌 Turn on notifications so you never miss anything!\n👇 Share this channel with a friend who needs a chance.', {'cat': 'welcome', 'title': 'WELCOME TO FREE OPPORTUNITIES DAILY', 'sub': 'Everything you need, every day'}), ('1.1', "🎓 FULL SCHOLARSHIP — HUNGARY 🇭🇺\n\nStipendium Hungaricum 2027/28 is OPEN!\n✅ Tuition FREE\n✅ Dormitory or housing money\n✅ Monthly stipend + medical cover\n✅ Bachelor's, Master's & PhD\n\n⏰ Deadline: 1 February 2027, 2 PM CET\n⚠️ You must also apply through your own country's partner — check its date, it can be earlier.\n💸 Applying is FREE. Never pay an agent.\n\n🔗 Apply: https://apply.stipendiumhungaricum.hu", {'cat': 'scholarship', 'title': 'FULL SCHOLARSHIP - HUNGARY', 'sub': 'Tuition FREE + monthly stipend'}), ('1.2', '📚 FREE CERTIFICATE — AI COURSE 🤖\n\nCareer Essentials in Generative AI\nby Microsoft + LinkedIn\n✅ 100% FREE through 2027\n✅ About 4 hours, beginner friendly\n✅ Pass the final exam → get your certificate\n\nPerfect first certificate for your CV!\n🔗 Start FREE: https://opportunity.linkedin.com/skills-for-in-demand-jobs\n(find "Career Essentials in Generative AI" under AI — if it asks for payment, open it from this free page)', {'cat': 'course', 'title': 'FREE CERTIFICATE - AI COURSE', 'sub': 'Microsoft + LinkedIn, free through 2027'}), ('1.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Opportunity = a good chance\n   "This scholarship is a big opportunity."\n2. Deadline = last date\n   "The deadline is 1 February."\n3. Apply = ask officially\n   "I will apply today."\n4. Free = no money needed\n   "The course is free."\n5. Future = time ahead\n   "I am building my future."\n\n💬 Write one sentence with "opportunity" in the comments!', {'cat': 'english', 'title': 'DAILY ENGLISH - 5 WORDS', 'sub': 'Opportunity, deadline, apply...'}), ('trends-2026-12-29', '⚽ TRENDING TODAY — CRICKET 🏏\n\nSouth Africa vs England, 2nd Test (Centurion):\n🇿🇦 South Africa 405/9 — lead by 385 runs\n⭐ David Bedingham smashed 182 runs!\n🏴\U000d0067\U000d0062\U000d0065\U000d006e\U000d0067\U000d007f England must chase a record total to win.\n\nCan England do it? Tell us in the comments! 👇\n📰 Source: Reuters\n🔗 Read: https://www.straitstimes.com/sport/bedingham-ton-puts-south-africa-180-runs-ahead-of-england', {'cat': 'sports', 'title': 'TRENDING TODAY - CRICKET', 'sub': 'South Africa vs England'})]
+FREEOPP_QUEUE = [('2.1', "🎓 FULL SCHOLARSHIP — TÜRKİYE 🇹🇷\n\nTürkiye Bursları 2027 opens soon!\n✅ Tuition FREE + monthly stipend\n✅ Accommodation + health insurance\n✅ Flight ticket + 1 year Turkish language course\n✅ Bachelor's, Master's & PhD\n\n📅 Apply: 10 January – 20 February 2027\n💸 Application is FREE, online only.\n⚠️ No agent can guarantee a place. Apply yourself.\n🔗 Apply: https://www.turkiyeburslari.gov.tr", {'cat': 'scholarship', 'title': 'FULL SCHOLARSHIP - TURKIYE', 'sub': 'Tuition FREE + monthly stipend'}), ('2.2', '📚 LEARN CODING — 100% FREE 💻\n\nfreeCodeCamp gives FREE certifications:\n✅ Web development, JavaScript, Python\n✅ Learn by building real projects\n✅ Certificate after finishing projects\n✅ No payment, ever\n\nStart today, even 30 minutes a day.\n🔗 Start: https://www.freecodecamp.org', {'cat': 'course', 'title': 'LEARN CODING - 100% FREE', 'sub': 'freeCodeCamp certifications'}), ('2.3', '🧠 QUIZ TIME!\n\nWhich country gives the Stipendium Hungaricum scholarship?\nA) Germany\nB) Hungary\nC) Canada\nD) Japan\n\n👇 Vote in the poll below! Answer tomorrow.'), ('3.1', "🎓 STUDY IN EUROPE — €1,400/MONTH 🇪🇺\n\nErasmus Mundus Joint Master's:\n✅ NO tuition fee\n✅ €1,400 every month\n✅ Study in at least 2 European countries\n✅ Students from almost every country can apply\n\n⏰ Each programme has its own deadline — most close in January!\nExamples: Euroculture 15 Jan, GLODEP 31 Jan 2027.\n🔗 Catalogue: https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en", {'cat': 'scholarship', 'title': 'STUDY IN EUROPE', 'sub': 'Erasmus Mundus - EUR 1,400/month'}), ('3.2', '📚 FREE GOOGLE CERTIFICATE 🎯\n\nGoogle Skillshop certifications are FREE:\n✅ Google Ads\n✅ Google Analytics\n✅ Digital marketing skills companies want\n\nPass the free exam → certificate for your CV.\n🔗 Start: https://skillshop.withgoogle.com', {'cat': 'course', 'title': 'FREE GOOGLE CERTIFICATE', 'sub': 'Google Skillshop - Ads & Analytics'}), ('3.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Scholarship = free money for study\n2. Certificate = paper that proves your skill\n3. Skill = something you can do well\n4. Practice = do again and again to improve\n5. Success = reaching your goal\n\n💬 Which word is new for you? Tell us below!', {'cat': 'english', 'title': 'DAILY ENGLISH - 5 WORDS', 'sub': 'Scholarship, certificate, skill...'}), ('4.1', '⏰ DEADLINE ALERT — 6 JANUARY 2027 🎓\n\nGates Cambridge Scholarship (UK) 🇬🇧\n✅ Full cost of a postgraduate degree at Cambridge\n✅ For students from outside the UK\n⏰ Some courses close 6 January 2027 — only days left!\n\nCheck your course deadline NOW on the official Cambridge site.\n💸 Never pay anyone to "secure" this scholarship.\n🔗 Official: https://www.gatescambridge.org', {'cat': 'deadline', 'title': 'DEADLINE ALERT - 6 JANUARY', 'sub': 'Gates Cambridge Scholarship (UK)'}), ('4.2', '🤖 FREE AI TOOL FOR STUDENTS 📖\n\nNotebookLM (Google) — FREE with a Google account:\n✅ Upload your notes/books\n✅ Ask questions, get simple answers\n✅ Make study guides, flashcards & quizzes\n✅ Listen to an Audio Overview of your notes\n\nYour personal tutor, free.\n🔗 Try it: https://notebooklm.google.com', {'cat': 'ai', 'title': 'FREE AI TOOL FOR STUDENTS', 'sub': 'NotebookLM by Google'}), ('4.3', '⚠️ SCAM ALERT — READ THIS! 🚨\n\nA real scholarship NEVER asks you to pay to receive it.\n\n🚩 "Pay a processing fee" = SCAM\n🚩 "Guaranteed scholarship/visa" = SCAM\n🚩 "You won!" (but you never applied) = SCAM\n🚩 Asking bank/card/OTP details = SCAM\n\n✅ Always check the offer on the official website yourself.\n✅ Real government scholarships are FREE to apply.\n\nShare this to protect a friend. 🙏', {'cat': 'scam', 'title': 'SCAM ALERT - READ THIS', 'sub': 'A real scholarship never asks you to pay'}), ('5.1', "⏰ ERASMUS DEADLINES COMING! 🎓\n\n€1,400/month + free tuition (Master's in Europe):\n🌱 SUSTAGRI (Sustainable Agriculture) — 7 January 2027\n💻 EDISS (Software Systems) — 12 January 2027\n🌍 Euroculture — 15 January 2027\n\nDon't wait for the last day — servers get slow!\nApply on each programme's official website.\n🔗 Catalogue: https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en", {'cat': 'deadline', 'title': 'ERASMUS DEADLINES COMING', 'sub': 'EUR 1,400/month + free tuition'}), ('5.2', '📚 FREE MARKETING CERTIFICATE 📈\n\nHubSpot Academy — FREE certifications:\n✅ Digital marketing, content, SEO, email\n✅ Short video lessons, beginner friendly\n✅ Certificate for your CV / LinkedIn\n\nCompanies hire for these skills. Start free today.\n🔗 Start: https://academy.hubspot.com', {'cat': 'course', 'title': 'FREE MARKETING CERTIFICATE', 'sub': 'HubSpot Academy'}), ('5.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Job = work you do for money\n2. Remote = from home, online\n3. Experience = skill from doing work\n4. Interview = meeting to get a job\n5. Honest = truthful, never cheating\n\n💬 "I want a remote job." — write your dream job below!', {'cat': 'english', 'title': 'DAILY ENGLISH - 5 WORDS', 'sub': 'Job, remote, experience...'}), ('6.1', "🎓 FULL SCHOLARSHIP — SWEDEN 🇸🇪\n\nSwedish Institute Scholarships for Global Professionals:\n✅ Master's study in Sweden\n📅 Apply to a Swedish university by 15 January 2027\n📅 Then apply to SI: 9–25 February 2027\n\nTwo steps — don't miss step 1!\n🔗 Official: https://si.se/en/apply/scholarships/swedish-institute-scholarships-for-global-professionals/", {'cat': 'scholarship', 'title': 'FULL SCHOLARSHIP - SWEDEN', 'sub': 'Swedish Institute Scholarships'}), ('6.2', '💻 REMOTE WORK — WHERE REAL JOBS ARE\n\nBeginner-friendly remote roles: customer support,\nvirtual assistant, data entry, content moderation.\n\n✅ Real boards: We Work Remotely, Remotive, Wellfound, Upwork\n🚨 A real job NEVER asks you to pay for training/equipment.\n🚨 Interview only on Telegram/WhatsApp = danger sign.\n\nStart with one skill + a simple CV. We post CV tips every week!\n🔗 Boards: https://weworkremotely.com | https://remotive.com | https://wellfound.com', {'cat': 'job', 'title': 'REMOTE WORK', 'sub': 'Where real jobs are'}), ('6.3', "🧠 QUIZ TIME!\n\nErasmus Mundus scholarship pays how much per month?\nA) €400\nB) €900\nC) €1,400\nD) €3,000\n\n👇 Vote below! (Answer: in yesterday's post 😉)"), ('7.1', "⏰ THIS MONTH'S DEADLINES — SAVE THIS 📌\n\n🇬🇧 Gates Cambridge — 6 Jan 2027\n🌱 Erasmus SUSTAGRI — 7 Jan\n🇹🇷 Türkiye Bursları opens — 10 Jan\n💻 Erasmus EDISS — 12 Jan\n🇸🇪 Sweden university apply — 15 Jan\n🇭🇺 Stipendium Hungaricum — 1 Feb\n🇹🇷 Türkiye Bursları closes — 20 Feb\n\nWhich one are you applying for? Tell us! 👇\n🔗 Links: https://www.gatescambridge.org | https://www.turkiyeburslari.gov.tr | https://si.se | https://apply.stipendiumhungaricum.hu", {'cat': 'deadline', 'title': "THIS MONTH'S DEADLINES", 'sub': 'Save this post'}), ('7.2', '📚 FREE AI + DATA COURSES 🤖\n\n✅ Elements of AI (University of Helsinki) — free AI basics + certificate\n✅ Kaggle Learn — free Python, SQL & machine learning + certificates\n\nNo money needed. Just start.\n🔗 Start: https://www.elementsofai.com | https://www.kaggle.com/learn', {'cat': 'ai', 'title': 'FREE AI + DATA COURSES', 'sub': 'Elements of AI + Kaggle Learn'}), ('7.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Dream = what you hope for\n2. Plan = steps to reach a goal\n3. Brave = not afraid to try\n4. Together = with each other\n5. Thank you = words of gratitude 🙏\n\n🌍 One week together! Share this channel with one friend\nwho dreams of studying or working abroad. Together we grow.', {'cat': 'english', 'title': 'DAILY ENGLISH - 5 WORDS', 'sub': 'Dream, plan, brave...'})]
 
 def _freeopp_admin():
     chat = tg_api("getChat", {"chat_id": FREEOPP_CHAN}, timeout=10)
@@ -2830,24 +2832,212 @@ def _freeopp_admin():
                 "chat_error": None if chat.get("ok")
                 else str(chat.get("description"))[:200]}
 
-def _freeopp_send(pid, text):
-    if pid in ("2.3", "6.3"):  # quiz = poll
+# ── ছবি/video (জয়ের নিয়ম 2026-12-29): যেখানে যেটা ভালো মানায় সেটাই —
+# কোথাও ছবি, কোথাও video, কখনো কোনোটাই না। জোর করে সব post-এ media নয়।
+# media spec: {"cat","title","sub"} = নিজের বানানো poster card (copyright নেই,
+# ভুয়া photo নয়), {"type":"photo"/"video","url":https} = যাচাই করা
+# free-license/নিজের media, None/"none" = শুধু লেখা (যেমন quiz poll)।
+FREEOPP_CATS = {
+    "scholarship": ((8, 20, 70), (70, 20, 120), "SCHOLARSHIP"),
+    "course": ((4, 50, 70), (10, 110, 110), "FREE COURSE"),
+    "english": ((60, 20, 90), (150, 40, 120), "DAILY ENGLISH"),
+    "ai": ((10, 10, 60), (0, 110, 160), "AI TOOL"),
+    "scam": ((80, 10, 20), (160, 40, 30), "SCAM ALERT"),
+    "deadline": ((90, 40, 0), (180, 90, 0), "DEADLINE"),
+    "job": ((0, 60, 40), (0, 130, 80), "JOBS & MONEY"),
+    "sports": ((0, 70, 30), (20, 150, 60), "SPORTS"),
+    "news": ((20, 30, 90), (90, 30, 140), "TRENDING"),
+    "health": ((0, 80, 80), (40, 160, 140), "HEALTH"),
+    "welcome": ((8, 20, 70), (120, 60, 160), "WELCOME"),
+    "generic": ((8, 20, 70), (70, 20, 120), "FREE OPPORTUNITIES"),
+}
+
+def _freeopp_clean_poster_text(s, limit):
+    s = str(s or "")
+    s = s.replace("\u2014", "-").replace("\u2013", "-")
+    s = s.replace("\u20ac", "EUR ").replace("\u2022", "|")
+    s = "".join(ch for ch in s if 32 <= ord(ch) < 127)
+    return re.sub(r"\s+", " ", s).strip()[:limit]
+
+def freeopp_poster_png(cat, title, sub):
+    """নিজের বানানো branded poster card (PNG bytes)। Pillow লাগে
+    (requirements.txt); না থাকলে exception — caller fallback করবে।"""
+    from PIL import Image, ImageDraw, ImageFont
+    top, bottom, label = FREEOPP_CATS.get(cat, FREEOPP_CATS["generic"])
+    title = _freeopp_clean_poster_text(title, 90).upper() or "FREE OPPORTUNITIES"
+    sub = _freeopp_clean_poster_text(sub, 110)
+    W = H = 1080
+    im = Image.new("RGB", (W, H), top)
+    d = ImageDraw.Draw(im, "RGBA")
+    for y in range(H):
+        t = y / H
+        d.line([(0, y), (W, y)],
+               fill=tuple(int(top[i] + (bottom[i] - top[i]) * t)
+                          for i in range(3)))
+    for (x, y, r, a) in [(920, 120, 220, 40), (80, 940, 260, 35),
+                         (980, 880, 140, 45), (120, 140, 90, 35)]:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, a))
+    for (x, y) in [(150, 220), (900, 300), (820, 760), (220, 820),
+                   (540, 120)]:
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=(255, 215, 90, 200))
+    gold = (255, 205, 70)
+    bf = ImageFont.load_default(size=40)
+    tw = d.textlength(label, font=bf)
+    d.rounded_rectangle([(W - tw) / 2 - 36, 110, (W + tw) / 2 + 36, 190],
+                        radius=40, fill=gold)
+    d.text(((W - tw) / 2, 128), label, font=bf, fill=(20, 20, 50))
+    lines, tf, size = [], None, 60
+    for size in (96, 84, 72, 60):
+        tf = ImageFont.load_default(size=size)
+        lines = textwrap.wrap(title, width=max(10, int(880 / (size * 0.58))))
+        if len(lines) <= 4:
+            break
+    y = 300
+    for line in lines[:4]:
+        tw = d.textlength(line, font=tf)
+        d.text(((W - tw) / 2, y), line, font=tf, fill=(255, 255, 255))
+        y += size + 18
+    d.rounded_rectangle([W / 2 - 90, y + 10, W / 2 + 90, y + 24],
+                        radius=7, fill=gold)
+    y += 70
+    if sub:
+        sf = ImageFont.load_default(size=46)
+        for line in textwrap.wrap(sub, width=34)[:3]:
+            tw = d.textlength(line, font=sf)
+            d.text(((W - tw) / 2, y), line, font=sf,
+                   fill=(220, 235, 255))
+            y += 60
+    ff = ImageFont.load_default(size=38)
+    foot = "Verified only  |  @freeopportunitiesdaily"
+    tw = d.textlength(foot, font=ff)
+    d.text(((W - tw) / 2, H - 110), foot, font=ff, fill=(255, 225, 150))
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+def _freeopp_media_url(media):
+    """media spec -> (type, url) বা (None, None) শুধু লেখা হলে।"""
+    if not media or media == "none":
+        return None, None
+    if isinstance(media, str):
+        media = {"url": media}
+    url = media.get("url")
+    if url:
+        mtype = media.get("type") or (
+            "video" if re.search(r"\.(mp4|mov|webm)(\?|$)", url, re.I)
+            else "photo")
+        return mtype, url
+    base = PUBLIC_URL or "https://joygram-official.vercel.app"
+    qs = urllib.parse.urlencode({
+        "setup": "freeopp_img", "cat": media.get("cat", "generic"),
+        "title": media.get("title", ""), "sub": media.get("sub", "")})
+    return "photo", base + "/api/health?" + qs
+
+def _freeopp_caption(text):
+    """Telegram caption সর্বোচ্চ 1024 অক্ষর; লম্বা হলে link লাইন রেখে ছোট।"""
+    if len(text) <= 1024:
+        return text
+    links = [l for l in text.split("\n") if "http" in l]
+    keep = "\n".join(links)
+    body = text[:1024 - len(keep) - 4].rstrip()
+    return body + "\n" + keep if keep else text[:1024]
+
+def _freeopp_send(pid, text, media=None):
+    # quiz = poll; poll-এ ছবি মানায় না, শুধু poll-ই যাবে
+    if pid in ("2.3", "6.3") or text.startswith("\U0001f9e0 QUIZ"):
         lines = [l for l in text.split("\n") if l.strip()]
         q = next((l for l in lines if l.endswith("?")), "Quiz time!")
         opts = [l[3:].strip() for l in lines
                 if len(l) > 3 and l[1] == ")" and l[0] in "ABCD"]
-        r = tg_api("sendPoll", {"chat_id": FREEOPP_CHAN,
-                                "question": "🧠 " + q, "options": opts,
-                                "is_anonymous": True})
-    else:
-        r = tg_api("sendMessage", {"chat_id": FREEOPP_CHAN, "text": text,
-                                   "disable_web_page_preview": True})
+        if opts:
+            r = tg_api("sendPoll", {"chat_id": FREEOPP_CHAN,
+                                    "question": "\U0001f9e0 " + q,
+                                    "options": opts,
+                                    "is_anonymous": True})
+            mid = ((r.get("result") or {}).get("message_id")
+                   if r.get("ok") else None)
+            return {"id": pid, "message_id": mid, "media": "poll",
+                    "link": (f"https://t.me/freeopportunitiesdaily/{mid}"
+                             if mid else None),
+                    "error": None if mid
+                    else str(r.get("description"))[:200]}
+    mtype, murl = _freeopp_media_url(media)
+    media_error = None
+    if mtype and murl:
+        method = "sendVideo" if mtype == "video" else "sendPhoto"
+        payload = {"chat_id": FREEOPP_CHAN, mtype: murl,
+                   "caption": _freeopp_caption(text)}
+        if mtype == "video":
+            payload["supports_streaming"] = True
+        r = tg_api(method, payload, timeout=30)
+        mid = ((r.get("result") or {}).get("message_id")
+               if r.get("ok") else None)
+        if mid:
+            return {"id": pid, "message_id": mid, "media": mtype,
+                    "link": f"https://t.me/freeopportunitiesdaily/{mid}",
+                    "error": None}
+        # media fail হলে post হারাবে না: শুধু লেখা fallback
+        media_error = str(r.get("description"))[:200]
+    r = tg_api("sendMessage", {"chat_id": FREEOPP_CHAN, "text": text,
+                               "disable_web_page_preview": True})
     mid = ((r.get("result") or {}).get("message_id")
            if r.get("ok") else None)
-    return {"id": pid, "message_id": mid,
+    return {"id": pid, "message_id": mid, "media": "text",
+            "media_error": media_error,
             "link": (f"https://t.me/freeopportunitiesdaily/{mid}"
                      if mid else None),
             "error": None if mid else str(r.get("description"))[:200]}
+
+def freeopp_repost_media_20261229():
+    """একবারই (জয়ের নির্দেশ 2026-12-29): আজকের ৫ post মানানসই ছবিসহ
+    নতুন করে post, welcome আবার pin, পুরনো ৫টা delete। Text/link একই।
+    Meta flag-এ duplicate আটকানো; নতুন post fail হলে পুরনোটা delete নয়।"""
+    init_db()
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE "
+                         "key='freeopp_repost_media_20261229'").fetchone()
+    if done:
+        return {"ok": True, "already_done": True,
+                "result": json.loads(done["value"])}
+    ok, info = _freeopp_admin()
+    if not ok:
+        return {"ok": False, "bot_admin": False, **info}
+    old_ids = {"welcome": 4, "1.1": 6, "1.2": 7, "1.3": 8,
+               "trends-2026-12-29": 9}
+    posts = []
+    for item in FREEOPP_LAUNCH:
+        pid, text = item[0], item[1]
+        media = item[2] if len(item) > 2 else None
+        p = _freeopp_send(pid, text, media)
+        p["old_message_id"] = old_ids.get(pid)
+        posts.append(p)
+        if pid == "welcome" and p["message_id"]:
+            pin = tg_api("pinChatMessage",
+                         {"chat_id": FREEOPP_CHAN,
+                          "message_id": p["message_id"],
+                          "disable_notification": True})
+            p["pinned"] = bool(pin.get("ok"))
+    deleted = []
+    if all(p["message_id"] for p in posts):
+        for p in posts:
+            r = tg_api("deleteMessage",
+                       {"chat_id": FREEOPP_CHAN,
+                        "message_id": p["old_message_id"]})
+            deleted.append({"id": p["id"],
+                            "old_message_id": p["old_message_id"],
+                            "deleted": bool(r.get("ok")),
+                            "error": None if r.get("ok")
+                            else str(r.get("description"))[:200]})
+    result = {"ok": all(p["message_id"] for p in posts)
+              and all(d["deleted"] for d in deleted),
+              "posts": posts, "deleted": deleted}
+    if all(p["message_id"] for p in posts):
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES"
+                      "('freeopp_repost_media_20261229',?) "
+                      "ON CONFLICT (key) DO NOTHING",
+                      (json.dumps(result, ensure_ascii=False),))
+    return result
 
 def freeopp_launch_20261229():
     """একবারই: welcome+pin+৪ post। Bot admin না হলে কিছুই post নয়,
@@ -2865,8 +3055,10 @@ def freeopp_launch_20261229():
                 "need": "@joygrom_bot-কে channel admin করতে হবে, "
                         "Post Messages permission ON"}
     posts = []
-    for pid, text in FREEOPP_LAUNCH:
-        p = _freeopp_send(pid, text)
+    for _item in FREEOPP_LAUNCH:
+        pid, text = _item[0], _item[1]
+        p = _freeopp_send(pid, text,
+                          _item[2] if len(_item) > 2 else None)
         posts.append(p)
         if pid == "welcome" and p["message_id"]:
             pin = tg_api("pinChatMessage",
@@ -2898,9 +3090,9 @@ def freeopp_fix_links_20261229():
         return {"ok": True, "already_done": True,
                 "result": json.loads(done["value"])}
     edits = [
-        (6, dict(FREEOPP_LAUNCH)["1.1"]),
-        (7, dict(FREEOPP_LAUNCH)["1.2"]),
-        (9, dict(FREEOPP_LAUNCH)["trends-2026-12-29"]),
+        (6, {i[0]: i[1] for i in FREEOPP_LAUNCH}["1.1"]),
+        (7, {i[0]: i[1] for i in FREEOPP_LAUNCH}["1.2"]),
+        (9, {i[0]: i[1] for i in FREEOPP_LAUNCH}["trends-2026-12-29"]),
     ]
     out = []
     for mid, text in edits:
@@ -3083,7 +3275,14 @@ def freeopp_trends_post():
     """আজকের trends post একবারই (13:00 slot)। Dict-এ আজকের লেখা
     না থাকলে কিছু post নয় — তখন 14:00-এর পর queue fallback যাবে।"""
     day = today_str()
-    text = FREEOPP_TRENDS.get(day)
+    _entry = FREEOPP_TRENDS.get(day)
+    if isinstance(_entry, dict):
+        text, media = _entry.get("text"), _entry.get("media")
+    elif isinstance(_entry, (list, tuple)):
+        text = _entry[0] if _entry else None
+        media = _entry[1] if len(_entry) > 1 else None
+    else:
+        text, media = _entry, None
     if not text:
         return {"ok": False, "trends": "no post prepared for " + day}
     init_db()
@@ -3096,7 +3295,7 @@ def freeopp_trends_post():
     ok, info = _freeopp_admin()
     if not ok:
         return {"ok": False, "bot_admin": False, **info}
-    p = _freeopp_send("trends-" + day, text)
+    p = _freeopp_send("trends-" + day, text, media)
     if p["message_id"]:
         with db() as c:
             c.execute("INSERT INTO meta(key,value) VALUES(?,?) "
@@ -3137,8 +3336,10 @@ def freeopp_daily_job():
     ok, _info = _freeopp_admin()
     if not ok:
         return
-    pid, text = FREEOPP_QUEUE[idx]
-    p = _freeopp_send(pid, text)
+    _item = FREEOPP_QUEUE[idx]
+    pid, text = _item[0], _item[1]
+    p = _freeopp_send(pid, text,
+                      _item[2] if len(_item) > 2 else None)
     if not p["message_id"]:
         return
     with db() as c:
@@ -3186,6 +3387,14 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Init-Data, X-Dev-User")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_bytes(self, body, content_type, code=200):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400")
         self.end_headers()
         self.wfile.write(body)
 
@@ -3286,6 +3495,23 @@ class handler(BaseHTTPRequestHandler):
                                            "error": "" if _mid else str(_res.get("description",""))})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "repost_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "freeopp_img":
+                try:
+                    _png = freeopp_poster_png(
+                        _qs.get("cat", ["generic"])[0],
+                        _qs.get("title", [""])[0],
+                        _qs.get("sub", [""])[0])
+                    return self.send_bytes(_png, "image/png")
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "freeopp_img_error": str(e)[:200]},
+                        code=500)
+            if _qs.get("setup", [""])[0] == "freeopp_repost_media_20261229":
+                try:
+                    return self.send_json(freeopp_repost_media_20261229())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "freeopp_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "freeopp_analytics":
                 try:
                     return self.send_json(freeopp_analytics())
