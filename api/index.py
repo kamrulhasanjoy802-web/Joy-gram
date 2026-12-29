@@ -3045,7 +3045,7 @@ def freeopp_repost_media_20261229():
 # নিজের বানানো ছোট video (ffmpeg animated poster, copyright-free),
 # backend থেকে serve হয় যাতে Telegram sendVideo URL দিয়ে নিতে পারে।
 # আসল media (free licence) chunk module-এ, sound-সহ video
-_FREEOPP_MEDIA_PARTS = {'welcome.mp4': ['fm0', 'fm1', 'fm2', 'fm3'], 'english.mp4': ['fm4', 'fm5', 'fm6', 'fm7', 'fm8'], 'cricket.mp4': ['fm9', 'fm10', 'fm11', 'fm12'], 'budapest.jpg': ['fm13', 'fm14'], 'students.jpg': ['fm15', 'fm16']}
+_FREEOPP_MEDIA_PARTS = {'welcome.mp4': ['fm0', 'fm1', 'fm2', 'fm3', 'fm4', 'fm5'], 'english.mp4': ['fm6', 'fm7', 'fm8', 'fm9', 'fm10', 'fm11', 'fm12'], 'cricket.mp4': ['fm17', 'fm18', 'fm19', 'fm20', 'fm21', 'fm22', 'fm23'], 'budapest.jpg': ['fm13', 'fm14'], 'students.jpg': ['fm15', 'fm16']}
 def _freeopp_media(name):
     import importlib, sys, os
     _d = os.path.dirname(os.path.abspath(__file__))
@@ -3170,6 +3170,49 @@ def freeopp_video_20261229():
         with db() as c:
             c.execute("INSERT INTO meta(key,value) VALUES"
                       "('freeopp_video_20261229',?) "
+                      "ON CONFLICT (key) DO NOTHING",
+                      (json.dumps(result, ensure_ascii=False),))
+    return result
+
+def freeopp_fixaudio_20261229():
+    """একবারই: 96kHz mono audio ফোনে বাজছিল না -> 48kHz stereo AAC
+    video দিয়ে আজকের ৩ video post editMessageMedia (delete নয়,
+    views/notification অক্ষত)। Caption হুবহু একই।"""
+    init_db()
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE "
+                         "key='freeopp_fixaudio_20261229'").fetchone()
+    if done:
+        return {"ok": True, "already_done": True,
+                "result": json.loads(done["value"])}
+    targets = {"welcome": (20, "welcome.mp4", 14),
+               "1.3": (24, "english.mp4", 14),
+               "trends-2026-12-29": (25, "cricket.mp4", 12)}
+    out = []
+    for item in FREEOPP_LAUNCH:
+        pid, text = item[0], item[1]
+        if pid not in targets:
+            continue
+        mid, name, dur = targets[pid]
+        url = ("https://joygram-official.vercel.app/api/health"
+               f"?setup=freeopp_video&name={name}&v=2")
+        r = tg_api("editMessageMedia",
+                   {"chat_id": FREEOPP_CHAN, "message_id": mid,
+                    "media": {"type": "video", "media": url,
+                              "caption": _freeopp_caption(text),
+                              "supports_streaming": True,
+                              "width": 432, "height": 432,
+                              "duration": dur}}, timeout=60)
+        out.append({"id": pid, "message_id": mid,
+                    "edited": bool(r.get("ok")),
+                    "error": None if r.get("ok")
+                    else str(r.get("description"))[:300]})
+    result = {"ok": len(out) == 3 and all(o["edited"] for o in out),
+              "posts": out}
+    if result["ok"]:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES"
+                      "('freeopp_fixaudio_20261229',?) "
                       "ON CONFLICT (key) DO NOTHING",
                       (json.dumps(result, ensure_ascii=False),))
     return result
@@ -3694,6 +3737,12 @@ class handler(BaseHTTPRequestHandler):
                 try:
                     return self.send_json(freeopp_trends_post())
                 except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "freeopp_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "freeopp_fixaudio_20261229":
+                try:
+                    return self.send_json(freeopp_fixaudio_20261229())
+                except Exception as e:
                     return self.send_json(
                         {"ok": False, "freeopp_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "freeopp_launch_20261229":
