@@ -3498,7 +3498,9 @@ def freeopp_daily_job():
         due = [17] if now.hour >= 17 else []
     else:
         due = [h for h in (7, 11, 19, 23) if now.hour >= h]
-    if now.hour >= 16:  # 15:00 trends post না হলে queue fallback
+    if now.hour >= 16 and now.strftime("%Y-%m-%d") != "2026-12-29":
+        # 15:00 trends post না হলে queue fallback (launch দিনে নয় —
+        # সেদিন 16:00 fallback + 17:00 slot মিলে বাড়তি post গিয়েছিল)
         init_db()
         with db() as c:
             t = c.execute("SELECT 1 AS n FROM meta WHERE key=?",
