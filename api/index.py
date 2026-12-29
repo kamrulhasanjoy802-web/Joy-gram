@@ -3483,7 +3483,9 @@ def freeopp_trends_post():
     return {"ok": bool(p["message_id"]), "post": p}
 
 def freeopp_daily_job():
-    """দিনে ৫ slot (08/11/13/17/21 Dhaka), queue থেকে একটা করে post;
+    """দিনে ৫ slot (07/11/15/19/23 Dhaka — সব দেশ মিলিয়ে: Asia সকাল/
+    দুপুর/বিকেল/রাত, Europe/Africa সকাল-বিকেল, America সন্ধ্যা-দুপুর),
+    queue থেকে একটা করে post;
     ৫টাই Google Trends থেকে (ভোরের cron সেরা ৫টা queue-র সামনে বসায়,
     তৈরি topic শুধু backup)। 2026-12-29-এ launch দিনে ৪টা content
     post হয়ে গেছে, তাই আজ শুধু 17:00 slot-এ ৫ম post; কাল থেকে ৫টাই।
@@ -3495,14 +3497,14 @@ def freeopp_daily_job():
     if now.strftime("%Y-%m-%d") == "2026-12-29":
         due = [17] if now.hour >= 17 else []
     else:
-        due = [h for h in (8, 11, 17, 21) if now.hour >= h]
-    if now.hour >= 14:  # 13:00 trends post না হলে queue fallback
+        due = [h for h in (7, 11, 19, 23) if now.hour >= h]
+    if now.hour >= 16:  # 15:00 trends post না হলে queue fallback
         init_db()
         with db() as c:
             t = c.execute("SELECT 1 AS n FROM meta WHERE key=?",
                           ("freeopp_trends_" + today_str(),)).fetchone()
         if not t:
-            due = sorted(due + [13])
+            due = sorted(due + [15])
     if not due:
         return
     init_db()
