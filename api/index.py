@@ -311,7 +311,7 @@ def broadcast_unlimited_20261228():
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}]]}
     sent = sum(1 for i in ids
                if tg_api("sendMessage", dict(payload, chat_id=i)).get("ok"))
     chan_text = "\n".join([
@@ -2335,7 +2335,7 @@ def send_reminder(user, kind, **fmt):
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
-            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def reminder_job():
@@ -2408,7 +2408,7 @@ def flush_task_news(force=False):
     if PUBLIC_URL:
         payload_base["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}]]}
     sent = 0
     for u in rows:
         if u["id"] in exclude or u["id"] in ADMIN_IDS:
@@ -2575,7 +2575,7 @@ def _send_daily_msg(user, slot, st):
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def daily_msg_job(force_slot=None):
@@ -2805,6 +2805,128 @@ def daily_code_info():
     return info
 
 
+# ── Free Opportunities Daily channel (@freeopportunitiesdaily) ──
+# জয়ের channel, @joygrom_bot admin হলে post যাবে। দিনে ৪টা: 09/13/17/21 Dhaka।
+FREEOPP_CHAN = "@freeopportunitiesdaily"
+FREEOPP_LAUNCH = [('welcome', '🌍 Welcome to Free Opportunities Daily! 🎉\n\nEverything you need, every day — in one place!\n\n🎓 Scholarships & study\n💰 Money & online income\n💻 Jobs & AI tools\n📚 Free courses with certificates\n🗣️ Daily English words\n📰 World news & amazing facts\n⚽ Sports | ❤️ Health tips\n⚠️ Scam alerts — never pay anyone\n🧠 Daily quiz\n\n✅ Verified only. No fake news.\n📌 Turn on notifications so you never miss anything!\n👇 Share this channel with a friend who needs a chance.'), ('1.1', "🎓 FULL SCHOLARSHIP — HUNGARY 🇭🇺\n\nStipendium Hungaricum 2027/28 is OPEN!\n✅ Tuition FREE\n✅ Dormitory or housing money\n✅ Monthly stipend + medical cover\n✅ Bachelor's, Master's & PhD\n\n⏰ Deadline: 1 February 2027, 2 PM CET\n⚠️ You must also apply through your own country's partner — check its date, it can be earlier.\n💸 Applying is FREE. Never pay an agent.\n\n🔗 Apply: apply.stipendiumhungaricum.hu"), ('1.2', '📚 FREE CERTIFICATE — AI COURSE 🤖\n\nCareer Essentials in Generative AI\nby Microsoft + LinkedIn\n✅ 100% FREE through 2027\n✅ About 4 hours, beginner friendly\n✅ Pass the final exam → get your certificate\n\nPerfect first certificate for your CV!\n🔗 Search: "Career Essentials in Generative AI" on LinkedIn Learning'), ('1.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Opportunity = a good chance\n   "This scholarship is a big opportunity."\n2. Deadline = last date\n   "The deadline is 1 February."\n3. Apply = ask officially\n   "I will apply today."\n4. Free = no money needed\n   "The course is free."\n5. Future = time ahead\n   "I am building my future."\n\n💬 Write one sentence with "opportunity" in the comments!'), ('2.1', "🎓 FULL SCHOLARSHIP — TÜRKİYE 🇹🇷\n\nTürkiye Bursları 2027 opens soon!\n✅ Tuition FREE + monthly stipend\n✅ Accommodation + health insurance\n✅ Flight ticket + 1 year Turkish language course\n✅ Bachelor's, Master's & PhD\n\n📅 Apply: 10 January – 20 February 2027\n💸 Application is FREE, online only.\n⚠️ No agent can guarantee a place. Apply yourself.\n\n🔗 Official: turkiyeburslari.gov.tr")]
+FREEOPP_QUEUE = [('2.2', '📚 LEARN CODING — 100% FREE 💻\n\nfreeCodeCamp gives FREE certifications:\n✅ Web development, JavaScript, Python\n✅ Learn by building real projects\n✅ Certificate after finishing projects\n✅ No payment, ever\n\nStart today, even 30 minutes a day.\n🔗 freecodecamp.org'), ('2.3', '🧠 QUIZ TIME!\n\nWhich country gives the Stipendium Hungaricum scholarship?\nA) Germany\nB) Hungary\nC) Canada\nD) Japan\n\n👇 Vote in the poll below! Answer tomorrow.'), ('3.1', "🎓 STUDY IN EUROPE — €1,400/MONTH 🇪🇺\n\nErasmus Mundus Joint Master's:\n✅ NO tuition fee\n✅ €1,400 every month\n✅ Study in at least 2 European countries\n✅ Students from almost every country can apply\n\n⏰ Each programme has its own deadline — most close in January!\nExamples: Euroculture 15 Jan, GLODEP 31 Jan 2027.\n\n🔗 Choose your programme in the official Erasmus Mundus catalogue and apply on its own website."), ('3.2', '📚 FREE GOOGLE CERTIFICATE 🎯\n\nGoogle Skillshop certifications are FREE:\n✅ Google Ads\n✅ Google Analytics\n✅ Digital marketing skills companies want\n\nPass the free exam → certificate for your CV.\n🔗 Search: "Google Skillshop"'), ('3.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Scholarship = free money for study\n2. Certificate = paper that proves your skill\n3. Skill = something you can do well\n4. Practice = do again and again to improve\n5. Success = reaching your goal\n\n💬 Which word is new for you? Tell us below!'), ('4.1', '⏰ DEADLINE ALERT — 6 JANUARY 2027 🎓\n\nGates Cambridge Scholarship (UK) 🇬🇧\n✅ Full cost of a postgraduate degree at Cambridge\n✅ For students from outside the UK\n⏰ Some courses close 6 January 2027 — only days left!\n\nCheck your course deadline NOW on the official Cambridge site.\n💸 Never pay anyone to "secure" this scholarship.'), ('4.2', '🤖 FREE AI TOOL FOR STUDENTS 📖\n\nNotebookLM (Google) — FREE with a Google account:\n✅ Upload your notes/books\n✅ Ask questions, get simple answers\n✅ Make study guides, flashcards & quizzes\n✅ Listen to an Audio Overview of your notes\n\nYour personal tutor, free.\n🔗 notebooklm.google.com'), ('4.3', '⚠️ SCAM ALERT — READ THIS! 🚨\n\nA real scholarship NEVER asks you to pay to receive it.\n\n🚩 "Pay a processing fee" = SCAM\n🚩 "Guaranteed scholarship/visa" = SCAM\n🚩 "You won!" (but you never applied) = SCAM\n🚩 Asking bank/card/OTP details = SCAM\n\n✅ Always check the offer on the official website yourself.\n✅ Real government scholarships are FREE to apply.\n\nShare this to protect a friend. 🙏'), ('5.1', "⏰ ERASMUS DEADLINES COMING! 🎓\n\n€1,400/month + free tuition (Master's in Europe):\n🌱 SUSTAGRI (Sustainable Agriculture) — 7 January 2027\n💻 EDISS (Software Systems) — 12 January 2027\n🌍 Euroculture — 15 January 2027\n\nDon't wait for the last day — servers get slow!\nApply on each programme's official website."), ('5.2', '📚 FREE MARKETING CERTIFICATE 📈\n\nHubSpot Academy — FREE certifications:\n✅ Digital marketing, content, SEO, email\n✅ Short video lessons, beginner friendly\n✅ Certificate for your CV / LinkedIn\n\nCompanies hire for these skills. Start free today.\n🔗 Search: "HubSpot Academy"'), ('5.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Job = work you do for money\n2. Remote = from home, online\n3. Experience = skill from doing work\n4. Interview = meeting to get a job\n5. Honest = truthful, never cheating\n\n💬 "I want a remote job." — write your dream job below!'), ('6.1', "🎓 FULL SCHOLARSHIP — SWEDEN 🇸🇪\n\nSwedish Institute Scholarships for Global Professionals:\n✅ Master's study in Sweden\n📅 Apply to a Swedish university by 15 January 2027\n📅 Then apply to SI: 9–25 February 2027\n\nTwo steps — don't miss step 1!\n🔗 Check eligibility on the official Swedish Institute site."), ('6.2', '💻 REMOTE WORK — WHERE REAL JOBS ARE\n\nBeginner-friendly remote roles: customer support,\nvirtual assistant, data entry, content moderation.\n\n✅ Real boards: We Work Remotely, Remotive, Wellfound, Upwork\n🚨 A real job NEVER asks you to pay for training/equipment.\n🚨 Interview only on Telegram/WhatsApp = danger sign.\n\nStart with one skill + a simple CV. We post CV tips every week!'), ('6.3', "🧠 QUIZ TIME!\n\nErasmus Mundus scholarship pays how much per month?\nA) €400\nB) €900\nC) €1,400\nD) €3,000\n\n👇 Vote below! (Answer: in yesterday's post 😉)"), ('7.1', "⏰ THIS MONTH'S DEADLINES — SAVE THIS 📌\n\n🇬🇧 Gates Cambridge — 6 Jan 2027\n🌱 Erasmus SUSTAGRI — 7 Jan\n🇹🇷 Türkiye Bursları opens — 10 Jan\n💻 Erasmus EDISS — 12 Jan\n🇸🇪 Sweden university apply — 15 Jan\n🇭🇺 Stipendium Hungaricum — 1 Feb\n🇹🇷 Türkiye Bursları closes — 20 Feb\n\nWhich one are you applying for? Tell us! 👇"), ('7.2', '📚 FREE AI + DATA COURSES 🤖\n\n✅ Elements of AI (University of Helsinki) — free AI basics + certificate\n✅ Kaggle Learn — free Python, SQL & machine learning + certificates\n\nNo money needed. Just start.\n🔗 Search: "Elements of AI" / "Kaggle Learn"'), ('7.3', '🗣️ DAILY ENGLISH — 5 WORDS\n\n1. Dream = what you hope for\n2. Plan = steps to reach a goal\n3. Brave = not afraid to try\n4. Together = with each other\n5. Thank you = words of gratitude 🙏\n\n🌍 One week together! Share this channel with one friend\nwho dreams of studying or working abroad. Together we grow.')]
+
+def _freeopp_admin():
+    chat = tg_api("getChat", {"chat_id": FREEOPP_CHAN}, timeout=10)
+    title = ((chat.get("result") or {}).get("title")
+             if chat.get("ok") else None)
+    me = tg_api("getMe", timeout=10)
+    bot_id = ((me.get("result") or {}).get("id") if me.get("ok") else None)
+    status = can_post = None
+    if bot_id:
+        r = tg_api("getChatMember",
+                   {"chat_id": FREEOPP_CHAN, "user_id": bot_id}, timeout=10)
+        res = r.get("result") or {}
+        status = res.get("status")
+        can_post = res.get("can_post_messages")
+    ok = status in ("administrator", "creator") and can_post is not False
+    return ok, {"title": title, "bot_status": status,
+                "can_post_messages": can_post,
+                "chat_error": None if chat.get("ok")
+                else str(chat.get("description"))[:200]}
+
+def _freeopp_send(pid, text):
+    if pid in ("2.3", "6.3"):  # quiz = poll
+        lines = [l for l in text.split("\n") if l.strip()]
+        q = next((l for l in lines if l.endswith("?")), "Quiz time!")
+        opts = [l[3:].strip() for l in lines
+                if len(l) > 3 and l[1] == ")" and l[0] in "ABCD"]
+        r = tg_api("sendPoll", {"chat_id": FREEOPP_CHAN,
+                                "question": "🧠 " + q, "options": opts,
+                                "is_anonymous": True})
+    else:
+        r = tg_api("sendMessage", {"chat_id": FREEOPP_CHAN, "text": text,
+                                   "disable_web_page_preview": True})
+    mid = ((r.get("result") or {}).get("message_id")
+           if r.get("ok") else None)
+    return {"id": pid, "message_id": mid,
+            "link": (f"https://t.me/freeopportunitiesdaily/{mid}"
+                     if mid else None),
+            "error": None if mid else str(r.get("description"))[:200]}
+
+def freeopp_launch_20261229():
+    """একবারই: welcome+pin+৪ post। Bot admin না হলে কিছুই post নয়,
+    flag-ও বসে না — admin করার পর আবার চালানো যাবে।"""
+    init_db()
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE "
+                         "key='freeopp_launch_20261229'").fetchone()
+    if done:
+        return {"ok": True, "already_done": True,
+                "result": json.loads(done["value"])}
+    ok, info = _freeopp_admin()
+    if not ok:
+        return {"ok": False, "bot_admin": False, **info,
+                "need": "@joygrom_bot-কে channel admin করতে হবে, "
+                        "Post Messages permission ON"}
+    posts = []
+    for pid, text in FREEOPP_LAUNCH:
+        p = _freeopp_send(pid, text)
+        posts.append(p)
+        if pid == "welcome" and p["message_id"]:
+            pin = tg_api("pinChatMessage",
+                         {"chat_id": FREEOPP_CHAN,
+                          "message_id": p["message_id"],
+                          "disable_notification": True})
+            p["pinned"] = bool(pin.get("ok"))
+            if not pin.get("ok"):
+                p["pin_error"] = str(pin.get("description"))[:200]
+    result = {"ok": all(p["message_id"] for p in posts),
+              "bot_admin": True, **info, "posts": posts}
+    if result["ok"]:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES"
+                      "('freeopp_launch_20261229',?) "
+                      "ON CONFLICT (key) DO NOTHING",
+                      (json.dumps(result, ensure_ascii=False),))
+    return result
+
+def freeopp_daily_job():
+    """দিনে ৪ slot (09/13/17/21 Dhaka), queue থেকে একটা করে post।
+    2026-12-30 থেকে শুরু; slot পেরিয়ে গেলে পরের periodic-এ catch-up,
+    meta guard-এ duplicate নয়। Queue শেষ হলে থামে।"""
+    now = datetime.now(TZ)
+    if now.strftime("%Y-%m-%d") < "2026-12-30":
+        return
+    due = [h for h in (9, 13, 17, 21) if now.hour >= h]
+    if not due:
+        return
+    init_db()
+    with db() as c:
+        row = c.execute("SELECT value FROM meta WHERE "
+                        "key='freeopp_queue_idx'").fetchone()
+        idx = int(row["value"]) if row else 0
+        last = c.execute("SELECT value FROM meta WHERE "
+                         "key='freeopp_last_slot'").fetchone()
+        last_slot = last["value"] if last else ""
+    slot = f"{now.strftime('%Y-%m-%d')}-{due[-1]:02d}"
+    # আজকের সব due slot-এর মধ্যে যতগুলো বাকি, এক run-এ একটা
+    if last_slot >= slot or idx >= len(FREEOPP_QUEUE):
+        return
+    ok, _info = _freeopp_admin()
+    if not ok:
+        return
+    pid, text = FREEOPP_QUEUE[idx]
+    p = _freeopp_send(pid, text)
+    if not p["message_id"]:
+        return
+    with db() as c:
+        c.execute("INSERT INTO meta(key,value) VALUES('freeopp_queue_idx',?) "
+                  "ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                  (str(idx + 1),))
+        c.execute("INSERT INTO meta(key,value) VALUES('freeopp_last_slot',?) "
+                  "ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                  (slot,))
+        c.execute("INSERT INTO meta(key,value) VALUES(?,?) "
+                  "ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+                  (f"freeopp_posted_{pid}",
+                   json.dumps({**p, "slot": slot}, ensure_ascii=False)))
+
 def run_periodic(force=False):
     """Serverless-এ ব্যাকগ্রাউন্ড থ্রেড নেই: ঘণ্টায় একবার (meta টেবিলে
     থ্রটল) দৈনিক ফি + লিভ-চেক + সাপ্তাহিক পুরস্কার চালানো হয় —
@@ -2821,7 +2943,7 @@ def run_periodic(force=False):
         c.execute("INSERT INTO meta(key,value) VALUES('periodic_at',?)"
                   " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                   (str(now),))
-    for job in (daily_code_job, daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, daily_msg_job, flush_task_news, reminder_job):
+    for job in (daily_code_job, daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, daily_msg_job, flush_task_news, reminder_job, freeopp_daily_job):
         try:
             job()
         except Exception:  # noqa: BLE001 - একটা ফেল করলে বাকিগুলো চলবে
@@ -2889,20 +3011,61 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "menu20261229a":
+            if _qs.get("setup", [""])[0] == "menu20261229b":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261229a'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261229b'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261229a','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261229b','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "daily_code_repost_20261229":
+                # একবারই: আজকের code post জয় delete করেছিলেন — একই code
+                # আবার channel-এ পোস্ট (meta flag দিয়ে duplicate আটকানো)
+                try:
+                    init_db()
+                    with db() as c:
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='daily_code_repost_20261229'").fetchone()
+                        _row = c.execute("SELECT * FROM daily_codes WHERE day='2026-12-29'").fetchone()
+                    if _done:
+                        return self.send_json({"ok": True, "repost": "already-done",
+                                               "code": _row["code"] if _row else "",
+                                               "message_id": _row["message_id"] if _row else 0})
+                    if not _row:
+                        _info = ensure_daily_code(force=True)
+                        return self.send_json({"ok": True, "repost": "created", "info": _info})
+                    _st = get_settings()
+                    _coins = int(_st.get("daily_code_coins", 100))
+                    _noad = int(_coins * max(0, min(100, _st.get("promo_noad_pct", 50))) / 100)
+                    _res = tg_api("sendMessage", {
+                        "chat_id": "@" + gate_channel(_st),
+                        "text": daily_code_post_text(_row["code"], _coins, _noad),
+                        "parse_mode": "HTML",
+                        "reply_markup": {"inline_keyboard": [[
+                            {"text": "🤖 বট খোলো / Open Bot",
+                             "url": "https://t.me/joygrom_bot"}]]}})
+                    _mid = (_res.get("result") or {}).get("message_id") if _res.get("ok") else 0
+                    if _mid:
+                        with db() as c:
+                            c.execute("UPDATE daily_codes SET message_id=? WHERE day='2026-12-29'", (_mid,))
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('daily_code_repost_20261229','1')")
+                    return self.send_json({"ok": bool(_mid), "repost": "posted",
+                                           "code": _row["code"], "message_id": _mid,
+                                           "error": "" if _mid else str(_res.get("description",""))})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False, "repost_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "freeopp_launch_20261229":
+                try:
+                    return self.send_json(freeopp_launch_20261229())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "freeopp_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "broadcast_unlimited_20261228":
                 try:
                     return self.send_json(broadcast_unlimited_20261228())
@@ -4826,7 +4989,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}})
+                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -4879,7 +5042,7 @@ class handler(BaseHTTPRequestHandler):
                              "url": f"https://t.me/{_ch}"}]]
                     if PUBLIC_URL:
                         _kb.append([{"text": _app_lbl,
-                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}])
+                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}])
                     tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
                                            "reply_markup": {"inline_keyboard": _kb}})
                     return self.send_json({"ok": True})
@@ -4894,7 +5057,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
+                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
@@ -4921,7 +5084,7 @@ def setup_bot():
     if PUBLIC_URL:
         _menu = tg_api("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": "Open App",
-            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}})
+            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229b"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "edited_message", "chat_member",
                                                         "pre_checkout_query",

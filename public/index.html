@@ -1481,10 +1481,10 @@ setTimeout(function(){
   <b>🎡 লাকি স্পিন — <span class="num" id="spin-prizes">10–40</span> Joy Coin!</b>
   <p class="note" id="spin-note">প্রতিদিন একবার — বিজ্ঞাপন দেখে স্পিন করো, 10 থেকে 40 Joy Coin পর্যন্ত জিততে পারো!</p>
   <button class="btn btn-blue bonus-ready" id="spin-btn" onclick="spin()">📺 স্পিন করো</button>
-  <label class="f">🎟 প্রোমো কোড — 📺 বিজ্ঞাপন দেখে JOY50 দিলে <span class="num">100</span> coin!</label>
+  <label class="f">🎟️ আজকের কোড বসাও / Daily Code — 📺 বিজ্ঞাপন দেখলে <span class="num">100</span> coin!</label>
   <p class="note" id="promo-note" style="margin:0 0 6px">বিজ্ঞাপন না আসলে অর্ধেক coin পাবে — বিজ্ঞাপন দেখলেই পুরোটা!</p>
   <div class="ref-link">
-    <input class="inp" id="promo-code" placeholder="কোড লিখো, যেমন JOY50 = 100 coin (প্রথম ১০০০ জন)">
+    <input class="inp" id="promo-code" placeholder="Channel-এর আজকের কোডটা এখানে বসাও">
     <button class="btn btn-soft bonus-ready" onclick="redeemPromo()">📺 নাও</button>
   </div>
 </div>
@@ -4765,7 +4765,7 @@ function openLangPicker(){
   var _ab = document.getElementById('admin-btn');
   if (_ab && myTgId() === ADMIN_ID) _ab.style.display = '';
   if (location.search.indexOf('admin=1') > -1) setTimeout(openAdmin, 400);
-  var gc=$('growth-card'); if(gc){ gc.style.display='block'; $('v-home').appendChild(gc); }
+  var gc=$('growth-card'); if(gc){ gc.style.display='block'; var _vt=$('v-tasks'); _vt.insertBefore(gc,_vt.children[2]); }
   safe(renderMilestones);
   var _theme = null;
   try { _theme = localStorage.getItem('joygram_theme_v2'); } catch(e){}
