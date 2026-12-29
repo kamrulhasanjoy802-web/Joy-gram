@@ -2985,6 +2985,97 @@ def freeopp_promo_20261229():
                       (json.dumps(result, ensure_ascii=False),))
     return result
 
+def freeopp_analytics():
+    """Read-only: member সংখ্যা (bot API) + প্রতিটা post-এর views/
+    reactions (public t.me/s page)। জয়ের নির্দেশ 2026-12-29:
+    member বাড়লো/কমলো, কোন post ভালো/খারাপ — সব check।
+    Snapshot meta-তে দিন অনুযায়ী থাকে।"""
+    init_db()
+    cnt = tg_api("getChatMemberCount", {"chat_id": FREEOPP_CHAN},
+                 timeout=10)
+    members = cnt.get("result") if cnt.get("ok") else None
+    posts = []
+    views_error = None
+    try:
+        req = urllib.request.Request(
+            "https://t.me/s/freeopportunitiesdaily",
+            headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            html = r.read().decode("utf-8", "ignore")
+        # প্রতিটা message block: data-post=".../ID" ... views
+        for m in re.finditer(
+                r'data-post="freeopportunitiesdaily/(\d+)"(.*?)(?=data-post="freeopportunitiesdaily/|\Z)',
+                html, re.S):
+            mid, block = int(m.group(1)), m.group(2)
+            vm = re.search(
+                r'tgme_widget_message_views"[^>]*>([^<]+)<', block)
+            views = vm.group(1).strip() if vm else None
+            reacts = re.findall(
+                r'tgme_widget_message_reaction[^>]*>.*?'
+                r'(\d[\d.,]*[KM]?)\s*</span>', block, re.S)
+            tm = re.search(
+                r'tgme_widget_message_text[^>]*>(.*?)</div>',
+                block, re.S)
+            title = ""
+            if tm:
+                title = re.sub(r"<[^>]+>", " ", tm.group(1))
+                title = re.sub(r"\s+", " ", title).strip()[:80]
+            posts.append({"message_id": mid,
+                          "link": f"https://t.me/freeopportunitiesdaily/{mid}",
+                          "views": views, "reactions": reacts,
+                          "title": title})
+    except Exception as e:  # noqa: BLE001
+        views_error = str(e)[:200]
+    result = {"ok": members is not None, "members": members,
+              "checked_at": datetime.now(TZ).isoformat(),
+              "posts": posts, "views_error": views_error}
+    day = today_str()
+    with db() as c:
+        c.execute("INSERT INTO meta(key,value) VALUES(?,?) "
+                  "ON CONFLICT (key) DO UPDATE SET value=excluded.value",
+                  ("freeopp_analytics_" + day,
+                   json.dumps(result, ensure_ascii=False)))
+    return result
+
+def freeopp_want_poll():
+    """সপ্তাহে একবার: member-রা কী চায় জানার poll।
+    ISO week অনুযায়ী meta guard, duplicate নয়।"""
+    init_db()
+    now = datetime.now(TZ)
+    week = now.strftime("%G-W%V")
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE key=?",
+                         ("freeopp_want_poll_" + week,)).fetchone()
+    if done:
+        return {"ok": True, "already_done": True,
+                "result": json.loads(done["value"])}
+    ok, info = _freeopp_admin()
+    if not ok:
+        return {"ok": False, "bot_admin": False, **info}
+    r = tg_api("sendPoll", {
+        "chat_id": FREEOPP_CHAN,
+        "question": "🌍 What do you want MORE of here?",
+        "options": ["🎓 Scholarships & study abroad",
+                    "📚 Free courses & certificates",
+                    "💰 Money, jobs & online income",
+                    "🤖 AI tools & technology",
+                    "🗣️ Daily English",
+                    "📰 News, sports & trending topics"],
+        "is_anonymous": True})
+    mid = ((r.get("result") or {}).get("message_id")
+           if r.get("ok") else None)
+    result = {"ok": bool(mid), "week": week, "message_id": mid,
+              "link": (f"https://t.me/freeopportunitiesdaily/{mid}"
+                       if mid else None),
+              "error": None if mid else str(r.get("description"))[:200]}
+    if mid:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES(?,?) "
+                      "ON CONFLICT (key) DO NOTHING",
+                      ("freeopp_want_poll_" + week,
+                       json.dumps(result, ensure_ascii=False)))
+    return result
+
 # প্রতিদিনের Google Trends post (Muse cron সকালে যাচাই করে এখানে বসায়)
 FREEOPP_TRENDS = {}
 
@@ -3195,6 +3286,18 @@ class handler(BaseHTTPRequestHandler):
                                            "error": "" if _mid else str(_res.get("description",""))})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "repost_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "freeopp_analytics":
+                try:
+                    return self.send_json(freeopp_analytics())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "freeopp_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "freeopp_want_poll":
+                try:
+                    return self.send_json(freeopp_want_poll())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "freeopp_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "freeopp_fix_links_20261229":
                 try:
                     return self.send_json(freeopp_fix_links_20261229())
