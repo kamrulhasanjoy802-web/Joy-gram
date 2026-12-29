@@ -88,12 +88,12 @@ DEFAULT_SETTINGS = {
     "ref_share_ad_cooldown_min": 5,       # পুরনো সেটিং (এখন shared cooldown-ই চলে)
     "interstitial_cooldown_min": 3,       # সব interstitial মিলিয়ে shared cooldown (মিনিট, 0=বন্ধ)
     "auto_inter_enabled": 1,              # অটো interstitial schedule চালু (১) / বন্ধ (০)
-    "auto_inter_schedule_sec": [10, 50, 100, 200, 500, 700],  # app খোলার পর elapsed সেকেন্ডে
+    "auto_inter_schedule_sec": [30, 120, 300, 600],  # app খোলার পর elapsed সেকেন্ডে
     # Joy Coin উত্তোলন: ১৫,০০০ কয়েন = ২ ডলার
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 7500,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 0,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 15,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 16,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     # বাকি বিজ্ঞাপন (2026-12-26): streak বাঁচানো, task coin দ্বিগুণ,
     # daily quest, tab বদলে interstitial — সব admin on/off করা যায়
     "streak_save_enabled": 1,             # বিজ্ঞাপন দেখে streak বাঁচানো
@@ -205,11 +205,17 @@ def get_settings():
                 _ver = int(saved.get("settings_version") or 0)
             except (TypeError, ValueError):
                 _ver = 0
-            if missing or _ver < 15:
+            if missing or _ver < 16:
                 merged = dict(saved)
                 for k in missing:
                     merged[k] = json.loads(json.dumps(DEFAULT_SETTINGS[k]))
-                merged["settings_version"] = 15
+                # জয়ের order 2026-12-29: ads বেশি, বিরক্ত লাগে —
+                # পুরনো default schedule থাকলেই হালকা নতুনটা; admin
+                # নিজে অন্য মান বসিয়ে থাকলে সেটা অক্ষত।
+                if _ver < 16 and saved.get("auto_inter_schedule_sec") == [10, 50, 100, 200, 500, 700]:
+                    merged["auto_inter_schedule_sec"] = [30, 120, 300, 600]
+                    data["auto_inter_schedule_sec"] = [30, 120, 300, 600]
+                merged["settings_version"] = 16
                 try:
                     _write_settings_raw(merged)
                 except Exception:
@@ -305,7 +311,7 @@ def broadcast_unlimited_20261228():
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
     sent = sum(1 for i in ids
                if tg_api("sendMessage", dict(payload, chat_id=i)).get("ok"))
     chan_text = "\n".join([
@@ -2329,7 +2335,7 @@ def send_reminder(user, kind, **fmt):
     payload = {"chat_id": uid, "text": t[kind].format(**fmt)}
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
-            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}]]}
+            {"text": t["btn"], "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def reminder_job():
@@ -2402,7 +2408,7 @@ def flush_task_news(force=False):
     if PUBLIC_URL:
         payload_base["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
     sent = 0
     for u in rows:
         if u["id"] in exclude or u["id"] in ADMIN_IDS:
@@ -2569,7 +2575,7 @@ def _send_daily_msg(user, slot, st):
     if PUBLIC_URL:
         payload["reply_markup"] = {"inline_keyboard": [[
             {"text": "🚀 অ্যাপ খোলো / Open App",
-             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}]]}
+             "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
     return bool(tg_api("sendMessage", payload).get("ok"))
 
 def daily_msg_job(force_slot=None):
@@ -2883,16 +2889,16 @@ class handler(BaseHTTPRequestHandler):
             # (ঢাকা ৮টা/১২টা/সন্ধ্যা ৭টা) ও /api/me periodic দিয়ে হয়;
             # ?catchup=1 দিলে আগের মতো catch-up চালানো যায়।
             _qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            if _qs.get("setup", [""])[0] == "menu20261228x":
+            if _qs.get("setup", [""])[0] == "menu20261229a":
                 # একবারের menu-button URL update (meta flag দিয়ে আটকানো)
                 try:
                     init_db()
                     with db() as c:
-                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261228x'").fetchone()
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='menu_20261229a'").fetchone()
                     if not _done:
                         _res = setup_bot()
                         with db() as c:
-                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261228x','1')")
+                            c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('menu_20261229a','1')")
                         return self.send_json({"ok": True, "setup": _res})
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
@@ -4820,7 +4826,7 @@ class handler(BaseHTTPRequestHandler):
             if PUBLIC_URL:
                 tg_api("setChatMenuButton", {"chat_id": chat_id, "menu_button": {
                     "type": "web_app", "text": "Open App",
-                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}})
+                    "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}})
             user, _ = get_or_create_user(frm)
             if text.startswith("/admin"):
                 if user["id"] in ADMIN_IDS:
@@ -4873,7 +4879,7 @@ class handler(BaseHTTPRequestHandler):
                              "url": f"https://t.me/{_ch}"}]]
                     if PUBLIC_URL:
                         _kb.append([{"text": _app_lbl,
-                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}])
+                                     "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}])
                     tg_api("sendMessage", {"chat_id": chat_id, "text": _txt,
                                            "reply_markup": {"inline_keyboard": _kb}})
                     return self.send_json({"ok": True})
@@ -4888,7 +4894,7 @@ class handler(BaseHTTPRequestHandler):
                 if PUBLIC_URL:
                     payload["reply_markup"] = {"inline_keyboard": [[
                         {"text": "🚀 অ্যাপ খোলো",
-                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}]]}
+                         "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}]]}
                 tg_api("sendMessage", payload)
         return self.send_json({"ok": True})
 
@@ -4915,7 +4921,7 @@ def setup_bot():
     if PUBLIC_URL:
         _menu = tg_api("setChatMenuButton", {"menu_button": {
             "type": "web_app", "text": "Open App",
-            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261228x"}}})
+            "web_app": {"url": PUBLIC_URL.split("?")[0].rstrip("/") + "/?v=20261229a"}}})
         res = tg_api("setWebhook", {"url": f"{PUBLIC_URL}/webhook/{WEBHOOK_SECRET}",
                                     "allowed_updates": ["message", "edited_message", "chat_member",
                                                         "pre_checkout_query",

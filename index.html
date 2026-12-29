@@ -1125,6 +1125,12 @@ body.mine-on #vg-share{display:grid}
 #mine-card{contain:layout paint}
 .mine-screen .vg-halo,.mine-screen .vg-glow,.mine-screen .vg-pod,.mine-screen .v6-p,.mine-screen .v6-node{animation:none!important}
 .mine-screen .vg-bal:after,.mine-screen .vg-btn:after,#vg-share,.mine-screen .vg-machine,.mine-screen .vg-coil,.mine-screen .mine-coin{animation:none!important}
+/* tap-minimal 2026-12-29: tap-এ শুধু সংখ্যা, কোনো repaint ভারী নয় */
+.mine-screen .mine-coin{transition:none!important}
+.mine-screen .mine-coin:active{transform:scale(.97)}
+.mine-screen .mine-energy i{transition:none!important;transform-origin:left center}
+.mine-screen .v6-p,.mine-screen .v6-node,.mine-float,.vg-ring,.vg-spark{display:none!important}
+.ad-mini,.ad-mini-play,.ref-hook,.bonus-ready{animation:none!important}
 </style>
 </head>
 <body class="mine-on">
@@ -2337,7 +2343,7 @@ function settingsForm(){
     + row("set-autoInterEnabled","📺 অটো বিজ্ঞাপন schedule চালু (১) / বন্ধ (০)", st.auto_inter_enabled == null ? 1 : st.auto_inter_enabled)
     + '<label class="f">📺 অটো বিজ্ঞাপনের সময় — app খোলার পর কত সেকেন্ডে (কমা দিয়ে)</label>'
     + '<input class="inp num" id="set-autoInterSchedule" value="'
-    + esc((st.auto_inter_schedule_sec || [10,50,100,200,500,700]).join(",")) + '">'
+    + esc((st.auto_inter_schedule_sec || [30,120,300,600]).join(",")) + '">'
     + '<p class="note">এরপর একই ধারায় ব্যবধান বাড়তে থাকবে। Sheet/rewarded ad চললে বিজ্ঞাপন পরে আসবে।</p>'
     + row("set-adWatchEnabled","📺 সাপ্তাহিক Top Ad Watchers পুরস্কার চালু (১) / বন্ধ (০)", st.ad_watch_enabled == null ? 1 : st.ad_watch_enabled)
     + '<label class="f">📺 Top Ad Watchers পুরস্কার ১ম,২য়,৩য় (কমা দিয়ে)</label>'
@@ -3688,7 +3694,7 @@ var SETTINGS = {daily:25, dailyStreak:150, spinMin:10, spinMax:40,
   refFirstTask:200, commissionPct:10, fee:1, holdDays:5, announce:"",
   adRewardBlock:"67643", adInterBlock:"int-67642", adCoins:null, adLimit:null,
   adCooldown:60, adIntervalMin:2, refShareAdCooldownMin:5, interCooldownMin:3,
-  autoInterEnabled:1, autoInterSchedule:[10,50,100,200,500,700],
+  autoInterEnabled:1, autoInterSchedule:[30,120,300,600],
   sellEnabled:1, sellRate:144927, sellMin:0, swapOpenAt:1803578400, reminders:1, forceJoin:1, forceJoinChannel:"joygramofficial",
   rewards:{sub:10,join:10,view:2,react:3,bot:30},
   margins:{sub:2,join:2,view:1,react:2,bot:6}};
@@ -4112,12 +4118,12 @@ function showInterstitial(done, force){
   } catch(e){ fin(); }
 }
 /* ── অটো interstitial schedule (জয়ের order 2026-12-28) ──
-   App খোলার পর elapsed সেকেন্ডে: 10, 50, 100, 200, 500, 700,
-   এরপর ব্যবধান বাড়তে থাকে (1000, 1400, 1900, 2500...)।
+   App খোলার পর elapsed সেকেন্ডে: 30, 120, 300, 600,
+   এরপর ব্যবধান বাড়তে থাকে (900, 1300, 1800, 2400...)।
    Admin panel-এ on/off ও সময় বদলানো যায়। শুধু app খোলা
    (visible) থাকলে; sheet/gate/rewarded ad চললে পরে আসবে;
    no-fill হলে user আটকাবে না, পরের schedule-এ যাবে।
-   এই schedule shared cooldown মানে না (নাহলে 10/50/100s-এর
+   এই schedule shared cooldown মানে না (নাহলে 30/120/300s-এর
    বিজ্ঞাপন cooldown-এ আটকে যেত) — অন্য trigger আগের মতোই। */
 var _autoInterStart = Date.now();
 var _autoInterIdx = 0;
@@ -4126,11 +4132,11 @@ var _autoInterSig = "";
 function autoInterTimes(){
   var base = (Array.isArray(SETTINGS.autoInterSchedule)
     && SETTINGS.autoInterSchedule.length)
-    ? SETTINGS.autoInterSchedule.slice() : [10,50,100,200,500,700];
+    ? SETTINGS.autoInterSchedule.slice() : [30,120,300,600];
   base = base.map(function(x){ return parseInt(x) || 0; })
     .filter(function(x){ return x >= 1; })
     .sort(function(a, b){ return a - b; });
-  if (!base.length) base = [10,50,100,200,500,700];
+  if (!base.length) base = [30,120,300,600];
   return base;
 }
 function autoInterDueSec(idx){
@@ -4295,32 +4301,20 @@ function coinDing(combo){
 function tapCombo(){
   var now=Date.now();
   _combo = (now-_comboT<900) ? _combo+1 : 1; _comboT=now;
-  /* sound cap: 60ms-এর আগে নয়, একসঙ্গে সর্বোচ্চ 5টা — fast tap-এ hang নয় */
-  if (now >= _tapFastUntil && now - _lastSound >= 140 && _soundN < 2) { _lastSound = now; coinDing(_combo); }
-  if(_combo>0 && _combo%10===0 && _floatN<1 && Date.now()>=_tapFastUntil){
-    var card=$('mine-card');
-    if(card){var f=document.createElement('span');f.className='mine-float';
-      f.textContent='🔥 x'+_combo+' combo!';f.style.left='38%';f.style.top='18%';
-      f.style.fontSize='22px';card.appendChild(f);
-      setTimeout(function(){f.remove();},1000);}
-    haptic('success');
-  }
+  if (now - _lastSound >= 300 && _soundN < 2) { _lastSound = now; coinDing(_combo); }
 }
 var _floatN=0,_lastHaptic=0,_lastEnergyToast=0,_rectCache=null,_rectAt=0,_balEls=null,_tapRaf=0,_tapCard=null,_tapCoin=null;
 function lightBalance(){
   if (!_balEls) _balEls = document.querySelectorAll('.bal-num');
   var t = fmt(S.balance);
-  for (var i=0;i<_balEls.length;i++) _balEls[i].textContent = t;
+  for (var i=0;i<_balEls.length;i++) if (_balEls[i].textContent!==t) _balEls[i].textContent = t;
 }
 function mineTap(ev){
   if (!LIVE) { toast('অ্যাপটা Telegram থেকে খোলো'); return; }
   if (MINE.energy <= 0) {
-    renderMine();
-    var rb = $('mine-refill-home');
-    if (rb) { rb.classList.add('show'); }
     if (Date.now() - _lastEnergyToast > 2500) {
-      _lastEnergyToast = Date.now();
-      toast('⚡ Energy শেষ — নিচের button-এ ad দেখে ভরো!'); haptic('error');
+      _lastEnergyToast = Date.now(); renderMine();
+      toast('⚡ Energy শেষ — নিচের button-এ ad দেখে ভরো!');
     }
     return;
   }
@@ -4328,39 +4322,22 @@ function mineTap(ev){
     toast('আজকের mining সীমা শেষ, কাল আবার ⛏️'); return; }
   MINE.energy--; MINE.today += MINE.power; MINE.total += MINE.power;
   S.balance += MINE.power; S.earned += MINE.power;
-  _minePending++;
-  var now = Date.now();
-  var fast = tapBurst(now);
-  /* DOM update: শুধু balance সংখ্যা + energy bar transform, প্রতি frame-এ একবার।
-     renderMine (text/class/layout) tap-এর সময় নয় — burst শেষে একবার। */
+  _minePending++; _lastTapAt = Date.now();
+  window._tapFastUntil = _lastTapAt + 1500;
+  /* tap-এ শুধু সংখ্যা: frame-এ একবার balance + energy bar।
+     float/spark/ring/haptic/DOM তৈরি — কিছুই নয়। */
   if (!_tapRaf) _tapRaf = requestAnimationFrame(function(){
     _tapRaf = 0; lightBalance();
-    if (_mineEls && _mineEls.bar) _mineEls.bar.style.transform =
-      'scaleX(' + Math.max(0, Math.min(1, MINE.energy/Math.max(1,MINE.energy_max))) + ')';
-    if (!_mineEls) renderMine();
-  });
-  if (!fast && now - _lastHaptic > 200) { _lastHaptic = now; haptic('light'); }
-  tapCombo();
-  var card = _tapCard || (_tapCard = $('mine-card')),
-      coin = _tapCoin || (_tapCoin = $('mine-coin'));
-  if (!fast && card && coin && _floatN < 2) {
-    _floatN++;
-    var f = document.createElement('span'); f.className = 'mine-float';
-    f.textContent = '+' + MINE.power;
-    if (!_rectCache || now - _rectAt > 1000) {
-      var r = coin.getBoundingClientRect(), cr = card.getBoundingClientRect();
-      _rectCache = {cx:r.left-cr.left+r.width/2, cy:r.top-cr.top, left:cr.left, top:cr.top};
-      _rectAt = now;
+    if (_mineEls) {
+      if (_mineEls.bar) _mineEls.bar.style.transform =
+        'scaleX(' + Math.max(0, Math.min(1, MINE.energy/Math.max(1,MINE.energy_max))) + ')';
+      _setTxt(_mineEls.e, 'en', fmt(MINE.energy) + ' / ' + fmt(MINE.energy_max));
+      _setTxt(_mineEls.today, 'td', fmt(MINE.today || 0));
     }
-    var x = (ev && ev.clientX) ? ev.clientX - _rectCache.left : _rectCache.cx;
-    var y = (ev && ev.clientY) ? ev.clientY - _rectCache.top : _rectCache.cy;
-    f.style.left = (x - 14) + 'px'; f.style.top = (y - 10) + 'px';
-    card.appendChild(f);
-    setTimeout(function(){ f.remove(); _floatN--; }, 550);
-  }
-  clearTimeout(_mineTimer);
-  _mineTimer = setTimeout(flushMine, 2500);
-  if (_minePending >= 300) flushMine();
+  });
+  tapCombo();
+  if (!_mineTimer) _mineTimer = setTimeout(function(){ _mineTimer=null; flushMine(); }, 2500);
+  if (_minePending >= 300) { clearTimeout(_mineTimer); _mineTimer=null; flushMine(); }
 }
 var _mineFlushPromise = null;
 function flushMine(){
@@ -4832,41 +4809,6 @@ function openLangPicker(){
 
 </script>
 
-<script>
-/* premium v6: floating particle/node + animated balance counter (হালকা) */
-(function(){
-  try{
-    var mc=document.getElementById('mine-card');
-    if(mc && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      var icons=['⚡','💎','⚡','💎'], pos=[[6,58],[88,58],[10,80],[84,80]];
-      icons.forEach(function(ic,i){var d=document.createElement('span');d.className='v6-node';d.textContent=ic;
-        d.style.left=pos[i][0]+'%';d.style.top=pos[i][1]+'%';d.style.animationDelay=(i*.5)+'s';mc.appendChild(d);});
-      for(var i=0;i<6;i++){var p=document.createElement('span');p.className='v6-p';
-        var sz=3+Math.random()*5;p.style.width=sz+'px';p.style.height=sz+'px';
-        p.style.left=(4+Math.random()*92)+'%';p.style.top=(38+Math.random()*52)+'%';
-        p.style.animationDuration=(3.4+Math.random()*3.4)+'s';p.style.animationDelay=(Math.random()*3)+'s';
-        mc.appendChild(p);}
-    }
-    if(typeof renderBalance==='function'){
-      var _orig=renderBalance,_shown=null,_raf=0;
-      renderBalance=function(){
-        _orig();
-        var target=(window.S&&typeof S.balance==='number')?S.balance:null;
-        if(target===null) return;
-        if(window._minePending||Date.now()<(window._tapFastUntil||0)){_shown=target;return;}
-        if(_shown===null||Math.abs(target-_shown)<2){_shown=target;return;}
-        var from=_shown,t0=performance.now();cancelAnimationFrame(_raf);
-        (function step(t){var k=Math.min(1,(t-t0)/380);k=1-Math.pow(1-k,3);
-          _shown=Math.round(from+(target-from)*k);
-          document.querySelectorAll('.bal-num').forEach(function(el){
-            el.textContent=el.closest('.menu')?fmt(_shown)+' Joy Coin':fmt(_shown);});
-          if(k<1)_raf=requestAnimationFrame(step);else _shown=target;
-        })(t0);
-      };
-    }
-  }catch(e){}
-})();
-</script>
 <button id="vg-share" onclick="shareRef()" aria-label="বন্ধুকে শেয়ার করো">📤<small id="vg-share-badge">+coin</small></button>
 
 <script>
@@ -4874,27 +4816,6 @@ function openLangPicker(){
 (function(){
   try{
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var coin=document.getElementById('mine-coin'), card=document.getElementById('mine-card');
-    var _fxN=0,_cr=null,_crAt=0;
-    if(coin&&card&&!reduced){
-      coin.addEventListener('pointerdown',function(ev){
-        if(Date.now()<(window._tapFastUntil||0)) return;
-        if(_fxN>2) return; _fxN+=2; setTimeout(function(){_fxN=Math.max(0,_fxN-2);},700);
-        var _now=Date.now();
-        if(!_cr||_now-_crAt>1000){_cr=card.getBoundingClientRect();_crAt=_now;}
-        var cr=_cr;
-        var x=(ev.clientX?ev.clientX-cr.left:cr.width/2), y=(ev.clientY?ev.clientY-cr.top:cr.height/2);
-        var ring=document.createElement('span');ring.className='vg-ring';
-        ring.style.left=x+'px';ring.style.top=y+'px';card.appendChild(ring);
-        setTimeout(function(){ring.remove();},580);
-        for(var i=0;i<1;i++){var sp=document.createElement('span');sp.className='vg-spark';
-          var a=Math.random()*Math.PI*2,d=44+Math.random()*52;
-          sp.style.left=x+'px';sp.style.top=y+'px';
-          sp.style.setProperty('--dx',Math.cos(a)*d+'px');
-          sp.style.setProperty('--dy',(Math.sin(a)*d-26)+'px');
-          card.appendChild(sp);(function(el){setTimeout(function(){el.remove();},650);})(sp);}
-      });
-    }
     function hook(){
       try{
         var st=document.getElementById('vg-streak');
@@ -4909,7 +4830,7 @@ function openLangPicker(){
         }
       }catch(e){}
     }
-    hook(); setInterval(hook,4000);
+    hook(); setInterval(hook,10000);
   }catch(e){}
 })();
 </script>
