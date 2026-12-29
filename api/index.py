@@ -2886,6 +2886,70 @@ def freeopp_launch_20261229():
                       (json.dumps(result, ensure_ascii=False),))
     return result
 
+
+def freeopp_promo_20261229():
+    """একবারই (জয়ের নির্দেশ 2026-12-29): নতুন channel launch promo
+    @freeapk24 + @joygramofficial-এ একটা করে + সব user-কে broadcast।
+    Meta flag-এ result থাকে, duplicate হয় না।"""
+    init_db()
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE "
+                         "key='freeopp_promo_20261229'").fetchone()
+        ids = [r["id"] for r in c.execute(
+            "SELECT id FROM users WHERE banned=0 ORDER BY id LIMIT 500")]
+        total = c.execute(
+            "SELECT COUNT(*) AS n FROM users WHERE banned=0").fetchone()["n"]
+    if done:
+        return {"ok": True, "already_done": True,
+                "result": json.loads(done["value"])}
+    text = ("🌍✨ NEW CHANNEL IS LIVE! ✨🌍\n\n"
+            "🎉 Free Opportunities Daily 🎉\n"
+            "Everything you need, every day — in one place!\n\n"
+            "🎓 Full scholarships worldwide\n"
+            "📚 Free courses with certificates\n"
+            "💰 Money, jobs & online income\n"
+            "🤖 AI tools | 🗣️ Daily English\n"
+            "📰 World news | ⚽ Sports | 🧠 Daily quiz\n"
+            "⚠️ Scam alerts — never pay anyone\n\n"
+            "📅 4 posts every day\n"
+            "✅ Verified only. No fake news.\n\n"
+            "👉 Join now: https://t.me/freeopportunitiesdaily\n"
+            "👇 Share it with a friend who needs a chance!")
+    markup = {"inline_keyboard": [[
+        {"text": "🌍 Join Free Opportunities Daily",
+         "url": "https://t.me/freeopportunitiesdaily"}]]}
+    posts = []
+    for ch in ("freeapk24", "joygramofficial"):
+        r = tg_api("sendMessage", {"chat_id": "@" + ch, "text": text,
+                                   "reply_markup": markup,
+                                   "disable_web_page_preview": True})
+        mid = ((r.get("result") or {}).get("message_id")
+               if r.get("ok") else None)
+        posts.append({"channel": ch,
+                      "link": (f"https://t.me/{ch}/{mid}" if mid else None),
+                      "error": None if mid else str(r.get("description"))[:200]})
+    btext = ("🌍 নতুন channel চালু! Free Opportunities Daily 🎉\n"
+             "প্রতিদিন ৪টা post — scholarship, free course, job, AI, "
+             "English, খবর, খেলা, quiz। সব যাচাই করা, ভুয়া নয় ✅\n\n"
+             "🌍 Our new channel is live! 4 posts every day — "
+             "scholarships, free courses, jobs, AI & more. "
+             "Verified only ✅\n"
+             "👉 https://t.me/freeopportunitiesdaily")
+    sent = sum(1 for i in ids
+               if tg_api("sendMessage", {"chat_id": i, "text": btext,
+                                         "reply_markup": markup,
+                                         "disable_web_page_preview": True}).get("ok"))
+    result = {"ok": all(p["link"] for p in posts), "posts": posts,
+              "broadcast_sent": sent, "broadcast_total": total,
+              "truncated": total > len(ids)}
+    if result["ok"]:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES"
+                      "('freeopp_promo_20261229',?) "
+                      "ON CONFLICT (key) DO NOTHING",
+                      (json.dumps(result, ensure_ascii=False),))
+    return result
+
 # প্রতিদিনের Google Trends post (Muse cron সকালে যাচাই করে এখানে বসায়)
 FREEOPP_TRENDS = {}
 
@@ -3096,6 +3160,12 @@ class handler(BaseHTTPRequestHandler):
                                            "error": "" if _mid else str(_res.get("description",""))})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "repost_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "freeopp_promo_20261229":
+                try:
+                    return self.send_json(freeopp_promo_20261229())
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json(
+                        {"ok": False, "freeopp_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "freeopp_trends":
                 try:
                     return self.send_json(freeopp_trends_post())
