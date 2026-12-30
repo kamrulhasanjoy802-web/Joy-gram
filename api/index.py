@@ -96,7 +96,7 @@ DEFAULT_SETTINGS = {
     "sell_enabled": 1,                    # ১=উত্তোলন চালু, ০=বন্ধ
     "sell_coins_per_usd": 7500,           # কত কয়েনে ১ ডলার
     "sell_min_coins": 0,              # ন্যূনতম উত্তোলন (কয়েন)
-    "settings_version": 16,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
+    "settings_version": 17,                # মাইগ্রেশন ভার্সন (নিচে get_settings)
     # বাকি বিজ্ঞাপন (2026-12-26): streak বাঁচানো, task coin দ্বিগুণ,
     # daily quest, tab বদলে interstitial — সব admin on/off করা যায়
     "streak_save_enabled": 1,             # বিজ্ঞাপন দেখে streak বাঁচানো
@@ -114,7 +114,7 @@ DEFAULT_SETTINGS = {
     "force_join_enabled": 1,              # ১=gate চালু, ০=বন্ধ
     "force_join_channel": "joygramofficial",  # channel username (@ ছাড়া)
     # দৈনিক promo code (2026-12-26): প্রতিদিন নতুন code channel-এ পোস্ট
-    "daily_code_enabled": 1,              # ১=দৈনিক code চালু, ০=বন্ধ
+    "daily_code_enabled": 0,              # জয়ের order 2026-12-30: দৈনিক code স্থায়ীভাবে বন্ধ
     "daily_code_coins": 100,              # বিজ্ঞাপন দেখলে coin (ছাড়া promo_noad_pct%)
     "daily_code_hour": 8,                 # পোস্টের জানালা শুরু (ঢাকা সকাল ৮টা)
     "daily_code_hour_end": 12,            # জানালা শেষ (দুপুর ১২টা), মাঝে random সময়
@@ -208,7 +208,7 @@ def get_settings():
                 _ver = int(saved.get("settings_version") or 0)
             except (TypeError, ValueError):
                 _ver = 0
-            if missing or _ver < 16:
+            if missing or _ver < 17:
                 merged = dict(saved)
                 for k in missing:
                     merged[k] = json.loads(json.dumps(DEFAULT_SETTINGS[k]))
@@ -218,7 +218,12 @@ def get_settings():
                 if _ver < 16 and saved.get("auto_inter_schedule_sec") == [10, 50, 100, 200, 500, 700]:
                     merged["auto_inter_schedule_sec"] = [30, 120, 300, 600]
                     data["auto_inter_schedule_sec"] = [30, 120, 300, 600]
-                merged["settings_version"] = 16
+                # জয়ের order 2026-12-30: দৈনিক code post বন্ধ —
+                # শুধু এই একটা key ০ হয়, বাকি admin setting অক্ষত।
+                if _ver < 17:
+                    merged["daily_code_enabled"] = 0
+                    data["daily_code_enabled"] = 0
+                merged["settings_version"] = 17
                 try:
                     _write_settings_raw(merged)
                 except Exception:
@@ -2717,6 +2722,10 @@ def ensure_daily_code(force=False, manual_new=False):
     """আজকের code না থাকলে বানিয়ে channel-এ পোস্ট করো (dedupe সহ)।
     force=True হলে সকালের সময় না হলেও; manual_new=True হলে আজকেরটা
     বদলে নতুন code পোস্ট (admin বাটন)।"""
+    # জয়ের order 2026-12-30 ("কোড যায় এটা বন্ধ করতে"): দৈনিক code
+    # আর কখনো পোস্ট হবে না — cron/periodic/catch-up/admin বাটন,
+    # কোনো পথেই নয়। আবার চালু করতে হলে এই guard তুলতে হবে।
+    return None
     if not DATABASE_URL:
         return None
     st = get_settings()
@@ -3355,6 +3364,52 @@ def freeopp_promo_20261229():
                       (json.dumps(result, ensure_ascii=False),))
     return result
 
+def freeopp_promo_20261230():
+    """একবারই (জয়ের নির্দেশ 2026-12-30): Free Opportunities Daily প্রচার
+    @freeapk24 + @joygramofficial + @paidappsandgiveway-এ একটা করে।
+    Broadcast নয়। Meta flag-এ result থাকে, duplicate হয় না।"""
+    init_db()
+    with db() as c:
+        done = c.execute("SELECT value FROM meta WHERE "
+                         "key='freeopp_promo_20261230'").fetchone()
+    if done:
+        return {"ok": True, "already_done": True,
+                "result": json.loads(done["value"])}
+    text = ("🌍✨ FREE OPPORTUNITIES DAILY ✨🌍\n\n"
+            "What is the whole world searching today?\n"
+            "We find it, verify it, and post it for you — every day!\n\n"
+            "🎓 Full scholarships worldwide\n"
+            "📚 Free courses with certificates\n"
+            "💰 Money, jobs & online income\n"
+            "🤖 AI tools | 🗣️ Daily English\n"
+            "📰 World news | ⚽ Sports | 🧠 Daily quiz\n"
+            "⚠️ Scam alerts — never pay anyone\n\n"
+            "📅 5 posts every day, from Google Trends\n"
+            "✅ Verified only. No fake news.\n\n"
+            "👉 Join now: https://t.me/freeopportunitiesdaily\n"
+            "👇 Share it with a friend who needs a chance!")
+    markup = {"inline_keyboard": [[
+        {"text": "🌍 Join Free Opportunities Daily",
+         "url": "https://t.me/freeopportunitiesdaily"}]]}
+    posts = []
+    for ch in ("freeapk24", "joygramofficial", "paidappsandgiveway"):
+        r = tg_api("sendMessage", {"chat_id": "@" + ch, "text": text,
+                                   "reply_markup": markup,
+                                   "disable_web_page_preview": True})
+        mid = ((r.get("result") or {}).get("message_id")
+               if r.get("ok") else None)
+        posts.append({"channel": ch,
+                      "link": (f"https://t.me/{ch}/{mid}" if mid else None),
+                      "error": None if mid else str(r.get("description"))[:200]})
+    result = {"ok": all(p["link"] for p in posts), "posts": posts}
+    if result["ok"]:
+        with db() as c:
+            c.execute("INSERT INTO meta(key,value) VALUES"
+                      "('freeopp_promo_20261230',?) "
+                      "ON CONFLICT (key) DO NOTHING",
+                      (json.dumps(result, ensure_ascii=False),))
+    return result
+
 def freeopp_analytics():
     """Read-only: member সংখ্যা (bot API) + প্রতিটা post-এর views/
     reactions (public t.me/s page)। জয়ের নির্দেশ 2026-12-29:
@@ -3558,7 +3613,7 @@ def run_periodic(force=False):
         c.execute("INSERT INTO meta(key,value) VALUES('periodic_at',?)"
                   " ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
                   (str(now),))
-    for job in (daily_code_job, daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, daily_msg_job, flush_task_news, reminder_job, freeopp_daily_job):
+    for job in (daily_fee_job, leave_checker, weekly_payout, ad_watch_payout, daily_msg_job, flush_task_news, reminder_job, freeopp_daily_job):
         try:
             job()
         except Exception:  # noqa: BLE001 - একটা ফেল করলে বাকিগুলো চলবে
@@ -3648,7 +3703,51 @@ class handler(BaseHTTPRequestHandler):
                     return self.send_json({"ok": True, "setup": "already-done"})
                 except Exception as e:  # noqa: BLE001
                     return self.send_json({"ok": False, "setup_error": str(e)[:200]})
+            if _qs.get("setup", [""])[0] == "daily_code_off_20261230":
+                # একবারই (জয়ের order 2026-12-30): দৈনিক code বন্ধ
+                # নিশ্চিত করা + আজকের code post channel থেকে delete।
+                try:
+                    init_db()
+                    _st = get_settings()
+                    _saved = _read_saved_settings() or {}
+                    if _saved.get("daily_code_enabled") != 0:
+                        _saved["daily_code_enabled"] = 0
+                        _write_settings_raw(_saved)
+                        _st = get_settings()
+                    _today = datetime.now(TZ).strftime("%Y-%m-%d")
+                    with db() as c:
+                        _done = c.execute("SELECT 1 AS n FROM meta WHERE key='daily_code_off_20261230'").fetchone()
+                        _row = c.execute("SELECT * FROM daily_codes WHERE day=?", (_today,)).fetchone()
+                    _deleted = None
+                    if not _done and _row and _row["message_id"]:
+                        _res = tg_api("deleteMessage", {
+                            "chat_id": "@" + gate_channel(_st),
+                            "message_id": int(_row["message_id"])})
+                        _deleted = bool(_res.get("ok"))
+                        if not _deleted:
+                            _deleted = str(_res.get("description", "delete failed"))[:200]
+                    if not _done:
+                        with db() as c:
+                            if _row:
+                                c.execute("UPDATE promos SET active=0 WHERE code=?", (_row["code"],))
+                            if _deleted is True or not _row or not _row["message_id"]:
+                                c.execute("INSERT OR IGNORE INTO meta(key,value) VALUES('daily_code_off_20261230','1')")
+                    return self.send_json({
+                        "ok": True, "already_done": bool(_done),
+                        "daily_code_enabled": _st.get("daily_code_enabled"),
+                        "today": _today,
+                        "today_message_id": int(_row["message_id"]) if _row else 0,
+                        "deleted": _deleted,
+                        "ad_reward_coins": _st.get("ad_reward_coins"),
+                        "commission_pct": _st.get("commission_pct"),
+                        "force_join_enabled": _st.get("force_join_enabled"),
+                        "sell_min_coins": _st.get("sell_min_coins"),
+                        "auto_inter_schedule_sec": _st.get("auto_inter_schedule_sec")})
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"ok": False, "off_error": str(e)[:200]})
             if _qs.get("setup", [""])[0] == "daily_code_repost_20261229":
+                # জয়ের order 2026-12-30: code repost-ও বন্ধ
+                return self.send_json({"ok": False, "error": "daily code disabled"})
                 # একবারই: আজকের code post জয় delete করেছিলেন — একই code
                 # আবার channel-এ পোস্ট (meta flag দিয়ে duplicate আটকানো)
                 try:
@@ -3853,6 +3952,10 @@ class handler(BaseHTTPRequestHandler):
                     daily_code_job()
                     daily_msg_job()
                     flush_task_news()
+                    # FreeOpp slot catch-up (2026-12-30): Vercel Hobby
+                    # cron ঘণ্টার মধ্যে যেকোনো সময় চলে, তাই slot পেরিয়ে
+                    # গেলে এই hit-এই due post যাবে (meta guard: duplicate নয়)
+                    freeopp_daily_job()
                 except Exception:  # noqa: BLE001
                     pass
             return self.send_json({"ok": True, "bot": "joygrom_bot",
@@ -3867,7 +3970,7 @@ class handler(BaseHTTPRequestHandler):
                          "ref_join_bonus", "ref_first_task_bonus", "swap_open_at",
                          "daily_bonus", "daily_streak_bonus", "spin_min", "spin_max",
                          "adsgram_reward_block_id", "adsgram_interstitial_block_id",
-                         "sell_min_coins", "sell_enabled", "force_join_enabled",
+                         "sell_min_coins", "sell_enabled", "force_join_enabled", "daily_code_enabled",
                          "force_join_channel", "auto_inter_enabled",
                          "auto_inter_schedule_sec", "interstitial_cooldown_min")
                 return self.send_json({"ok": True, "settings":
